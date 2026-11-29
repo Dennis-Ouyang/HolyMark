@@ -75,9 +75,44 @@ jobs:
           done
         env:
           SMOKE_FONT_CJK: "Songti SC"
+      - name: 导入固定签名证书（没配就用临时签名）
+        # 证书用 scripts/make-signing-cert.sh 生成一次，存在仓库 Secrets 里。
+        # 每次都用同一张证书，macOS 才认得出新版本是同一个程序，权限和默认打开方式升级后不丢。
+        env:
+          P12: ${{ secrets.MACOS_SIGN_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          IDENTITY: HolyMark Self-Signed
+        run: |
+          set -euo pipefail
+          if [ -z "$P12" ]; then
+            echo "::warning::没有配置 MACOS_SIGN_P12，这次用临时签名（每次构建的签名都不同）"
+            exit 0
+          fi
+          KC="$RUNNER_TEMP/hm-sign.keychain-db"
+          KC_PASS="$(openssl rand -hex 16)"
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/hm.p12"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security import "$RUNNER_TEMP/hm.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/hm.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          # 自签名证书要先被信任为「代码签名」用途，codesign 才肯用它
+          security find-certificate -c "$IDENTITY" -p "$KC" > "$RUNNER_TEMP/hm.cer"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/hm.cer"
+          security find-identity -v -p codesigning "$KC"
+          # Tauri 读到这个变量就不再用配置里的临时签名 "-"
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
       - name: 打包
         run: npm run tauri build -- --target ${{ matrix.target }} --bundles dmg --config src-tauri/tauri.tools.conf.json
       - uses: actions/upload-artifact@v4
         with:
           name: HolyMark-macOS-${{ matrix.name }}
           path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+      - name: 查看签名
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          APP="$(find src-tauri/target/${{ matrix.target }}/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)"
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E 'Authority|Identifier|Signature' || true
+          codesign -d -r- "$APP" 2>&1 | tail -1 || true

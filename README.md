@@ -40,7 +40,12 @@ npm run tauri build    # 打包，产物在 src-tauri/target/release/bundle/
 
 只想看界面，不装 Rust 也可以：`npm run dev`，然后浏览器打开 <http://localhost:1420>。浏览器里用的是内置的演示文件夹，不会读写你的文件。
 
-Mac 安装包用的是临时签名（ad-hoc，`tauri.conf.json` 里 `"signingIdentity": "-"`），没有 Apple 开发者证书。第一次打开时系统会说「无法验证开发者」：到 **系统设置 → 隐私与安全性**，在底部点「仍要打开」即可，不用命令行。每装一个新版本要点一次；因为每次构建的签名不同，系统授过的权限（比如文件夹访问）更新后可能要重新允许。
+Mac 安装包用一张固定的自签名证书「HolyMark Self-Signed」签名，没有付费的 Apple 开发者证书：
+
+- 第一次打开新下载的安装包时，系统会说「无法验证开发者」：到 **系统设置 → 隐私与安全性**，在底部点「仍要打开」即可，不用命令行。每装一个新版本要点一次。
+- 因为每个版本都用同一张证书签名，系统认得出是同一个程序：授过的文件夹访问权限、「.md 默认用 HolyMark 打开」升级后都保留。从旧的临时签名版本换过来时，需要再允许最后一次。
+
+证书只生成一次：在装有 openssl 的电脑上运行 `bash scripts/make-signing-cert.sh`，按提示把 `MACOS_SIGN_P12` 和 `MACOS_SIGN_PASSWORD` 两项填进仓库的 Actions Secrets。没有配置时，CI 会退回临时签名（`tauri.conf.json` 里的 `"signingIdentity": "-"`），并在构建记录里给出提醒。证书文件请自己备份好，不要提交进仓库。
 
 ## 在 Windows 上运行
 

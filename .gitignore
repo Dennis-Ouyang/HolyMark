@@ -6,3 +6,7 @@ src-tauri/gen
 *.log
 src-tauri/binaries
 src-tauri/binaries-plain
+
+# 固定签名证书（scripts/make-signing-cert.sh 生成），只放在 GitHub Secrets 里
+holymark-signing/
+*.p12
