@@ -119,7 +119,15 @@ export interface Backend {
   takePendingOpen(): Promise<string[]>;
   onOpenFile(cb: () => void): () => void;
   onMenu(cb: (id: string) => void): () => void;
+  /** 示例文稿：每次打开都重新铺一份演练工作区（桌面版在应用数据目录，浏览器预览在内置的演示文件里），返回它的路径 */
+  prepareDemo(files: DemoFile[]): Promise<string>;
 }
+
+/** 示例文稿里的一个文件：相对路径加内容。dataUrl 是图片、PDF；sheets 写成 .xlsx；doc 是浏览器预览里给表格用的阅读版 */
+export interface DemoFile { rel: string; text?: string; dataUrl?: string; sheets?: { name: string; rows: string[][] }[]; doc?: FileDocument }
+/** 浏览器预览里示例文稿放在哪 */
+export const DEMO_PRACTICE_ROOT = "/演示/示例文稿";
+
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -212,6 +220,17 @@ async function tauriBackend(): Promise<Backend> {
     restoreStaged: (staged, original) => invoke("restore_staged", { staged, original }),
     commitStaged: (staged) => invoke("commit_staged", { staged }),
     takePendingOpen: () => invoke("take_pending_open"),
+    prepareDemo: async (files) => {
+      const out = files.map((f) => {
+        if (f.text !== undefined) return { rel: f.rel, text: f.text };
+        if (f.sheets) return { rel: f.rel, sheets: f.sheets };
+        const url = f.dataUrl ?? "";
+        const i = url.indexOf(",");
+        const head = url.slice(0, i), body = url.slice(i + 1);
+        return head.endsWith(";base64") ? { rel: f.rel, base64: body } : { rel: f.rel, text: decodeURIComponent(body) };
+      });
+      return toPosix(await invoke<string>("prepare_demo", { files: out }));
+    },
     onOpenFile(cb) {
       let un: (() => void) | null = null;
       listen("open-file", () => cb()).then((u) => (un = u));
@@ -389,6 +408,21 @@ function demoBackend(): Backend {
     async takePendingOpen() { return []; },
     onOpenFile() { return () => {}; },
     onMenu() { return () => {}; },
+    async prepareDemo(list) {
+      const top = DEMO_PRACTICE_ROOT;
+      for (const k of [...files.keys()]) if (k.startsWith(top + "/")) { files.delete(k); try { localStorage.removeItem(key(k)); } catch { /* 忽略 */ } }
+      for (const d of [...dirs]) if (d.startsWith(top + "/")) dirs.delete(d);
+      for (const f of list) {
+        const p = `${top}/${f.rel}`;
+        if (f.text !== undefined) files.set(p, f.text);
+        else {
+          files.set(p, "");
+          if (f.dataUrl) demoImages.set(p, f.dataUrl);
+          if (f.doc) DEMO_DOCS[p] = f.doc;
+        }
+      }
+      return top;
+    },
   };
   function moveTo(from: string, to: string) {
     if (to === from) return from;

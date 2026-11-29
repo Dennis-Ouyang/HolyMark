@@ -1,4 +1,5 @@
 //! HolyMark 后端：文件夹、读写、版本库、外部修改监听。
+mod demo;
 mod export;
 mod fsops;
 mod import;
@@ -883,6 +884,16 @@ async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<Stri
     Ok(Some(slash(&p)))
 }
 
+/// 示例文稿（演练工作区）：在应用数据目录下重新铺一份，记进可打开的文件夹名单，返回它的路径
+#[tauri::command]
+fn prepare_demo(app: tauri::AppHandle, files: Vec<demo::DemoFile>) -> Result<String, String> {
+    use tauri::Manager;
+    let base = app.path().app_data_dir().map_err(err)?.join("示例文稿");
+    demo::lay_out(&base, &files)?;
+    remember_root(&app, &base);
+    Ok(slash(&base))
+}
+
 /// 从访达 / 资源管理器打开的文件：系统交来的，它所在的文件夹记进名单，文件本身可以单独打开
 #[tauri::command]
 fn take_pending_open(app: tauri::AppHandle, state: State<AppState>) -> Vec<String> {
@@ -990,6 +1001,7 @@ pub fn run() {
             list_fonts,
             create_file,
             take_pending_open,
+            prepare_demo,
             export_tools,
             export_run,
             read_reference,

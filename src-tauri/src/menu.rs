@@ -115,6 +115,10 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
 
     let help = SubmenuBuilder::new(app, "帮助")
+        .item(&item("help_academy", "HolyMark 学院", None)?)
+        .item(&item("help_tour", "重新查看导览", None)?)
+        .item(&item("help_demo", "打开示例文稿", None)?)
+        .separator()
         .item(&item("help_syntax", "Markdown 语法速查", None)?)
         .item(&item("help_keys", "快捷键", None)?)
         .build()?;

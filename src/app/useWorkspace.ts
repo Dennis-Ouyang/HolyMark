@@ -118,11 +118,13 @@ export function useWorkspace(a: UseWorkspaceArgs) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [be, root]);
 
-  async function openFolder(dir: string, file?: string) {
+  /** sandbox：示例文稿这类演练工作区，不记进「上次的文件夹」和最近打开 */
+  async function openFolder(dir: string, file?: string, opts?: { sandbox?: boolean }) {
     if (!be) return;
     const t = await be.openFolder(dir);
     setSingle("");
-    setRoot(dir); setTree(sortTree(t)); update({ lastFolder: dir, recentFolders: [dir, ...s.recentFolders.filter((x) => x !== dir)].slice(0, 8) });
+    setRoot(dir); setTree(sortTree(t));
+    if (!opts?.sandbox) update({ lastFolder: dir, recentFolders: [dir, ...s.recentFolders.filter((x) => x !== dir)].slice(0, 8) });
     const files = flatten(t);
     await reloadBib(t);
     const first = file || files.find((f) => isMarkdown(f.name))?.path;

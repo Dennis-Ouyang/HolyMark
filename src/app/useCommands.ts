@@ -67,11 +67,13 @@ export interface UseCommandsArgs {
   requestClose: () => void;
   hasCmp: boolean;
   clearCompare: () => void;
+  /** 帮助类命令：学院、导览、示例文稿、语法速查、快捷键 */
+  onHelp: (id: string) => void;
   say: SayFn;
 }
 
 export function useCommands(a: UseCommandsArgs) {
-  const { be, s, sRef, update, root, single, path, viewing, setViewing, dlg, setDlg, setReplaceQ, focus, setFocus, setTab, toggleSide, togglePanel, openPanel, openSettings, openExport, ed, view, hs, jump, readingOn, toggleReading, navCanBack, navCanForward, navBack, navForward, refPanePath, closeRefPane, openTidy, openSymbols, copyFormatted, newFile, chooseFolder, closeFolder, checkpoint, openInsert, pickImage, importDocx, requestClose, hasCmp, clearCompare, say } = a;
+  const { be, s, sRef, update, root, single, path, viewing, setViewing, dlg, setDlg, setReplaceQ, focus, setFocus, setTab, toggleSide, togglePanel, openPanel, openSettings, openExport, ed, view, hs, jump, readingOn, toggleReading, navCanBack, navCanForward, navBack, navForward, refPanePath, closeRefPane, openTidy, openSymbols, copyFormatted, newFile, chooseFolder, closeFolder, checkpoint, openInsert, pickImage, importDocx, requestClose, hasCmp, clearCompare, onHelp, say } = a;
 
   function onMenu(id: string) {
     const v = view();
@@ -128,8 +130,7 @@ export function useCommands(a: UseCommandsArgs) {
       case "panel_notes": openPanel(); setTab("notes"); break;
       case "panel_versions": openPanel(); setTab("versions"); break;
       case "toggle_syntax": update({ syntax: s.syntax === "always" ? "active" : "always" }); break;
-      case "help_syntax": setDlg("help_syntax"); break;
-      case "help_keys": setDlg("help_keys"); break;
+      case "help_academy": case "help_tour": case "help_demo": case "help_syntax": case "help_keys": onHelp(id); break;
       case "save_version_named": if (path) setDlg("save"); break;
       case "compare_file": if (path) setDlg("cmpfile"); break;
       case "import_docx": importDocx(); break;

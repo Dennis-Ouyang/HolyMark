@@ -11,7 +11,7 @@ import { FloatingToolbar, Ribbon } from "./components/Toolbars";
 import { activeStyles, BlockKind, currentBlock, InlineKind, setBlock } from "./editor/commands";
 import { fmtTime, PanelTab, SidePanel, versionTitle } from "./components/SidePanel";
 import { Compare } from "./components/Compare";
-import { CountPop, HelpDialog, Palette, PaletteItem, Pane, SaveVersionDialog, SettingsDialog } from "./components/Dialogs";
+import { CountPop, Palette, PaletteItem, Pane, SaveVersionDialog, SettingsDialog } from "./components/Dialogs";
 import { Icon } from "./components/Icons";
 import { Presence } from "./components/Presence";
 import { WindowControls } from "./components/WindowControls";
@@ -50,6 +50,10 @@ import { useDocument } from "./app/useDocument";
 import { useWorkspace } from "./app/useWorkspace";
 import { useInsertAndDrop } from "./app/useInsertAndDrop";
 import { useCommands } from "./app/useCommands";
+import { useAcademy } from "./features/academy/useAcademy";
+import { useTipTriggers } from "./features/academy/triggers";
+import { DEMO_BAR } from "./features/academy/content";
+import { academy, useAcademyState } from "./features/academy/progress";
 
 export default function App() {
   /* ---------- 核心共享状态 ---------- */
@@ -422,7 +426,27 @@ export default function App() {
     importDocx: ws.importDocx, requestClose: doc.requestClose,
     hasCmp: !!(ver.cmp || ws.fileCmp),
     clearCompare: () => { ver.setCmp(null); ws.setFileCmp(null); },
+    onHelp: (id) => helpRef.current(id),
     say,
+  });
+
+  /* ---------- 教学引导：学院、四步导览、示例文稿、首次使用提示 ---------- */
+  const helpRef = useRef<(id: string) => void>(() => {});
+  const ac = useAcademy({
+    be, root, single, path, reading: reading.on, exitReading: () => { if (reading.on) reading.toggle(); },
+    narrow, showSide: () => setShowSide(true), openPanel, leaveFocus: () => setFocus(false),
+    menu: (id) => cmds.menuRef.current(id), openSettings, toggleShowAll: () => update({ showAllFiles: !s.showAllFiles }),
+    openSandbox: (dir, file) => ws.openFolder(dir, file, { sandbox: true }),
+    newFile: () => ws.newFile(), adoptSingle: ws.adoptSingleFolder,
+    dlgOpen: !!dlg, mac: isTauri && isMac, framed: customFrame, say,
+  });
+  helpRef.current = ac.onHelp;
+  const acState = useAcademyState();
+  useTipTriggers({
+    root, single, path, dlg, batch: !!ws.batch, tab, showPanel: showPanel && !narrow, reading: reading.on, focus,
+    refPath: refPane.path, countPop: countPop?.title ?? null, versionCmp: !!ver.cmp, showAllFiles: s.showAllFiles,
+    manualOrder: treeOrder.manual, folderMenu: !!ws.folderMenu, treeMenu: !!ws.treeMenu,
+    busy: ac.page !== null || ac.touring || (!acState.toured && !!path),
   });
 
   bridge.current = {
@@ -435,7 +459,7 @@ export default function App() {
     menu: (id) => cmds.menuRef.current(id),
   };
   // 方便自动化测试读取编辑器状态
-  (window as unknown as { __hm: unknown }).__hm = { view, menu: (id: string) => cmds.menuRef.current(id), openExternal: (p: string) => ws.openExternalFile(p) };
+  (window as unknown as { __hm: unknown }).__hm = { view, menu: (id: string) => cmds.menuRef.current(id), openExternal: (p: string) => ws.openExternalFile(p), academy };
 
   /** 文件树单击：Markdown 打开编辑，其他文件在正文区预览 */
   const openFromTree = (p: string) => {
@@ -466,6 +490,7 @@ export default function App() {
           {root && <span>{baseName(root)}</span>}
           {crumbs.map((c, i) => <span key={i} className={"crumb" + (i === crumbs.length - 1 ? " last" : "") + (!root && crumbs.length === 1 ? " solo" : "")}>{(root || i > 0) && <span className="sep">/</span>}{i === crumbs.length - 1 ? <b><MidName name={c} tail={6} /></b> : <span className="cn" title={c}>{c}</span>}</span>)}
         </div>
+        {ac.inDemo && <div className="demo-bar"><span className="tag soft">{DEMO_BAR.tag}</span><span className="note">{DEMO_BAR.note}</span><button className="lnk" onClick={ws.chooseFolder}>{DEMO_BAR.exit}</button></div>}
         <div className="spacer" data-tauri-drag-region />
         {path && doc.saveState === "error" && <div className="savestate" role="alert" title="自动保存没有成功，继续编辑会再次尝试"><i />保存失败</div>}
         <button className="searchbtn" onClick={() => setDlg("palette")} aria-label="搜索或执行命令"><Icon name="search" size={14} /><span className="lbl">搜索</span><kbd>{kbd("⌘K")}</kbd></button>
@@ -494,7 +519,10 @@ export default function App() {
               onMenu={(e, node) => { if (root) ws.setTreeMenu({ x: e.clientX, y: e.clientY, node }); }} />
           </div>
           {/* Mac 上设置在菜单栏「HolyMark → 设置…」里，左下角不再放 */}
-          {!nativeMenu && <div className="side-foot"><button className="tn" onClick={() => setDlg("settings")}><span className="ico"><Icon name="gear" size={14} /></span><span className="nm">设置</span><span className="ext">{kbd("⌘,")}</span></button></div>}
+          {!nativeMenu && <div className="side-foot">
+            <button className="tn" onClick={() => ac.open("home")}><span className="ico"><Icon name="book" size={14} /></span><span className="nm">HolyMark 学院</span></button>
+            <button className="tn" onClick={() => setDlg("settings")}><span className="ico"><Icon name="gear" size={14} /></span><span className="nm">设置</span><span className="ext">{kbd("⌘,")}</span></button>
+          </div>}
         </div>
       </aside>
 
@@ -505,10 +533,13 @@ export default function App() {
           onPickImage={doc.pickImage} onCite={() => insDrop.openInsert()} active={fmt.active} block={fmt.block} onTidy={tidy.open} />}
         <div className="scroller" ref={scroller} onScroll={() => window.requestAnimationFrame(syncScrollHeading)} onMouseDown={doc.clickBelow}>
           <div className="doc">
-            {!path && <Welcome hasRoot={!!root} recent={s.recentFolders} onOpen={ws.chooseFolder} onNew={() => ws.newFile()} onRecent={(f) => ws.openFolder(f).catch((e) => { if (String(e).includes("重新选择")) { say(String(e), "warn"); return; } say("这个文件夹已经不在了", "warn"); update({ recentFolders: s.recentFolders.filter((x) => x !== f) }); })} />}
             <div hidden={!path}><Editor ref={ed} initial="" preview={preview} previewKey={previewKey} onChange={doc.onChange} onSelection={onSelection} onImages={doc.insertImages} extra={extra} /></div>
           </div>
         </div>
+        <Presence ms={110}>{!path && !viewing && <div className="welcome-wrap">
+          <Welcome hasRoot={!!root} intro={!acState.welcomed} recent={s.recentFolders} onOpen={ws.chooseFolder} onNew={() => ws.newFile()} onDemo={() => { void ac.openDemo(); }} onAcademy={() => ac.open("home")}
+            onRecent={(f) => ws.openFolder(f).catch((e) => { if (String(e).includes("重新选择")) { say(String(e), "warn"); return; } say("这个文件夹已经不在了", "warn"); update({ recentFolders: s.recentFolders.filter((x) => x !== f) }); })} />
+        </div>}</Presence>
         {!reading.on && !viewing && <FloatingToolbar view={ed.current?.view() ?? null} tick={tick} author={noteAuthor()} active={fmt.active} />}
         {viewing && be && <FileViewer be={be} path={viewing} onInfo={setViewInfo} say={say} onOpenDefault={openOther} onClose={path ? () => setViewing("") : undefined} />}
         {refPane.path && be && <RefPane key={refPane.path} be={be} path={refPane.path} width={refPane.width} onWidth={refPane.setWidth} onClose={refPane.close} onPath={refPane.open}
@@ -553,7 +584,6 @@ export default function App() {
         update({ ...DEFAULTS, ...keep });
         say("已恢复默认设置", "success", { label: "撤销", run: () => update(before) });
       }} />}</Presence>
-      <Presence>{(dlg === "help_syntax" || dlg === "help_keys") && <HelpDialog kind={dlg === "help_syntax" ? "syntax" : "keys"} onClose={() => setDlg(null)} />}</Presence>
       <Presence>{dlg === "palette" && <SearchPanel text={live.current.text} path={path} root={root} headings={hs} folderTexts={ws.folderTexts} commands={cmds.commands}
         onJump={jumpTo} onOpenAt={openAt} onClose={() => setDlg(null)} onReplace={root ? (q) => { setReplaceQ(q); setDlg("replace"); } : undefined} />}</Presence>
       <Presence>{dlg === "replace" && <FolderReplace files={ws.replaceFiles} root={root} read={ws.readForReplace} initial={replaceQ} onApply={ws.applyReplace} onClose={() => { setDlg(null); view()?.focus(); }} />}</Presence>
@@ -579,6 +609,7 @@ export default function App() {
       {ws.folderMenu && <Menu x={ws.folderMenu.x} y={ws.folderMenu.y} items={ws.folderMenuItems()} onClose={() => ws.setFolderMenu(null)} minWidth={232} />}
       {insDrop.dropCaret && <div className="dropcaret" style={{ left: insDrop.dropCaret.left, top: insDrop.dropCaret.top, height: insDrop.dropCaret.height }} aria-hidden="true" />}
       <Presence>{toast && <div className={"toast " + toast.kind} role="status">{toast.kind !== "info" && <i aria-hidden="true" />}{toast.msg}{toast.actions.map((a) => <button key={a.label} className="lnk" onClick={() => { a.run(); setToast(null); }}>{a.label}</button>)}</div>}</Presence>
+      {ac.node}
       <TooltipLayer />
     </div>
   );

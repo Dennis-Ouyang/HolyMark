@@ -121,8 +121,11 @@ export const COMMANDS: CommandDef[] = [
   { id: "panel_versions", title: "版本", paletteTitle: "查看版本", category: "view", keys: "Mod+Alt+3" },
   { id: "toggle_syntax", title: "始终显示 Markdown 符号", category: "view", sepBefore: true },
   // 帮助
-  { id: "help_syntax", title: "Markdown 语法速查", category: "help" },
-  { id: "help_keys", title: "快捷键", category: "help" },
+  { id: "help_academy", title: "HolyMark 学院", paletteTitle: "打开 HolyMark 学院", category: "help", alias: "学院 教程 指南 帮助 教学 新手" },
+  { id: "help_tour", title: "重新查看导览", category: "help", alias: "导览 新手 引导 入门 教程" },
+  { id: "help_demo", title: "打开示例文稿", category: "help", alias: "示例 演练 练习 演示 试手" },
+  { id: "help_syntax", title: "Markdown 语法速查", category: "help", sepBefore: true, alias: "语法 标记 格式 速查 帮助" },
+  { id: "help_keys", title: "快捷键", category: "help", alias: "快捷键 热键 按键 组合键 速查" },
 ];
 
 const byId = new Map(COMMANDS.map((c) => [c.id, c]));

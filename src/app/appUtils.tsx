@@ -4,6 +4,8 @@ import { baseName, dirOf } from "../lib/paths";
 import { isMac, isWindows } from "../lib/platform";
 import { Icon } from "../components/Icons";
 import type { NoticeAction, NoticeKind } from "../editor/notice";
+import { WELCOME } from "../features/academy/content";
+import { Inline } from "../features/academy/Inline";
 
 export type SayFn = (m: string, kind?: NoticeKind | NoticeAction | NoticeAction[], action?: NoticeAction | NoticeAction[]) => void;
 
@@ -28,6 +30,7 @@ export const COMMAND_ICON: Record<string, string> = {
   folder_replace: "replace", tidy: "typography", math_symbols: "symbols", copy_rich: "clip", copy_wechat: "clip",
   typewriter: "typewriter", para_focus: "parafocus", paper_default: "paper", paper_cream: "paper", paper_gray: "paper", close_preview: "doc",
   ref_open: "panel", ref_close: "close",
+  help_academy: "book", help_tour: "info", help_demo: "doc", help_syntax: "markdown", help_keys: "cmd",
 };
 
 /** macOS 有原生菜单负责快捷键；Windows 和浏览器预览里由前端处理 */
@@ -85,16 +88,33 @@ export function Resizer({ side, value, min, max, def, onChange }: { side: "left"
   );
 }
 
-/** 开始页：没有打开文件夹（或文件夹里还没有文稿）时显示 */
-export function Welcome({ hasRoot, recent, onOpen, onNew, onRecent }: { hasRoot: boolean; recent: string[]; onOpen: () => void; onNew: () => void; onRecent: (f: string) => void }) {
-  return (
+/**
+ * 开始页：没有打开文件夹（或文件夹里还没有文稿）时显示，内容在正文区垂直居中。
+ * 第一次启动（intro）多一段功能简介；各部分错峰进场（40ms 一档，只在出现时播一次）。
+ */
+export function Welcome({ hasRoot, intro, recent, onOpen, onNew, onRecent, onDemo, onAcademy }: {
+  hasRoot: boolean; intro: boolean; recent: string[]; onOpen: () => void; onNew: () => void; onRecent: (f: string) => void; onDemo: () => void; onAcademy: () => void;
+}) {
+  let i = 0;
+  const st = () => ({ "--i": i++ } as React.CSSProperties);
+  if (hasRoot) return (
     <div className="welcome">
-      <h2>HolyMark</h2>
-      <p>{hasRoot ? "这个文件夹里还没有 Markdown 文稿。" : "选择一个文件夹来作为工作区……"}</p>
-      <div className="w-acts">
-        {hasRoot ? <button className="btn acc" onClick={onNew}>新建文稿</button> : <button className="btn acc" onClick={onOpen}>打开文件夹…</button>}
+      <h2 className="w-in" style={st()}>HolyMark</h2>
+      <p className="w-in" style={st()}>这个文件夹里还没有 Markdown 文稿。</p>
+      <div className="w-acts w-in" style={st()}><button className="btn acc" onClick={onNew}>新建文稿</button></div>
+    </div>
+  );
+  return (
+    <div className={"welcome" + (intro ? " intro" : "")}>
+      <h2 className="w-in" style={st()}>{intro ? WELCOME.title : "HolyMark"}</h2>
+      <p className="w-sub w-in" style={st()}>{WELCOME.sub}</p>
+      {intro && <div className="w-feats">{WELCOME.features.map((f) => <div key={f.t} className="w-in" style={st()}><b>{f.t}</b><p><Inline text={f.d} /></p></div>)}</div>}
+      <div className="w-acts w-in" style={st()}>
+        <button className="btn acc" onClick={onOpen}>{WELCOME.open}</button>
+        <button className="btn" onClick={onDemo}>{WELCOME.demo}</button>
       </div>
-      {!hasRoot && recent.length > 0 && <div className="w-recent">
+      <button className="w-academy w-in" style={st()} onClick={onAcademy}>{WELCOME.academy}</button>
+      {recent.length > 0 && <div className="w-recent w-in" style={st()}>
         <div className="w-h">最近打开</div>
         {recent.slice(0, 6).map((f) => (
           <button key={f} className="w-item" onClick={() => onRecent(f)} title={f}>
