@@ -134,7 +134,7 @@ class FrontMatterWidget extends WidgetType {
     head.className = "hp-h";
     const tri = document.createElement("span");
     tri.className = "tri";
-    tri.innerHTML = '<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.5 11 8l-6 4.5z"/></svg>';
+    tri.innerHTML = iconSvg("caretFill", 12);
     const lab = document.createElement("span");
     lab.className = "lab";
     lab.textContent = "属性";
@@ -414,7 +414,7 @@ class CheckboxWidget extends WidgetType {
     el.className = "hm-check" + (this.checked ? " on" : "");
     el.setAttribute("role", "checkbox");
     el.setAttribute("aria-checked", String(this.checked));
-    el.innerHTML = this.checked ? '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>' : "";
+    el.innerHTML = this.checked ? iconSvg("check", 11, 3.25) : "";
     el.addEventListener("mousedown", (e) => {
       e.preventDefault();
       const pos = view.posAtDOM(el);

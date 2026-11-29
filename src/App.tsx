@@ -83,6 +83,19 @@ export default function App() {
     mq.addEventListener("change", f);
     return () => mq.removeEventListener("change", f);
   }, []);
+  /** 标题栏路径放不下时加 .clip，右端渐隐（窄窗口最常见） */
+  const crumbsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = crumbsRef.current;
+    if (!el) return;
+    const check = () => el.classList.toggle("clip", el.scrollWidth > el.clientWidth + 1);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    const mo = new MutationObserver(check);
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
+    check();
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, []);
   const toggleSide = () => (narrow ? setDrawer((d) => (d === "side" ? null : "side")) : setShowSide((x) => !x));
   const togglePanel = () => (narrow ? setDrawer((d) => (d === "panel" ? null : "panel")) : setShowPanel((x) => !x));
   const openPanel = () => (narrow ? setDrawer("panel") : setShowPanel(true));
@@ -486,14 +499,14 @@ export default function App() {
       <header className="titlebar" data-tauri-drag-region>
         <button className="ib" title={tipOf("toggle_side")} aria-label="显示 / 隐藏侧栏" onClick={toggleSide}><Icon name="side" /></button>
         {nav.arrows}
-        <div className="crumbs" data-tauri-drag-region>
+        <div className="crumbs" ref={crumbsRef} data-tauri-drag-region>
           {root && <span>{baseName(root)}</span>}
           {crumbs.map((c, i) => <span key={i} className={"crumb" + (i === crumbs.length - 1 ? " last" : "") + (!root && crumbs.length === 1 ? " solo" : "")}>{(root || i > 0) && <span className="sep">/</span>}{i === crumbs.length - 1 ? <b><MidName name={c} tail={6} /></b> : <span className="cn" title={c}>{c}</span>}</span>)}
         </div>
         {ac.inDemo && <div className="demo-bar"><span className="tag soft">{DEMO_BAR.tag}</span><span className="note">{DEMO_BAR.note}</span><button className="lnk" onClick={ws.chooseFolder}>{DEMO_BAR.exit}</button></div>}
         <div className="spacer" data-tauri-drag-region />
         {path && doc.saveState === "error" && <div className="savestate" role="alert" title="自动保存没有成功，继续编辑会再次尝试"><i />保存失败</div>}
-        <button className="searchbtn" onClick={() => setDlg("palette")} aria-label="搜索或执行命令"><Icon name="search" size={14} /><span className="lbl">搜索</span><kbd>{kbd("⌘K")}</kbd></button>
+        <button className="searchbtn" title={narrow ? tipOf("search", "搜索") : undefined} onClick={() => setDlg("palette")} aria-label="搜索或执行命令"><Icon name="search" size={narrow ? 16 : 14} /><span className="lbl">搜索</span><kbd>{kbd("⌘K")}</kbd></button>
         {path && <button className={"ib" + (reading.on ? " on" : "")} title={tipOf("reading", reading.on ? "退出阅读模式" : "阅读模式")} aria-label="阅读模式" aria-pressed={reading.on} onClick={reading.toggle}><Icon name="book" /></button>}
         {focus && path && <button className={"ib" + (s.paraFocus ? " on" : "")} title="段落聚焦：其他段落变淡" aria-label="段落聚焦" aria-pressed={s.paraFocus} onClick={() => update({ paraFocus: !s.paraFocus })}><Icon name="parafocus" /></button>}
         <button className={"ib" + (focus ? " on" : "")} title={tipOf("focus")} aria-label="专注模式" onClick={() => setFocus(!focus)}><Icon name="focus" /></button>

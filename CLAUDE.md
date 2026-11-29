@@ -14,6 +14,8 @@
 - 可撤回的操作先做后撤销（提示条带「撤销」），不要先弹"确定吗"。
 - 颜色用浅底深字的 token 对（`--accent-soft` / `--accent-fg` 等），遮罩用 `var(--scrim)`，不要在组件里写死 rgba。
 - 尊重 `prefers-reduced-motion`；Windows 上定位用整数像素，避免文字发虚。
+- **图标一律从 Tabler Icons 取**（`src/lib/icons.ts` 加一行，`<Icon>` / `iconSvg` 使用），不手画 svg、不混用别的库。
+- 窄窗口下带文字的控件放不下就收成图标，被挤掉的文字在边上渐隐，压在图上的文字下面淡入同底色的渐变阴影。
 
 ## 检查
 

@@ -2,6 +2,8 @@
  * 图标：Tabler Icons（MIT 许可，https://tabler.io/icons），24 格、线条风格统一。
  * 只引用用到的那几十个，打包时不会把整套都带进来。React 组件（Icons.tsx）和不是 React 的地方（表格工具条）共用这一份。
  * 要换、要加图标：在 tabler.io/icons 找到名字，在下面加一行 import 和对应的名字。
+ * 所有图标都从这里取，不在组件里手画 svg（规矩见 docs/design-vocabulary.md「图标」）。
+ * 实心版（filled）的名字以 Fill 结尾，画法是填充而不是描边。
  */
 import i_side from "@tabler/icons/outline/layout-sidebar.svg?raw";
 import i_panel from "@tabler/icons/outline/layout-sidebar-right.svg?raw";
@@ -109,8 +111,10 @@ import i_h2 from "@tabler/icons/outline/h-2.svg?raw";
 import i_h3 from "@tabler/icons/outline/h-3.svg?raw";
 import i_para from "@tabler/icons/outline/pilcrow.svg?raw";
 import i_dup from "@tabler/icons/outline/copy-plus.svg?raw";
+import i_caretFill from "@tabler/icons/filled/caret-right.svg?raw";
 
 const RAW: Record<string, string> = {
+  caretFill: i_caretFill,
   side: i_side,
   panel: i_panel,
   search: i_search,
@@ -232,7 +236,11 @@ export function iconBody(name: string): string {
 }
 export const hasIcon = (name: string) => name in RAW;
 
-/** 给不是 React 的地方用：一整段 svg 字符串 */
-export function iconSvg(name: string, size = 16): string {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconBody(name)}</svg>`;
+/** 实心图标（Tabler filled）：填充，不描边 */
+export const isFilled = (name: string) => name.endsWith("Fill");
+
+/** 给不是 React 的地方用：一整段 svg 字符串。stroke 只在很小的尺寸（10–12px）上加粗，免得线条发虚 */
+export function iconSvg(name: string, size = 16, stroke = 1.75): string {
+  const paint = isFilled(name) ? `fill="currentColor" stroke="none"` : `fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" ${paint} aria-hidden="true">${iconBody(name)}</svg>`;
 }

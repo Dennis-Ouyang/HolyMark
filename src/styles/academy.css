@@ -74,11 +74,18 @@ button.ac-row:hover:not(:disabled) { background: var(--hover); color: var(--fg);
 .ac-card .ac-art { aspect-ratio: 16 / 9; width: 100%; border-radius: 12px; transition: box-shadow 160ms var(--ease); }
 
 /* 学院首页 */
-.ac-hero { position: relative; height: 440px; overflow: hidden; background: #23266E; color: #fff; }
+.ac-hero { --hero-bg: #23266E; position: relative; height: 440px; overflow: hidden; background: var(--hero-bg); color: #fff; container-type: inline-size; }
 .ac-hero-art { position: absolute; top: 0; right: 0; width: 1000px; height: 440px; }
+/* 题图比正文区宽时，界面小样会压到标题上：标题下面淡入一层同底色的渐变阴影，把字托出来 */
+.ac-hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 220ms var(--ease);
+  background: linear-gradient(to top, var(--hero-bg) 0%, color-mix(in srgb, var(--hero-bg) 88%, transparent) 30%, color-mix(in srgb, var(--hero-bg) 40%, transparent) 55%, transparent 75%); }
+@container (max-width: 980px) {
+  .ac-hero::after { opacity: 1; }
+  .ac-hero-t h1, .ac-hero-t p { text-shadow: 0 1px 2px color-mix(in srgb, var(--hero-bg) 70%, transparent), 0 2px 16px color-mix(in srgb, var(--hero-bg) 80%, transparent); }
+}
 .ac-frag { position: absolute; background: var(--raised); color: var(--fg); border-radius: 10px; box-shadow: 0 0 0 .5px rgba(0,0,0,.08), 0 6px 12px rgba(10,12,40,.18), 0 18px 36px rgba(10,12,40,.22); }
 .ac-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 13%, transparent); }
-.ac-hero-t { position: absolute; left: 48px; right: 48px; bottom: 44px; display: flex; flex-direction: column; gap: 10px; }
+.ac-hero-t { position: absolute; z-index: 2; left: 48px; right: 48px; bottom: 44px; display: flex; flex-direction: column; gap: 10px; }
 .ac-hero-t h1 { margin: 0; font-size: 44px; font-weight: 700; line-height: 1.15; letter-spacing: .01em; }
 .ac-hero-t p { margin: 0; font-size: 16px; line-height: 1.6; color: rgba(255,255,255,.84); }
 .ac-home-in { padding: 28px 48px 64px; display: flex; flex-direction: column; gap: 44px; max-width: 1120px; }

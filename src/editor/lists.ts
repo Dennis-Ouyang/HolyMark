@@ -12,6 +12,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { deleteItem, indentItem, ITEM_RE, LItem, ListKind, ListModel, moveItem, moveItemTo, parseList, setKind, taskInfo, toggleTask } from "../lib/listModel";
 import { blockHandle, type HandleProvider, type HandleTarget } from "./blockHandle";
 import { notify } from "./notice";
+import { iconSvg } from "../lib/icons";
 
 /* ---------------- 状态：哪些列表显示源代码、哪些项折叠了 ---------------- */
 
@@ -90,8 +91,8 @@ class ListMarkWidget extends WidgetType {
       box.className = "hm-check " + (s.state ?? "todo");
       box.setAttribute("role", "checkbox");
       box.setAttribute("aria-checked", s.state === "done" ? "true" : s.state === "mixed" || s.state === "partial" ? "mixed" : "false");
-      if (s.state === "done") box.innerHTML = '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>';
-      else if (s.state === "mixed") box.innerHTML = '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 8h8"/></svg>';
+      if (s.state === "done") box.innerHTML = iconSvg("check", 10, 3.5);
+      else if (s.state === "mixed") box.innerHTML = iconSvg("minus", 10, 3.5);
       else if (s.total) {
         // 父项：居中浅色扇形，按叶子完成的比例从 12 点顺时针填充圆
         const r = 2.75, c = 2 * Math.PI * r;
@@ -105,7 +106,7 @@ class ListMarkWidget extends WidgetType {
       const f = document.createElement("span");
       f.className = "hm-lfold " + s.fold;
       f.title = s.fold === "closed" ? "展开" : "折叠子项";
-      f.innerHTML = '<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.5 11 8l-6 4.5z"/></svg>';
+      f.innerHTML = iconSvg("caretFill", 12);
       f.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); view.dispatch({ effects: toggleFold.of(view.state.doc.lineAt(view.posAtDOM(el)).from) }); });
       el.append(f);
     }
