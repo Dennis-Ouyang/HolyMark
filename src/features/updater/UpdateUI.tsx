@@ -37,14 +37,6 @@ export function Notes({ md }: { md: string }) {
 
 const pct = (p: number | null) => (p === null ? "" : ` ${Math.round(p * 100)}%`);
 
-/** 浮窗底部左边的状态文字 */
-function statusText(s: UpdateState) {
-  if (s.phase === "downloading") return `正在下载${pct(s.progress)}`;
-  if (s.phase === "ready") return "已经下载好";
-  if (s.phase === "installing") return "正在安装…";
-  return "";
-}
-
 export function UpdateChip({ narrow }: { narrow: boolean }) {
   const s = useUpdateState();
   const u = updater();
@@ -96,18 +88,16 @@ function UpdatePop({ s, anchor }: { s: UpdateState; anchor: React.RefObject<HTML
     <div ref={box} className="hm-float updpop" role="dialog" aria-label="软件更新" style={{ left: pos.left, top: pos.top, width: W, transformOrigin: "top right" }}>
       <div className="upd-h">
         <b>HolyMark {s.version}</b><span className="tag">新版本</span>
-        <small>你现在用的是 {__APP_VERSION__}</small>
+        <small>你现在用的是 {__APP_VERSION__}，重新启动前会先保存正在写的内容。</small>
       </div>
       <Notes md={s.notes ?? ""} />
       {s.error && <p className="upd-err" role="alert">{s.error}</p>}
       <div className="upd-f">
-        <span className="upd-st num" aria-live="polite">{statusText(s)}</span>
         <button className="btn" onClick={() => u.setOpen(false)}>稍后</button>
         <button className={"btn acc" + (loading ? " loading" : "")} disabled={loading} onClick={() => { void u.install(); }}>
           <span className="lbl">{ready ? "重新启动并更新" : "下载并更新"}</span>
         </button>
       </div>
-      <p className="upd-note">重新启动前会先保存正在写的内容。</p>
     </div>
   );
 }

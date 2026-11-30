@@ -371,9 +371,7 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 .upd-notes li::marker { color: var(--fg-3); }
 .upd-empty { margin: 0; font-size: 13px; color: var(--fg-2); }
 .upd-err { margin: 0; font-size: 12px; line-height: 1.5; color: var(--del); }
-.upd-f { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.upd-st { flex: 1; min-width: 0; font-size: 12px; color: var(--fg-3); }
-.upd-note { margin: -2px 0 0; font-size: 12px; color: var(--fg-3); }
+.upd-f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .upd-row .pl small.err { color: var(--del); }
 .about .prow + h5 { margin-top: 20px; }
