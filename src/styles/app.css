@@ -647,14 +647,17 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .segm.ready .thumb { transition: transform var(--spring-ms) var(--spring), width var(--spring-ms) var(--spring); }
 .segm.disabled { opacity: .5; }
 /* 只有图标的分段（外观）：每格 26px 的圆，几格拼成一个胶囊，滑块也是圆的，不画分隔线 */
-.segm.pill { height: 30px; padding: 2px; border-radius: 15px; }
+/* 整个胶囊单独成一层绘制：对话框居中时可能落在半像素上，WebKit 会把滑块（transform 移动）和按钮分开取整，
+   圆和图标就会差出半个像素；成为一层以后两者用同一个原点取整，始终对齐 */
+.segm.pill { height: 30px; padding: 2px; border-radius: 15px; will-change: transform; }
 .segm.pill button { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 .segm.pill button + button::before { display: none; }
 .segm.pill button svg { display: block; }
 /* 图标 16px 放在 26px 的圆里，四周正好 5px，不落在半像素上。
    月牙的笔画都在左边，几何居中看起来偏左：量出来墨迹重心偏左约 1px，往右挪 1px 做视觉居中 */
 .segm.pill button[data-icon="moon"] svg { translate: 1px 0; }
-.segm.pill .thumb { top: 2px; height: 26px; border-radius: 50%; }
+/* 圆形滑块的阴影要轻、上下尽量对称：往下投得重，圆会显得偏低、图标显得偏高 */
+.segm.pill .thumb { top: 2px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 .5px rgba(16,18,30,.12), 0 .5px 1.5px rgba(16,18,30,.10); }
 .pop { position: absolute; z-index: 30; min-width: 200px; background: var(--raised); border-radius: 10px; box-shadow: var(--pop); padding: 6px; animation: paneIn 140ms var(--ease); }
 .pop.countpop { position: fixed; transform-origin: 0 100%; animation-name: popUp; }
 /* 浮窗从打开它的按钮那个角长出来：字数浮窗在状态栏按钮上方，表格网格在按钮下方 */
@@ -665,6 +668,10 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .cnt b { font-weight: 500; color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
 .scrim { position: fixed; inset: 0; z-index: 50; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; padding: 14vh 16px 16px; animation: fade 140ms ease; }
 .scrim.center { align-items: center; padding-top: 16px; }
+/* 居中的对话框不落在半像素上：窗口宽 / 高是奇数时，右边 / 下边多垫 1px，让居中的区域永远是偶数宽高
+   （Windows 上半像素会让文字发虚，Mac 上会让滑块和图标各自取整、差出半个像素）。不支持 round() 的内核忽略这两条 */
+.scrim { padding-right: calc(16px + 100vw - round(down, 100vw, 2px)); }
+.scrim.center { padding-bottom: calc(16px + 100vh - round(down, 100vh, 2px)); }
 .palette, .sheetdlg { width: min(620px,100%); background: var(--raised); border-radius: 12px; box-shadow: var(--pop); overflow: hidden; animation: palIn 160ms var(--ease); }
 .sheetdlg { width: min(460px,100%); }
 @keyframes palIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
@@ -720,9 +727,11 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 }
 .close-x { position: absolute; top: 12px; right: 12px; }
 /* 设置的每一行：名称和说明靠左、占满剩下的宽度，控件靠右（开关的文字在开关左边），控件高 28px */
-.prow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 24px; align-items: center; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--line); }
-.prow .pl { font-size: 13px; color: var(--fg); }
-.prow .pl small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--fg-2); }
+/* 上内边距 11px + 1px 细线 = 12px，和下边对称；内容区高度保持偶数，28 / 30px 的控件居中时不落在半像素上 */
+.prow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 24px; align-items: center; min-height: 56px; padding: 11px 0 12px; border-top: 1px solid var(--line); }
+/* 行高用整数像素，控件垂直居中时才不会落在小数像素上 */
+.prow .pl { font-size: 13px; line-height: 20px; color: var(--fg); }
+.prow .pl small { display: block; margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--fg-2); }
 .prow .pc { display: flex; align-items: center; justify-content: flex-end; min-width: 0; max-width: 460px; }
 .prow .pc > .select-btn { width: 260px; max-width: 100%; }
 .prow .inline { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 10px; font-size: 13px; color: var(--fg-2); cursor: pointer; }

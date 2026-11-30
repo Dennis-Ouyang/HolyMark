@@ -416,7 +416,7 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 .um-who b { font-size: 13px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .um-who small { font-size: 12px; color: var(--fg-2); }
 .um-theme { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -6px; padding-inline: 14px; }
-.um-theme > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-2); white-space: nowrap; }
+.um-theme > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--fg-2); white-space: nowrap; }
 .um-list { display: flex; flex-direction: column; padding-top: 6px; }
 .um-item { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 8px; font-size: 13px; color: var(--fg); text-align: left; outline: none; transition: background 120ms; }
 .um-item svg { color: var(--fg-2); flex: none; }
