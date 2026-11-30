@@ -115,6 +115,10 @@ import i_update from "@tabler/icons/outline/circle-arrow-up.svg?raw";
 import i_user from "@tabler/icons/outline/user.svg?raw";
 import i_camera from "@tabler/icons/outline/camera.svg?raw";
 import i_school from "@tabler/icons/outline/school.svg?raw";
+import i_userCog from "@tabler/icons/outline/user-cog.svg?raw";
+import i_keyboard from "@tabler/icons/outline/keyboard.svg?raw";
+import i_feedback from "@tabler/icons/outline/message-report.svg?raw";
+import i_sunMoon from "@tabler/icons/outline/sun-moon.svg?raw";
 import i_caretFill from "@tabler/icons/filled/caret-right.svg?raw";
 
 const RAW: Record<string, string> = {
@@ -123,6 +127,10 @@ const RAW: Record<string, string> = {
   user: i_user,
   camera: i_camera,
   school: i_school,
+  userCog: i_userCog,
+  keyboard: i_keyboard,
+  feedback: i_feedback,
+  sunMoon: i_sunMoon,
   side: i_side,
   panel: i_panel,
   search: i_search,

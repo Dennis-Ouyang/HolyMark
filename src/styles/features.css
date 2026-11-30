@@ -409,18 +409,28 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 .upddot svg { display: block; stroke-width: 2.25; }
 .leaving .upddot { animation: updOut 110ms var(--ease-out) forwards; }
 
-/* 头像和昵称浮窗 */
-.profpop { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.pp-top { display: flex; align-items: center; gap: 12px; }
+/* 个人菜单：抬头（头像、昵称、今天的字数）、外观、几项入口 */
+.usermenu { padding: 6px; display: flex; flex-direction: column; }
+.um-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 10px; }
+.um-who { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.um-who b { font-size: 13px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.um-who small { font-size: 12px; color: var(--fg-2); }
+.um-theme { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -6px; padding-inline: 14px; }
+.um-theme > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-2); white-space: nowrap; }
+.um-list { display: flex; flex-direction: column; padding-top: 6px; }
+.um-item { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 8px; font-size: 13px; color: var(--fg); text-align: left; outline: none; transition: background 120ms; }
+.um-item svg { color: var(--fg-2); flex: none; }
+.um-item:hover, .um-item:focus-visible { background: var(--accent-soft); color: var(--accent-fg); }
+.um-item:hover svg, .um-item:focus-visible svg { color: var(--accent-fg); }
+
+/* 设置 → 通用：分组小标题、头像那一行 */
+.psec { margin: 20px 0 6px; font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.psec.first { margin-top: 2px; }
+.pf-av { display: flex; align-items: center; gap: 10px; }
 .pp-av { position: relative; flex: none; border-radius: 50%; transition: scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
 .pp-av:active { scale: .96; --press-ms: 90ms; --press-ease: ease-out; }
 .pp-cam { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--scrim); opacity: 0; transition: opacity 120ms; }
 .pp-av:hover .pp-cam, .pp-av:focus-visible .pp-cam { opacity: 1; }
-.pp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.pp-lbl { font-size: 12px; color: var(--fg-2); }
-.pp-txt .tin { width: 100%; }
-.pp-note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--fg-2); }
-.pp-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* 批注里的头像：卡片抬头和右栏署名前面 */
 .nb-h .hm-avatar { align-self: center; }

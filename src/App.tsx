@@ -29,8 +29,8 @@ import { useTidy } from "./features/useTidy";
 import { useWritingStats } from "./features/useWritingStats";
 import { useSymbols } from "./features/useSymbols";
 import { UpdateChip } from "./features/updater/UpdateUI";
-import { UserBar } from "./features/profile/UserBar";
-import { lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
+import { FEEDBACK_URL, UserBar } from "./features/profile/UserBar";
+import { checkNow, lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
 import { releaseUrl } from "./features/updater/updater";
 import { useReading } from "./features/useReading";
 import { useRememberSpot, useSpotAutosave } from "./features/useRememberSpot";
@@ -549,7 +549,15 @@ export default function App() {
               onStartRename={ws.setRenaming} onDelete={(n) => ws.trash(n)} onMove={(n, d) => ws.moveTo(n, d)}
               onMenu={(e, node) => { if (root) ws.setTreeMenu({ x: e.clientX, y: e.clientY, node }); }} />
           </div>
-          <UserBar name={s.noteAuthor} onName={(n) => update({ noteAuthor: n })} onAcademy={() => ac.open("home")} onSettings={() => setDlg("settings")} sideVisible={sideVisible} />
+          <UserBar name={s.noteAuthor} theme={s.theme} onTheme={(t) => update({ theme: t })} withPunct={s.countPunct} sideVisible={sideVisible}
+            onAcademy={() => ac.open("home")} onSettings={() => openSettings()}
+            onAction={(a) => {
+              if (a === "profile") openSettings("general");
+              else if (a === "about") openSettings("about");
+              else if (a === "keys") cmds.menuRef.current("help_keys");
+              else if (a === "update") void checkNow();
+              else if (a === "feedback") void be?.openUrl(FEEDBACK_URL).catch(() => say("没能打开这个链接", "error"));
+            }} />
         </div>
       </aside>
 

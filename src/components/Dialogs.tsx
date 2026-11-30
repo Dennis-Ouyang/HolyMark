@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UpdateRow } from "../features/updater/UpdateUI";
+import { ProfileRows } from "../features/profile/UserBar";
 import { ACCENTS, AccentName, fontStack, Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { FontSelect } from "./Select";
@@ -89,6 +90,9 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
         <div className="pb">
           <div className="pbh"><h4>{PANES.find(([k]) => k === pane)![1]}</h4><button className="ib" onClick={onClose} aria-label="关闭"><Icon name="close" /></button></div>
           {pane === "general" && <>
+            <h5 className="psec first">个人资料</h5>
+            <ProfileRows name={s.noteAuthor} onName={(n) => onChange({ noteAuthor: n })} Row={Row} />
+            <h5 className="psec">界面与文件</h5>
             <Row label="外观"><Segmented label="外观" value={s.theme} options={[["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]} onChange={(v) => onChange({ theme: v })} /></Row>
             <Row label="主题色" hint="按钮、选中和光标的颜色">
               <div className="swatches" role="radiogroup" aria-label="主题色">
@@ -100,10 +104,6 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
                 ))}
                 <span className="swname">{ACCENTS[s.accent].name}</span>
               </div>
-            </Row>
-            <Row label="批注署名" hint="加批注时写在作者处，导出到 Word 后对方看到的就是这个名字；也是左下角显示的昵称">
-              <input className="tin" style={{ width: 200 }} value={s.noteAuthor} placeholder="我" aria-label="批注署名" maxLength={40}
-                onChange={(e) => onChange({ noteAuthor: e.target.value.replace(/\s+/g, "") })} />
             </Row>
             <Row label="文件树" hint="关闭时只显示 Markdown 文件"><label className="inline">{sw("showAllFiles", "显示所有文件")}<span>显示所有文件</span></label></Row>
             <Row label="启动时" hint="关掉的话，每次从开始页开始"><label className="inline">{sw("reopenLast", "打开上次的文件夹")}<span>打开上次的文件夹</span></label></Row>

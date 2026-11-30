@@ -1,18 +1,26 @@
 /**
- * 左栏底部的用户栏（macOS 和 Windows 一样）：
- * 左边是自己的圆形头像和昵称，点开是从按钮上方长出来的浮窗，在里面换头像、改昵称；
+ * 左栏底部的个人栏（macOS 和 Windows 一样）：
+ * 左边是自己的圆形头像和昵称，点开是从按钮上方长出来的个人菜单；
  * 右边从左到右：有新版本时的圆形更新按钮、学院、设置。
  *
- * 昵称就是批注署名（设置 → 通用里的同一项），会写进文件；头像只存在这台电脑上，
- * 只在自己的批注旁边显示，别人打开文件看不到。
+ * 个人菜单放「和我自己有关、偶尔用一下」的东西：今天写了多少字、外观、个人资料、快捷键、检查更新、反馈、关于。
+ * 换头像、改昵称在「设置 → 通用 → 个人资料」里（ProfileRows），菜单里只给一个入口。
+ *
+ * 昵称就是批注署名，会写进文件；头像只存在这台电脑上，只在自己的批注旁边显示。
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/Icons";
 import { Presence } from "../../components/Presence";
+import { Segmented } from "../../components/Segmented";
 import { UpdateDot } from "../updater/UpdateUI";
 import { tipOf } from "../../lib/commandRegistry";
 import { notify } from "../../editor/notice";
+import { dayKey, loadLog, netOn } from "../../lib/writingLog";
+import type { Settings } from "../../lib/settings";
 import { getAvatar, imageToAvatar, initialOf, setAvatar, useAvatar } from "./avatar";
+
+/** 反馈问题：GitHub 上的问题列表 */
+export const FEEDBACK_URL = "https://github.com/Dennis-Ouyang/HolyMark/issues";
 
 /** 圆形头像。mine 为假（别人的批注）时只显示名字的第一个字 */
 export function Avatar({ name, size, mine = true }: { name: string; size: number; mine?: boolean }) {
@@ -25,17 +33,23 @@ export function Avatar({ name, size, mine = true }: { name: string; size: number
   );
 }
 
+export type UserMenuAction = "profile" | "keys" | "update" | "feedback" | "about";
+
 interface Props {
   /** 昵称（批注署名），空着时显示「我」 */
   name: string;
-  onName: (name: string) => void;
+  theme: Settings["theme"];
+  onTheme: (t: Settings["theme"]) => void;
+  /** 今天的字数算不算标点（跟设置走） */
+  withPunct: boolean;
+  onAction: (a: UserMenuAction) => void;
   onAcademy: () => void;
   onSettings: () => void;
   /** 左栏看不见的时候（收起、窄窗口抽屉关着），更新按钮交给标题栏 */
   sideVisible: boolean;
 }
 
-export function UserBar({ name, onName, onAcademy, onSettings, sideVisible }: Props) {
+export function UserBar({ name, theme, onTheme, withPunct, onAction, onAcademy, onSettings, sideVisible }: Props) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const nm = useRef<HTMLSpanElement>(null);
@@ -54,7 +68,7 @@ export function UserBar({ name, onName, onAcademy, onSettings, sideVisible }: Pr
 
   return (
     <div className="side-foot userbar">
-      <button ref={btn} className={"ub-me" + (open ? " on" : "")} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="头像和昵称">
+      <button ref={btn} className={"ub-me" + (open ? " on" : "")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Avatar name={name} size={22} />
         <span ref={nm} className={"ub-nm" + (clip ? " clip" : "")}>{name || "我"}</span>
       </button>
@@ -63,17 +77,28 @@ export function UserBar({ name, onName, onAcademy, onSettings, sideVisible }: Pr
         <button className="ib" title="HolyMark 学院" aria-label="HolyMark 学院" onClick={onAcademy}><Icon name="school" /></button>
         <button className="ib" title={tipOf("settings", "设置")} aria-label="设置" onClick={onSettings}><Icon name="gear" /></button>
       </div>
-      <Presence ms={110}>{open && <ProfilePop anchor={btn} name={name} onName={onName} onClose={() => setOpen(false)} />}</Presence>
+      <Presence ms={110}>{open && <UserMenu anchor={btn} name={name} theme={theme} onTheme={onTheme} withPunct={withPunct}
+        onAction={(a) => { setOpen(false); onAction(a); }} onClose={() => setOpen(false)} />}</Presence>
     </div>
   );
 }
 
-const W = 280;
-function ProfilePop({ anchor, name, onName, onClose }: { anchor: React.RefObject<HTMLButtonElement>; name: string; onName: (n: string) => void; onClose: () => void }) {
+const W = 268;
+const ITEMS: [UserMenuAction, string, string][] = [
+  ["profile", "userCog", "个人资料…"],
+  ["keys", "keyboard", "快捷键"],
+  ["update", "update", "检查更新…"],
+  ["feedback", "feedback", "反馈问题"],
+  ["about", "info", "关于 HolyMark"],
+];
+
+function UserMenu({ anchor, name, theme, onTheme, withPunct, onAction, onClose }: {
+  anchor: React.RefObject<HTMLButtonElement>; name: string; theme: Settings["theme"]; onTheme: (t: Settings["theme"]) => void;
+  withPunct: boolean; onAction: (a: UserMenuAction) => void; onClose: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
-  const file = useRef<HTMLInputElement>(null);
-  const src = useAvatar();
   const [pos, setPos] = useState({ left: 8, bottom: 48 });
+  const [today] = useState(() => netOn(loadLog(), dayKey(), withPunct));
   useLayoutEffect(() => {
     const place = () => {
       const r = anchor.current?.getBoundingClientRect();
@@ -84,17 +109,56 @@ function ProfilePop({ anchor, name, onName, onClose }: { anchor: React.RefObject
     return () => removeEventListener("resize", place);
   }, [anchor]);
   useEffect(() => {
+    // 打开后焦点放在第一项上，方向键上下移动
+    box.current?.querySelector<HTMLButtonElement>(".um-item")?.focus({ preventScroll: true });
     const down = (e: MouseEvent) => {
       const t = e.target as Node;
       if (box.current?.contains(t) || anchor.current?.contains(t)) return;
       onClose();
     };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); anchor.current?.focus(); } };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); anchor.current?.focus(); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const list = [...(box.current?.querySelectorAll<HTMLButtonElement>(".um-item") ?? [])];
+      if (!list.length) return;
+      e.preventDefault();
+      const i = list.indexOf(document.activeElement as HTMLButtonElement);
+      list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus();
+    };
     addEventListener("mousedown", down, true);
     addEventListener("keydown", key, true);
     return () => { removeEventListener("mousedown", down, true); removeEventListener("keydown", key, true); };
   }, [anchor, onClose]);
 
+  const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString();
+  return (
+    <div ref={box} className="hm-float up usermenu" role="menu" aria-label="个人菜单" style={{ left: pos.left, bottom: pos.bottom, width: W, transformOrigin: "bottom left" }}>
+      <div className="um-head">
+        <Avatar name={name} size={32} />
+        <div className="um-who">
+          <b>{name || "我"}</b>
+          <small>今天写了 <span className="num">{sign(today)}</span> 字</small>
+        </div>
+      </div>
+      <div className="um-theme">
+        <span><Icon name="sunMoon" size={14} />外观</span>
+        <Segmented label="外观" value={theme} options={[["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]} onChange={onTheme} />
+      </div>
+      <div className="um-list">
+        {ITEMS.map(([id, icon, label]) => (
+          <button key={id} className="um-item" role="menuitem" onClick={() => onAction(id)}>
+            <Icon name={icon} size={15} /><span>{label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 设置 → 通用 → 个人资料：头像和昵称 */
+export function ProfileRows({ name, onName, Row }: { name: string; onName: (n: string) => void; Row: (p: { label: string; hint?: string; children: React.ReactNode }) => JSX.Element }) {
+  const file = useRef<HTMLInputElement>(null);
+  const src = useAvatar();
   const pick = async (f: File | undefined) => {
     if (!f) return;
     try { setAvatar(await imageToAvatar(f)); }
@@ -106,28 +170,22 @@ function ProfilePop({ anchor, name, onName, onClose }: { anchor: React.RefObject
     setAvatar("");
     notify("已移除头像", "success", { label: "撤销", run: () => setAvatar(before) });
   };
-
-  return (
-    <div ref={box} className="hm-float up profpop" role="dialog" aria-label="头像和昵称" style={{ left: pos.left, bottom: pos.bottom, width: W, transformOrigin: "bottom left" }}>
-      <div className="pp-top">
-        <button className="pp-av" onClick={() => file.current?.click()} aria-label={src ? "更换头像" : "设置头像"} title={src ? "更换头像" : "设置头像"}>
-          <Avatar name={name} size={52} />
-          <span className="pp-cam" aria-hidden="true"><Icon name="camera" size={16} /></span>
+  return <>
+    <Row label="头像" hint="只保存在这台电脑上，显示在左下角和你自己的批注旁边，别人看不到">
+      <div className="pf-av">
+        <button className="pp-av" onClick={() => file.current?.click()} aria-label={src ? "更换头像" : "选择头像"} title={src ? "更换头像" : "选择头像"}>
+          <Avatar name={name} size={40} />
+          <span className="pp-cam" aria-hidden="true"><Icon name="camera" size={14} /></span>
         </button>
-        <div className="pp-txt">
-          <label className="pp-lbl" htmlFor="pp-name">昵称</label>
-          <input id="pp-name" className="tin" value={name} placeholder="我" maxLength={40} autoComplete="off" spellCheck={false}
-            onChange={(e) => onName(e.target.value.replace(/\s+/g, ""))}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) onClose(); }} />
-        </div>
+        <button className="btn" onClick={() => file.current?.click()}>{src ? "更换…" : "选择图片…"}</button>
+        {src && <button className="lnk" onClick={remove}>移除</button>}
+        <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/heic" hidden
+          onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
-      <p className="pp-note">昵称会作为批注署名写进文件；头像只保存在这台电脑上，显示在你自己的批注旁边，别人看不到。</p>
-      <div className="pp-f">
-        <button className="btn" onClick={() => file.current?.click()}>{src ? "更换头像…" : "选择头像…"}</button>
-        {src && <button className="lnk" onClick={remove}>移除头像</button>}
-      </div>
-      <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/heic" hidden
-        onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
-    </div>
-  );
+    </Row>
+    <Row label="昵称" hint="也是批注署名：加批注时写在作者处，导出到 Word 后对方看到的就是这个名字">
+      <input className="tin" style={{ width: 200 }} value={name} placeholder="我" aria-label="昵称" maxLength={40}
+        onChange={(e) => onName(e.target.value.replace(/\s+/g, ""))} />
+    </Row>
+  </>;
 }

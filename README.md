@@ -60,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/Dennis-Ouyang/HolyMark/main/scripts
   - 文件夹放在网盘（iCloud、OneDrive、坚果云等）里、几台电脑轮流用时，版本按设备分开写（`.holymark/versions/<文稿>/<设备>.jsonl`），读的时候合并，网盘不会生成冲突副本。设备标识在用户目录的 `.holymark-device` 里。
   - 用 git 管理稿件时，`.holymark/.gitignore` 默认忽略临时文件；版本历史要不要跟着提交，按文件里的说明改。
 - **导出配置**：`.holymark/export/` 下的 Pandoc defaults（`word.yaml`、`pdf.yaml`）和版式文件，命令行里也能直接用：`pandoc -d .holymark/export/word.yaml 稿件.md -o 稿件.docx`。
-- **应用设置和头像**：只在这台电脑上，不写进稿件。批注署名（昵称）会写进批注。
+- **应用设置和头像**：只在这台电脑上，不写进稿件。头像和昵称在「设置 → 通用 → 个人资料」里改，昵称就是批注署名，会写进批注。
 
 ## 开发
 
