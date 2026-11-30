@@ -818,6 +818,28 @@ async fn import_docx(state: State<'_, AppState>, src: String, dir: String, image
     Ok(slash(&p))
 }
 
+/// 清掉以前应用内更新留下的安装包。
+/// Windows 上更新插件把安装程序写进系统临时文件夹的「HolyMark-<版本>-updater-<随机>」目录里，
+/// 交给安装程序以后自己直接退出，这个目录不会被删，每次更新都留下一个完整的安装包。
+/// 新版启动后把这些目录删掉；安装程序可能还没完全退出、文件被占着，删不掉就留到下次启动再试。
+/// macOS 上新版本只在内存里下载，解压和替换用的临时文件夹插件自己会删，不需要这一步。
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn clean_update_leftovers(tmp: &Path, app: &str) -> usize {
+    let prefix = format!("{app}-");
+    let Ok(rd) = std::fs::read_dir(tmp) else { return 0 };
+    let mut n = 0;
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !name.starts_with(&prefix) || !name.contains("-updater-") {
+            continue;
+        }
+        if e.file_type().map(|t| t.is_dir()).unwrap_or(false) && std::fs::remove_dir_all(e.path()).is_ok() {
+            n += 1;
+        }
+    }
+    n
+}
+
 /// 按前端命令注册表重建原生菜单（快捷键在运行时改了以后调用）。只有 macOS 有菜单栏，其他系统什么都不做
 #[tauri::command]
 fn set_menu(app: tauri::AppHandle, sections: Vec<menuspec::SpecSection>, settings_accel: Option<String>) -> Result<(), String> {
@@ -967,6 +989,12 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(state)
         .setup(|app| {
+            // Windows：过 20 秒（等安装程序完全退出）清掉以前更新留下的安装包
+            #[cfg(target_os = "windows")]
+            std::thread::spawn(|| {
+                std::thread::sleep(std::time::Duration::from_secs(20));
+                clean_update_leftovers(&std::env::temp_dir(), "HolyMark");
+            });
             {
                 use tauri::Manager;
                 let dir = app.path().app_data_dir().ok();
@@ -1048,6 +1076,23 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleans_only_our_update_leftovers() {
+        let t = tempfile::tempdir().unwrap();
+        let ours = t.path().join("HolyMark-0.12.0-updater-abc123");
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join("HolyMark-0.12.0-installer.exe"), b"x").unwrap();
+        let other_app = t.path().join("Other-1.0.0-updater-xyz");
+        std::fs::create_dir_all(&other_app).unwrap();
+        let not_updater = t.path().join("HolyMark-notes");
+        std::fs::create_dir_all(&not_updater).unwrap();
+        let a_file = t.path().join("HolyMark-1.0.0-updater-file");
+        std::fs::write(&a_file, b"x").unwrap();
+        assert_eq!(clean_update_leftovers(t.path(), "HolyMark"), 1);
+        assert!(!ours.exists());
+        assert!(other_app.exists() && not_updater.exists() && a_file.exists());
+    }
 
     #[test]
     fn watches_markdown_in_any_case() {
