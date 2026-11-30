@@ -13,6 +13,8 @@ env:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
@@ -65,3 +67,8 @@ jobs:
         with:
           name: HolyMark-Windows
           path: src-tauri/target/release/bundle/nsis/*.exe
+      - name: 发布到 GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release.sh "$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)" "HolyMark-Windows-Setup.exe"

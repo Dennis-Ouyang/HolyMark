@@ -23,14 +23,16 @@ jobs:
 
   macos:
     needs: test
+    permissions:
+      contents: write
     runs-on: macos-latest
     # 内置了 Pandoc 和 Typst 以后体积较大，Apple 芯片和 Intel 分开打包，各自只带自己架构的版本
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Apple芯片, target: aarch64-apple-darwin, pandoc: arm64 }
-          - { name: Intel, target: x86_64-apple-darwin, pandoc: x86_64 }
+          - { name: Apple芯片, target: aarch64-apple-darwin, pandoc: arm64, asset: AppleSilicon }
+          - { name: Intel, target: x86_64-apple-darwin, pandoc: x86_64, asset: Intel }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -113,6 +115,13 @@ jobs:
       - name: 查看签名
         if: matrix.target == 'aarch64-apple-darwin'
         run: |
-          APP="$(find src-tauri/target/${{ matrix.target }}/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)"
-          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E 'Authority|Identifier|Signature' || true
-          codesign -d -r- "$APP" 2>&1 | tail -1 || true
+          DMG="$(ls src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)"
+          MNT="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" > /dev/null
+          codesign -dv --verbose=2 "$MNT/HolyMark.app" 2>&1 | grep -E 'Authority|Identifier|Signature' || true
+          codesign -d -r- "$MNT/HolyMark.app" 2>&1 | tail -1 || true
+          hdiutil detach "$MNT" > /dev/null
+      - name: 发布到 GitHub Releases（安装脚本从这里取最新版）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release.sh "$(ls src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)" "HolyMark-macOS-${{ matrix.asset }}.dmg"

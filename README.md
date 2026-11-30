@@ -21,6 +21,20 @@
 
 设计稿与设计说明：<https://claude.ai/artifact/Uj4kSG4mLp19vCAiD6M7n3>
 
+## 安装
+
+**Mac（推荐，一行命令，不弹任何拦截）**：打开「终端」，粘贴下面这行回车：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Dennis-Ouyang/HolyMark/main/scripts/install-mac.sh | bash
+```
+
+它会按你的芯片（Apple 芯片 / Intel）下载最新版，装进「应用程序」并打开。以后想更新，再运行同一行即可。
+
+**Mac（手动下载）**：在 [Releases](https://github.com/Dennis-Ouyang/HolyMark/releases/latest) 下载 `HolyMark-macOS-AppleSilicon.dmg`（Apple 芯片）或 `HolyMark-macOS-Intel.dmg`。用浏览器下载的安装包，第一次打开时系统会提示「无法验证」并建议移到废纸篓：点「完成」，再到 **系统设置 → 隐私与安全性**，在底部点「仍要打开」。
+
+**Windows**：在 [Releases](https://github.com/Dennis-Ouyang/HolyMark/releases/latest) 下载 `HolyMark-Windows-Setup.exe`。SmartScreen 拦一下时点「更多信息 → 仍要运行」。
+
 ## 在 Mac 上运行
 
 需要先装好：
@@ -42,7 +56,7 @@ npm run tauri build    # 打包，产物在 src-tauri/target/release/bundle/
 
 Mac 安装包用一张固定的自签名证书「HolyMark Self-Signed」签名，没有付费的 Apple 开发者证书：
 
-- 第一次打开新下载的安装包时，系统会说「无法验证开发者」：到 **系统设置 → 隐私与安全性**，在底部点「仍要打开」即可，不用命令行。每装一个新版本要点一次。
+- 用上面的一行命令安装不会遇到拦截。用浏览器下载的安装包，系统会提示「无法验证」：到 **系统设置 → 隐私与安全性**，在底部点「仍要打开」。每次用浏览器下载新版本都要点一次。
 - 因为每个版本都用同一张证书签名，系统认得出是同一个程序：授过的文件夹访问权限、「.md 默认用 HolyMark 打开」升级后都保留。从旧的临时签名版本换过来时，需要再允许最后一次。
 
 证书只生成一次：在装有 openssl 的电脑上运行 `bash scripts/make-signing-cert.sh`，按提示把 `MACOS_SIGN_P12` 和 `MACOS_SIGN_PASSWORD` 两项填进仓库的 Actions Secrets。没有配置时，CI 会退回临时签名（`tauri.conf.json` 里的 `"signingIdentity": "-"`），并在构建记录里给出提醒。证书文件请自己备份好，不要提交进仓库。
