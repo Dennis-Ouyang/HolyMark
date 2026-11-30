@@ -101,7 +101,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
                 <span className="swname">{ACCENTS[s.accent].name}</span>
               </div>
             </Row>
-            <Row label="批注署名" hint="加批注时写在作者处，导出到 Word 后对方看到的就是这个名字">
+            <Row label="批注署名" hint="加批注时写在作者处，导出到 Word 后对方看到的就是这个名字；也是左下角显示的昵称">
               <input className="tin" style={{ width: 200 }} value={s.noteAuthor} placeholder="我" aria-label="批注署名" maxLength={40}
                 onChange={(e) => onChange({ noteAuthor: e.target.value.replace(/\s+/g, "") })} />
             </Row>

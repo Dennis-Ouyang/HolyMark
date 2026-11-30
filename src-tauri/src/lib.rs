@@ -823,8 +823,7 @@ async fn import_docx(state: State<'_, AppState>, src: String, dir: String, image
 fn set_menu(app: tauri::AppHandle, sections: Vec<menuspec::SpecSection>, settings_accel: Option<String>) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        let m = menuspec::build_from(&app, &sections, settings_accel.as_deref()).map_err(err)?;
-        app.set_menu(m).map_err(err)?;
+        menuspec::build_from(&app, &sections, settings_accel.as_deref()).and_then(|b| b.install(&app)).map_err(err)?;
     }
     let _ = (&app, &sections, &settings_accel);
     Ok(())
@@ -976,8 +975,7 @@ pub fn run() {
             // macOS 用原生菜单栏；Windows 上窗口没有系统标题栏，菜单里的命令在功能区、⌘K 和快捷键里都有
             #[cfg(target_os = "macos")]
             {
-                let m = menu::build(app.handle())?;
-                app.set_menu(m)?;
+                menu::build(app.handle())?.install(app.handle())?;
             }
             let _ = app;
             Ok(())

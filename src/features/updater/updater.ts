@@ -64,23 +64,38 @@ export function createUpdater(driver: UpdateDriver | null, opts: { beforeInstall
 
   const busy = () => state.phase === "checking" || state.phase === "downloading" || state.phase === "installing";
 
+  /** 正在进行的那一次检查（只含检查本身，不含下载） */
+  let inflight: Promise<void> | null = null;
+
   async function check(manual: boolean, autoDownload = true, openPop = manual): Promise<void> {
     if (!driver) return;
+    // 后台正好在检查：等它出结果，不另起一次，也不能什么都不说就返回
+    if (inflight) {
+      if (manual) set({ manual: true });
+      await inflight;
+      if (!found) return; // 已是最新，或出错（原因已经记在 error 里）
+    }
     // 已经找到、下好或正在处理：手动检查就把浮窗打开给他看，不重复检查
     if (found && state.phase !== "latest") { if (manual) set({ open: openPop, manual: true }); return; }
     if (busy()) return;
     const before = state.phase;
     set({ phase: "checking", manual, error: undefined });
-    try {
-      const f = await driver.check();
-      if (!f) { set({ phase: "latest", checkedAt: now() }); return; }
-      found = f;
-      set({ phase: "available", version: f.version, notes: f.notes, checkedAt: now(), open: openPop });
-      if (!manual && autoDownload) await download(false);
-    } catch (e) {
-      // 后台检查失败不打扰，留着下次再试
-      set({ phase: manual ? "idle" : before, error: manual ? updateError(e) : undefined });
-    }
+    let f: FoundUpdate | null = null;
+    const run = (async () => {
+      try {
+        f = await driver.check();
+        if (!f) { set({ phase: "latest", checkedAt: now() }); return; }
+        found = f;
+        set({ phase: "available", version: f.version, notes: f.notes, checkedAt: now(), open: openPop });
+      } catch (e) {
+        // 后台检查失败不打扰，留着下次再试；中途有人手动点了，就把原因告诉他
+        const show = manual || state.manual;
+        set({ phase: show ? "idle" : before, error: show ? updateError(e) : undefined });
+      }
+    })();
+    inflight = run;
+    try { await run; } finally { inflight = null; }
+    if (f && !manual && !state.manual && autoDownload) await download(false);
   }
 
   async function download(manual = true, thenInstall = false): Promise<void> {

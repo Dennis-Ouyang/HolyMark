@@ -2,7 +2,7 @@
 use tauri::menu::{Menu, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Runtime};
 
-pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
+pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<crate::menuspec::Built<R>> {
     let item = |id: &str, label: &str, accel: Option<&str>| {
         let mut b = MenuItemBuilder::with_id(id, label);
         if let Some(a) = accel {
@@ -13,6 +13,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     let app_menu = SubmenuBuilder::new(app, "HolyMark")
         .item(&PredefinedMenuItem::about(app, Some("关于 HolyMark"), None)?)
+        .item(&item("check_update", "检查更新…", None)?)
         .separator()
         .item(&item("settings", "设置…", Some("CmdOrCtrl+,"))?)
         .separator()
@@ -109,10 +110,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&PredefinedMenuItem::fullscreen(app, Some("进入全屏"))?)
         .build()?;
 
-    let window = SubmenuBuilder::new(app, "窗口")
-        .item(&PredefinedMenuItem::minimize(app, Some("最小化"))?)
-        .item(&PredefinedMenuItem::maximize(app, Some("缩放"))?)
-        .build()?;
+    let window = crate::menuspec::window_menu(app)?;
 
     let help = SubmenuBuilder::new(app, "帮助")
         .item(&item("help_academy", "HolyMark 学院", None)?)
@@ -123,5 +121,6 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item("help_keys", "快捷键", None)?)
         .build()?;
 
-    Menu::with_items(app, &[&app_menu, &file, &edit, &para, &format, &view, &window, &help])
+    let menu = Menu::with_items(app, &[&app_menu, &file, &edit, &para, &format, &view, &window, &help])?;
+    Ok(crate::menuspec::Built { menu, help: Some(help), window: Some(window) })
 }

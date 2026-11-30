@@ -37,11 +37,12 @@ export function Notes({ md }: { md: string }) {
 
 const pct = (p: number | null) => (p === null ? "" : ` ${Math.round(p * 100)}%`);
 
-export function UpdateChip({ narrow }: { narrow: boolean }) {
+/** 标题栏的「新版本」按钮：左栏收起（专注模式、窄窗口、手动隐藏）时才出现，左栏在时由左下角的圆形按钮代替 */
+export function UpdateChip({ narrow, hidden }: { narrow: boolean; hidden?: boolean }) {
   const s = useUpdateState();
   const u = updater();
   const btn = useRef<HTMLButtonElement>(null);
-  const show = chipVisible(s);
+  const show = chipVisible(s) && !hidden;
   const busy = s.phase === "downloading" || s.phase === "installing";
   return <>
     <Presence ms={110}>{show && (
@@ -55,21 +56,41 @@ export function UpdateChip({ narrow }: { narrow: boolean }) {
   </>;
 }
 
+/** 左栏底部的更新按钮：主题色实心圆、白色图标；下载、安装时图标换成白色细环。浮窗从按钮上方长出来 */
+export function UpdateDot({ hidden }: { hidden?: boolean }) {
+  const s = useUpdateState();
+  const u = updater();
+  const btn = useRef<HTMLButtonElement>(null);
+  const show = chipVisible(s) && !hidden;
+  const busy = s.phase === "downloading" || s.phase === "installing";
+  return <>
+    <Presence ms={110}>{show && (
+      <button ref={btn} className={"upddot" + (s.open ? " on" : "")} aria-haspopup="dialog" aria-expanded={s.open}
+        title={`新版本 ${s.version}`} aria-label={`新版本 ${s.version}`} onClick={() => u.setOpen(!s.open)}>
+        {busy ? <Ring p={s.phase === "installing" ? null : s.progress} size={14} /> : <Icon name="upArrow" size={14} />}
+      </button>
+    )}</Presence>
+    <Presence ms={110}>{show && s.open && <UpdatePop s={s} anchor={btn} above />}</Presence>
+  </>;
+}
+
 const W = 340;
-function UpdatePop({ s, anchor }: { s: UpdateState; anchor: React.RefObject<HTMLButtonElement> }) {
+function UpdatePop({ s, anchor, above }: { s: UpdateState; anchor: React.RefObject<HTMLButtonElement>; above?: boolean }) {
   const u = updater();
   const box = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: 0, top: 0 });
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number }>({ left: 0, top: 0 });
   useLayoutEffect(() => {
     const place = () => {
       const r = anchor.current?.getBoundingClientRect();
       if (!r) return;
-      setPos({ left: Math.max(8, Math.round(r.right - W)), top: Math.round(r.bottom + 6) });
+      // 左栏底部：贴着按钮上沿往上长，左边对齐按钮、放不下就往左挪；标题栏：贴着按钮下沿、右边对齐
+      if (above) setPos({ left: Math.max(8, Math.min(Math.round(r.left - 8), innerWidth - W - 8)), bottom: Math.round(innerHeight - r.top + 6) });
+      else setPos({ left: Math.max(8, Math.round(r.right - W)), top: Math.round(r.bottom + 6) });
     };
     place();
     addEventListener("resize", place);
     return () => removeEventListener("resize", place);
-  }, [anchor]);
+  }, [anchor, above]);
   useEffect(() => {
     const down = (e: MouseEvent) => {
       const t = e.target as Node;
@@ -85,7 +106,7 @@ function UpdatePop({ s, anchor }: { s: UpdateState; anchor: React.RefObject<HTML
   const ready = s.phase === "ready" || s.phase === "installing";
   const loading = s.phase === "installing" || (s.phase === "downloading" && s.manual);
   return (
-    <div ref={box} className="hm-float updpop" role="dialog" aria-label="软件更新" style={{ left: pos.left, top: pos.top, width: W, transformOrigin: "top right" }}>
+    <div ref={box} className={"hm-float updpop" + (above ? " up" : "")} role="dialog" aria-label="软件更新" style={{ ...pos, width: W, transformOrigin: above ? "bottom left" : "top right" }}>
       <div className="upd-h">
         <b>HolyMark {s.version}</b><span className="tag">新版本</span>
         <small>你现在用的是 {__APP_VERSION__}，重新启动前会先保存正在写的内容。</small>

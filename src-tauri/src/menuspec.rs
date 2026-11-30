@@ -51,7 +51,33 @@ fn section<R: Runtime>(app: &AppHandle<R>, s: &SpecSection) -> tauri::Result<Sub
     b.build()
 }
 
-pub fn build_from<R: Runtime>(app: &AppHandle<R>, sections: &[SpecSection], settings_accel: Option<&str>) -> tauri::Result<Menu<R>> {
+/// 建好的菜单，连同「窗口」「帮助」两个子菜单：macOS 要把它们登记给系统，
+/// 「帮助」才会有系统自带的搜索框（能搜所有菜单项），「窗口」才会列出打开的窗口。
+/// 系统只认英文标题「Help」「Window」，中文标题必须手动登记。
+pub struct Built<R: Runtime> {
+    pub menu: Menu<R>,
+    pub help: Option<Submenu<R>>,
+    pub window: Option<Submenu<R>>,
+}
+
+impl<R: Runtime> Built<R> {
+    /// 挂到应用上，并把「帮助」「窗口」登记给系统（只有 macOS 有这回事）
+    pub fn install(self, app: &AppHandle<R>) -> tauri::Result<()> {
+        app.set_menu(self.menu)?;
+        #[cfg(target_os = "macos")]
+        {
+            if let Some(h) = &self.help {
+                h.set_as_help_menu_for_nsapp()?;
+            }
+            if let Some(w) = &self.window {
+                w.set_as_windows_menu_for_nsapp()?;
+            }
+        }
+        Ok(())
+    }
+}
+
+pub fn build_from<R: Runtime>(app: &AppHandle<R>, sections: &[SpecSection], settings_accel: Option<&str>) -> tauri::Result<Built<R>> {
     let mut settings = MenuItemBuilder::with_id("settings", "设置…");
     if let Some(a) = settings_accel {
         settings = settings.accelerator(a);
@@ -71,23 +97,32 @@ pub fn build_from<R: Runtime>(app: &AppHandle<R>, sections: &[SpecSection], sett
         .item(&MenuItemBuilder::with_id("quit", "退出 HolyMark").accelerator("CmdOrCtrl+Q").build(app)?)
         .build()?;
     let mut subs: Vec<Submenu<R>> = vec![app_menu];
+    let (mut help, mut window) = (None, None);
     for s in sections {
         if s.items.is_empty() {
             continue;
         }
         if s.key == "help" {
             // 「窗口」放在「帮助」前面，和系统习惯一致
-            subs.push(
-                SubmenuBuilder::new(app, "窗口")
-                    .item(&PredefinedMenuItem::minimize(app, Some("最小化"))?)
-                    .item(&PredefinedMenuItem::maximize(app, Some("缩放"))?)
-                    .build()?,
-            );
+            let w = window_menu(app)?;
+            window = Some(w.clone());
+            subs.push(w);
         }
-        subs.push(section(app, s)?);
+        let sub = section(app, s)?;
+        if s.key == "help" {
+            help = Some(sub.clone());
+        }
+        subs.push(sub);
     }
     let refs: Vec<&dyn tauri::menu::IsMenuItem<R>> = subs.iter().map(|s| s as &dyn tauri::menu::IsMenuItem<R>).collect();
-    Menu::with_items(app, &refs)
+    Ok(Built { menu: Menu::with_items(app, &refs)?, help, window })
+}
+
+pub fn window_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
+    SubmenuBuilder::new(app, "窗口")
+        .item(&PredefinedMenuItem::minimize(app, Some("最小化"))?)
+        .item(&PredefinedMenuItem::maximize(app, Some("缩放"))?)
+        .build()
 }
 
 #[cfg(test)]

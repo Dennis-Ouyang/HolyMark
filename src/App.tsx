@@ -29,6 +29,7 @@ import { useTidy } from "./features/useTidy";
 import { useWritingStats } from "./features/useWritingStats";
 import { useSymbols } from "./features/useSymbols";
 import { UpdateChip } from "./features/updater/UpdateUI";
+import { UserBar } from "./features/profile/UserBar";
 import { lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
 import { releaseUrl } from "./features/updater/updater";
 import { useReading } from "./features/useReading";
@@ -47,7 +48,7 @@ import { RefPane } from "./features/RefPane";
 import { Segmented } from "./components/Segmented";
 import { noteAuthor, setNoteAuthor } from "./editor/notes";
 import { NoticeAction, NoticeKind, setNotifier } from "./editor/notice";
-import { customFrame, DlgKind, flatten, LiveDoc, nativeMenu, reason, Resizer, SayFn, shortPath, Welcome } from "./app/appUtils";
+import { customFrame, DlgKind, flatten, LiveDoc, reason, Resizer, SayFn, shortPath, Welcome } from "./app/appUtils";
 import { useVersions } from "./app/useVersions";
 import { useDocument } from "./app/useDocument";
 import { useWorkspace } from "./app/useWorkspace";
@@ -500,6 +501,8 @@ export default function App() {
     setCountPop((p) => (p?.title === title ? null : { title, text: t, rect: el.getBoundingClientRect() }));
   }
 
+  /** 左栏现在看得见吗：更新按钮放在左栏底部，看不见时交给标题栏 */
+  const sideVisible = !focus && (narrow ? drawer === "side" : showSide);
   const appCls = [narrow ? "narrow" : "", drawer ? "drawer-" + drawer : "", s.eqNumbers ? "eqnum" : "", s.typewriter ? "typewriter" : "", s.paraFocus ? "parafocus" : "", "app", showSide ? "" : "no-side", showPanel && path ? "" : "no-panel", focus ? "focus" : "", isTauri && isMac ? "mac" : "", customFrame ? "framed" : ""].join(" ");
   const fileName = baseName(path);
   // 标题栏路径：和文件树一样不显示 .md；中间的文件夹可以省略，最后的文稿名中间截断（F12、F4）。
@@ -520,7 +523,7 @@ export default function App() {
         {ac.inDemo && <div className="demo-bar"><span className="tag soft">{DEMO_BAR.tag}</span><span className="note">{DEMO_BAR.note}</span><button className="lnk" onClick={ws.chooseFolder}>{DEMO_BAR.exit}</button></div>}
         <div className="spacer" data-tauri-drag-region />
         {path && doc.saveState === "error" && <div className="savestate" role="alert" title="自动保存没有成功，继续编辑会再次尝试"><i />保存失败</div>}
-        <UpdateChip narrow={narrow} />
+        <UpdateChip narrow={narrow} hidden={sideVisible} />
         <button className="searchbtn" title={narrow ? tipOf("search", "搜索") : undefined} onClick={() => setDlg("palette")} aria-label="搜索或执行命令"><Icon name="search" size={narrow ? 16 : 14} /><span className="lbl">搜索</span><kbd>{kbd("⌘K")}</kbd></button>
         {path && <button className={"ib" + (reading.on ? " on" : "")} title={tipOf("reading", reading.on ? "退出阅读模式" : "阅读模式")} aria-label="阅读模式" aria-pressed={reading.on} onClick={reading.toggle}><Icon name="book" /></button>}
         {focus && path && <button className={"ib" + (s.paraFocus ? " on" : "")} title="段落聚焦：其他段落变淡" aria-label="段落聚焦" aria-pressed={s.paraFocus} onClick={() => update({ paraFocus: !s.paraFocus })}><Icon name="parafocus" /></button>}
@@ -546,11 +549,7 @@ export default function App() {
               onStartRename={ws.setRenaming} onDelete={(n) => ws.trash(n)} onMove={(n, d) => ws.moveTo(n, d)}
               onMenu={(e, node) => { if (root) ws.setTreeMenu({ x: e.clientX, y: e.clientY, node }); }} />
           </div>
-          {/* Mac 上设置在菜单栏「HolyMark → 设置…」里，左下角不再放 */}
-          {!nativeMenu && <div className="side-foot">
-            <button className="tn" onClick={() => ac.open("home")}><span className="ico"><Icon name="book" size={14} /></span><span className="nm">HolyMark 学院</span></button>
-            <button className="tn" onClick={() => setDlg("settings")}><span className="ico"><Icon name="gear" size={14} /></span><span className="nm">设置</span><span className="ext">{kbd("⌘,")}</span></button>
-          </div>}
+          <UserBar name={s.noteAuthor} onName={(n) => update({ noteAuthor: n })} onAcademy={() => ac.open("home")} onSettings={() => setDlg("settings")} sideVisible={sideVisible} />
         </div>
       </aside>
 

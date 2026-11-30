@@ -39,10 +39,13 @@ export function useAutoUpdate(enabled: boolean) {
 export async function checkNow() {
   const u = updater();
   if (!u.supported) { notify("浏览器预览里不检查更新，桌面版会自动检查"); return; }
-  await u.check(true);
+  // 连 GitHub 有时要好几秒：过了 200ms 还没结果就先说一声，免得以为没点上
+  const t = window.setTimeout(() => notify("正在检查更新…"), 200);
+  try { await u.check(true); } finally { window.clearTimeout(t); }
   const s = u.get();
-  if (s.phase === "latest") notify(`HolyMark ${__APP_VERSION__} 已是最新版本`, "success");
-  else if (s.error) notify(s.error, "error");
+  if (s.error) notify(s.error, "error");
+  else if (s.phase === "latest") notify(`HolyMark ${__APP_VERSION__} 已是最新版本`, "success");
+  else if (s.phase === "available" || s.phase === "downloading" || s.phase === "ready") notify(`有新版本 ${s.version}，点标题栏的「新版本」按钮查看`);
 }
 
 /** 更新后第一次启动：提示一句「已更新到 x」，带「更新内容」 */

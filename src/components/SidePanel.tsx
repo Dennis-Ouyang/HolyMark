@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Heading, Note } from "../lib/markdown";
 import type { VersionMeta } from "../lib/backend";
-import { fmtNoteDate } from "../editor/notes";
+import { fmtNoteDate, noteAuthor } from "../editor/notes";
+import { Avatar } from "../features/profile/UserBar";
 import { Icon } from "./Icons";
 import { changeTitle, useVersionStats } from "./versionStats";
 import { kbd } from "../lib/platform";
@@ -153,7 +154,7 @@ export function SidePanel(p: Props) {
               <div key={n.at} className={"ni" + (cur ? " cur" : "") + st.cls} style={st.style} onClick={() => p.onJump(n.at + 3)}>
                 <div className="q">{n.quote}</div>
                 <div className={"tx" + (n.text ? "" : " ph2")}>{n.text || "还没有写内容"}</div>
-                <div className="by"><span className="who">{n.who || "未署名"}</span><span className="dt">{fmtNoteDate(n.date)}</span>
+                <div className="by"><Avatar name={n.who || "?"} size={16} mine={!!n.who && n.who === noteAuthor()} /><span className="who">{n.who || "未署名"}</span><span className="dt">{fmtNoteDate(n.date)}</span>
                   <button className="ok" onClick={(e) => { e.stopPropagation(); p.onResolve(n); }}>解决</button></div>
               </div>
             );

@@ -375,3 +375,53 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 
 .upd-row .pl small.err { color: var(--del); }
 .about .prow + h5 { margin-top: 20px; }
+
+/* ---------- 左栏底部的用户栏（两个平台一样） ---------- */
+/* 往上长的浮层（左栏底部打开的）：进场从下往上 4px，退场往下回去 */
+.hm-float.up { animation-name: floatInUp; }
+.leaving .hm-float.up { animation-name: floatOutUp; }
+@keyframes floatInUp { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes floatOutUp { to { opacity: 0; transform: translateY(3px) scale(.98); } }
+
+.userbar { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; flex: none; }
+.ub-me { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px 0 5px; border-radius: 8px; text-align: left;
+  transition: background 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
+.ub-me:hover, .ub-me.on { background: var(--hover); }
+.ub-me:active { scale: .97; --press-ms: 90ms; --press-ease: ease-out; }
+.ub-nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--fg); }
+/* 昵称放不下：右端 20px 渐隐，不硬切出半个字（.clip 由组件量出来再加） */
+.ub-nm.clip { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+.ub-acts { display: flex; align-items: center; gap: 2px; flex: none; }
+.ub-acts > .presence { display: contents; }
+.ub-acts .ib { width: 28px; padding: 0; }
+
+/* 圆形头像：有图片显示图片，没有显示名字的第一个字（自己的用浅底深字主题色，别人的用中性灰） */
+.hm-avatar { --av: 18px; width: var(--av); height: var(--av); flex: none; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;
+  font-size: calc(var(--av) * .5); font-weight: 600; line-height: 1; background: var(--hover); color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line); user-select: none; }
+.hm-avatar.mine { background: var(--accent-soft); color: var(--accent-fg); }
+.hm-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* 更新按钮：主题色实心圆、白色图标（产品负责人指定，例外见设计词汇「软件更新」） */
+.upddot { width: 24px; height: 24px; margin: 0 4px 0 2px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; animation: updIn 150ms var(--ease); transition: filter 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
+.upddot:hover, .upddot.on { filter: brightness(1.08); }
+.upddot:active { scale: .94; --press-ms: 90ms; --press-ease: ease-out; }
+.upddot svg { display: block; stroke-width: 2.25; }
+.leaving .upddot { animation: updOut 110ms var(--ease-out) forwards; }
+
+/* 头像和昵称浮窗 */
+.profpop { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.pp-top { display: flex; align-items: center; gap: 12px; }
+.pp-av { position: relative; flex: none; border-radius: 50%; transition: scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
+.pp-av:active { scale: .96; --press-ms: 90ms; --press-ease: ease-out; }
+.pp-cam { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--scrim); opacity: 0; transition: opacity 120ms; }
+.pp-av:hover .pp-cam, .pp-av:focus-visible .pp-cam { opacity: 1; }
+.pp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pp-lbl { font-size: 12px; color: var(--fg-2); }
+.pp-txt .tin { width: 100%; }
+.pp-note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--fg-2); }
+.pp-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* 批注里的头像：卡片抬头和右栏署名前面 */
+.nb-h .hm-avatar { align-self: center; }
+.ni .by .hm-avatar { margin-right: -4px; }

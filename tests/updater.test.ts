@@ -80,6 +80,30 @@ describe("应用内更新", () => {
     expect(u.get().open).toBe(true);
   });
 
+  it("后台正在检查时手动点检查：等它出结果，不另起一次，结果算手动的", async () => {
+    let release!: (v: FoundUpdate | null) => void;
+    const calls: string[] = [];
+    const driver: UpdateDriver = { check: () => { calls.push("check"); return new Promise((r) => { release = r; }); } };
+    const u = createUpdater(driver);
+    const bg = u.check(false);
+    const manual = u.check(true);
+    release(null);
+    await Promise.all([bg, manual]);
+    expect(calls).toEqual(["check"]);
+    expect(u.get()).toMatchObject({ phase: "latest", manual: true });
+  });
+
+  it("后台检查失败时有人手动点过：把原因说出来", async () => {
+    let fail!: (e: Error) => void;
+    const driver: UpdateDriver = { check: () => new Promise((_, j) => { fail = j; }) };
+    const u = createUpdater(driver);
+    const bg = u.check(false);
+    const manual = u.check(true);
+    fail(new Error("network down"));
+    await Promise.all([bg, manual]);
+    expect(u.get().error).toMatch(/连不上/);
+  });
+
   it("没有驱动（浏览器预览）时什么都不做", async () => {
     const u = createUpdater(null);
     await u.check(true);

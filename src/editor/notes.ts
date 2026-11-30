@@ -17,6 +17,7 @@ import { HEADING_ATTR } from "../lib/markdown";
 import { CARD_EXT } from "../lib/filePreview";
 import { openDomMenu } from "./domMenu";
 import { notify } from "./notice";
+import { avatarEl } from "../features/profile/avatar";
 
 export const NOTE_RE = /\{==([\s\S]+?)==\}\{>>([\s\S]*?)<<\}/g;
 export interface NoteHit { from: number; to: number; quoteFrom: number; quoteTo: number; bodyFrom: number; bodyTo: number; quote: string; who: string; date: string; text: string }
@@ -102,7 +103,7 @@ function bubble(n: NoteHit, focus: boolean): Bubble {
         const date = document.createElement("span");
         date.className = "nb-d";
         date.textContent = fmtNoteDate(n.date);
-        head.append(who, date);
+        head.append(avatarEl(n.who || "?", !!n.who && n.who === noteAuthor()), who, date);
         /** 当前这条批注在文档里的位置（文档改过以后重新找） */
         const current = () => noteAt(view.state, b.tip.pos);
         let body: HTMLElement;
