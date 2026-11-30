@@ -73,6 +73,15 @@ export function Academy(p: AcademyProps) {
   const hits = useMemo(() => searchAll(q), [q]);
   const go = (pg: AcademyPage) => { setQ(""); p.onPage(pg); };
 
+  // 进场：先以透明挂上去，等真正出了两帧再切到显示，用过渡淡入。
+  // 学院首页内容多，第一帧要画很久；直接用 CSS 动画的话，动画从样式生效就开始计时，等画面出来已经播完了，看上去是硬切
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    let b = 0;
+    const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setShown(true)); });
+    return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); };
+  }, []);
+
   // 换页回到顶部
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [p.page, q]);
   // 在课程页停留超过 2 秒记为已读
@@ -94,7 +103,7 @@ export function Academy(p: AcademyProps) {
   });
 
   return (
-    <div className={"academy" + (p.mac ? " mac" : "")} role="dialog" aria-modal="true" aria-label={ACADEMY.title}>
+    <div className={"academy" + (p.mac ? " mac" : "") + (shown ? " in" : "")} role="dialog" aria-modal="true" aria-label={ACADEMY.title}>
       <header className="ac-top" data-tauri-drag-region>
         <button className="ib" onClick={p.onClose}><Icon name="left" size={14} />{ACADEMY.back}</button>
         <span className="sep" aria-hidden="true">/</span>

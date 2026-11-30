@@ -1,7 +1,10 @@
 /* HolyMark 学院、开始页、四步导览、首次使用提示（规矩见 docs/design-vocabulary.md「二之三」；题图的例外见第一部分第 4 节） */
 
 /* ---------- 学院：占满窗口 ---------- */
-.academy { position: fixed; inset: 0; z-index: 48; display: grid; grid-template-rows: 44px minmax(0, 1fr); grid-template-columns: 280px minmax(0, 1fr); background: var(--bg); color: var(--fg); font-family: var(--f-ui); animation: fade 160ms var(--ease); }
+.academy { position: fixed; inset: 0; z-index: 48; display: grid; grid-template-rows: 44px minmax(0, 1fr); grid-template-columns: 280px minmax(0, 1fr); background: var(--bg); color: var(--fg); font-family: var(--f-ui);
+  opacity: 0; transform: translateY(6px) scale(.99); transform-origin: 50% 0; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+/* 进场：组件出了两帧后加 .in，过渡到原位（见 Academy.tsx）；静止时不留 transform，免得文字发虚、fixed 浮层错位 */
+.academy.in { opacity: 1; transform: none; }
 .leaving .academy { animation: fadeOut 110ms var(--ease-out) forwards; }
 .ac-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-bottom: 1px solid var(--line); -webkit-user-select: none; user-select: none; }
 .academy.mac .ac-top { padding-left: 80px; }
