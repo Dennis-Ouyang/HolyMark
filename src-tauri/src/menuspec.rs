@@ -58,6 +58,7 @@ pub fn build_from<R: Runtime>(app: &AppHandle<R>, sections: &[SpecSection], sett
     }
     let app_menu = SubmenuBuilder::new(app, "HolyMark")
         .item(&PredefinedMenuItem::about(app, Some("关于 HolyMark"), None)?)
+        .item(&MenuItemBuilder::with_id("check_update", "检查更新…").build(app)?)
         .separator()
         .item(&settings.build(app)?)
         .separator()

@@ -2,6 +2,7 @@
  * 命令分发、快捷键同步（含 macOS 原生菜单重建）与全局键盘监听 hook（G6、N15）。
  */
 import { useEffect, useMemo, useRef } from "react";
+import { checkNow } from "../features/updater/useUpdater";
 import type { EditorView } from "@codemirror/view";
 import type { EditorHandle } from "../editor/Editor";
 import { Backend, isTauri } from "../lib/backend";
@@ -131,6 +132,7 @@ export function useCommands(a: UseCommandsArgs) {
       case "panel_versions": openPanel(); setTab("versions"); break;
       case "toggle_syntax": update({ syntax: s.syntax === "always" ? "active" : "always" }); break;
       case "help_academy": case "help_tour": case "help_demo": case "help_syntax": case "help_keys": onHelp(id); break;
+      case "check_update": void checkNow(); break;
       case "save_version_named": if (path) setDlg("save"); break;
       case "compare_file": if (path) setDlg("cmpfile"); break;
       case "import_docx": importDocx(); break;

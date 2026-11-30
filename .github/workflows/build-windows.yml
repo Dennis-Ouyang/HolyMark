@@ -62,7 +62,20 @@ jobs:
         env:
           SMOKE_FONT_CJK: "SimSun"
       - name: 打包（安装程序 .exe）
-        run: npm run tauri build -- --bundles nsis --config src-tauri/tauri.tools.conf.json
+        # 配了更新签名密钥时，安装程序旁边多出一个 .sig，应用内更新直接下载这个安装程序
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          EXTRA=()
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            EXTRA=(--config src-tauri/tauri.updater.conf.json)
+          else
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            echo "::warning::没有配置 TAURI_SIGNING_PRIVATE_KEY，这次不发布应用内更新"
+          fi
+          npm run tauri build -- --bundles nsis --config src-tauri/tauri.tools.conf.json ${EXTRA[@]+"${EXTRA[@]}"}
       - uses: actions/upload-artifact@v4
         with:
           name: HolyMark-Windows
@@ -72,3 +85,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish-release.sh "$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)" "HolyMark-Windows-Setup.exe"
+      - name: 发布应用内更新（更新清单）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          EXE="$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)"
+          if [ ! -f "$EXE.sig" ]; then echo "没有更新签名（没配更新签名密钥），跳过"; exit 0; fi
+          bash scripts/publish-update.sh "$EXE" "HolyMark-Windows-Setup.exe" "windows-x86_64"

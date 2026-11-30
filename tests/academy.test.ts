@@ -31,7 +31,7 @@ describe("学院文案", () => {
     for (const l of LESSONS) if (!special.has(l.action.act)) expect(COMMANDS.some((c) => c.id === l.action.act)).toBe(true);
   });
   it("帮助菜单：学院、导览、示例文稿、语法速查、快捷键", () => {
-    expect(COMMANDS.filter((c) => c.category === "help").map((c) => c.title)).toEqual(["HolyMark 学院", "重新查看导览", "打开示例文稿", "Markdown 语法速查", "快捷键"]);
+    expect(COMMANDS.filter((c) => c.category === "help" && !c.paletteOnly).map((c) => c.title)).toEqual(["HolyMark 学院", "重新查看导览", "打开示例文稿", "Markdown 语法速查", "快捷键"]);
   });
   it("「接着读」的三种状态", () => {
     expect(nextUp(new Set()).button).toBe("开始阅读");

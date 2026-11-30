@@ -163,14 +163,19 @@ export function useDocument(a: UseDocumentArgs) {
    * 先把没写盘的内容写下去、把还没落定的存档点记下来；这次打开以来有修改的话留一个自动版本。
    */
   async function requestClose() {
+    await prepareQuit("关闭时");
+    await reallyClose();
+  }
+  /** 退出前（关窗口、安装更新后重启）：写盘、记下存档点；这次打开以来有修改的话留一个自动版本。最多等 2 秒 */
+  async function prepareQuit(why: string) {
     onCaptureSpot(live.current.path);
     await Promise.race([(async () => {
       await flush().catch(() => {});
       await commitCheckpoint().catch(() => {});
       const l = live.current;
-      if (be && l.path && l.text !== l.opened) await be.saveVersion(l.path, l.text, "auto", undefined, "关闭时").catch(() => null);
+      if (be && l.path && l.text !== l.opened) await be.saveVersion(l.path, l.text, "auto", undefined, why).catch(() => null);
+      await commitAllStaged().catch(() => {});
     })(), new Promise((r) => setTimeout(r, 2000))]);
-    await reallyClose();
   }
   const closeRef = useRef(requestClose);
   closeRef.current = requestClose;
@@ -280,7 +285,7 @@ export function useDocument(a: UseDocumentArgs) {
   }
 
   return {
-    saveState, flush, openFile, onChange, requestClose,
+    saveState, flush, openFile, onChange, requestClose, prepareQuit,
     clickBelow, resolveNote, applyLayout, pickImage, insertImages, insertAtCursor, copyFormatted,
   };
 }

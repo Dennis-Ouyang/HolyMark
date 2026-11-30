@@ -31,8 +31,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Apple芯片, target: aarch64-apple-darwin, pandoc: arm64, asset: AppleSilicon }
-          - { name: Intel, target: x86_64-apple-darwin, pandoc: x86_64, asset: Intel }
+          - { name: Apple芯片, target: aarch64-apple-darwin, pandoc: arm64, asset: AppleSilicon, arch: aarch64 }
+          - { name: Intel, target: x86_64-apple-darwin, pandoc: x86_64, asset: Intel, arch: x86_64 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,7 +107,20 @@ jobs:
           # Tauri 读到这个变量就不再用配置里的临时签名 "-"
           echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
       - name: 打包
-        run: npm run tauri build -- --target ${{ matrix.target }} --bundles dmg --config src-tauri/tauri.tools.conf.json
+        # 配了更新签名密钥（TAURI_SIGNING_PRIVATE_KEY）时，额外打出应用内更新用的 .app.tar.gz 和签名
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          EXTRA=()
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            EXTRA=(--config src-tauri/tauri.updater.conf.json)
+          else
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            echo "::warning::没有配置 TAURI_SIGNING_PRIVATE_KEY，这次不发布应用内更新"
+          fi
+          npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg --config src-tauri/tauri.tools.conf.json ${EXTRA[@]+"${EXTRA[@]}"}
       - uses: actions/upload-artifact@v4
         with:
           name: HolyMark-macOS-${{ matrix.name }}
@@ -125,3 +138,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish-release.sh "$(ls src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)" "HolyMark-macOS-${{ matrix.asset }}.dmg"
+      - name: 发布应用内更新（更新包和更新清单）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TGZ="src-tauri/target/${{ matrix.target }}/release/bundle/macos/HolyMark.app.tar.gz"
+          if [ ! -f "$TGZ" ]; then echo "没有更新包（没配更新签名密钥），跳过"; exit 0; fi
+          bash scripts/publish-update.sh "$TGZ" "HolyMark-macOS-${{ matrix.asset }}.app.tar.gz" "darwin-${{ matrix.arch }}"

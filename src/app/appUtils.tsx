@@ -30,7 +30,7 @@ export const COMMAND_ICON: Record<string, string> = {
   folder_replace: "replace", tidy: "typography", math_symbols: "symbols", copy_rich: "clip", copy_wechat: "clip",
   typewriter: "typewriter", para_focus: "parafocus", paper_default: "paper", paper_cream: "paper", paper_gray: "paper", close_preview: "doc",
   ref_open: "panel", ref_close: "close",
-  help_academy: "book", help_tour: "info", help_demo: "doc", help_syntax: "markdown", help_keys: "cmd",
+  check_update: "update", help_academy: "book", help_tour: "info", help_demo: "doc", help_syntax: "markdown", help_keys: "cmd",
 };
 
 /** macOS 有原生菜单负责快捷键；Windows 和浏览器预览里由前端处理 */

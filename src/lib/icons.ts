@@ -111,10 +111,12 @@ import i_h2 from "@tabler/icons/outline/h-2.svg?raw";
 import i_h3 from "@tabler/icons/outline/h-3.svg?raw";
 import i_para from "@tabler/icons/outline/pilcrow.svg?raw";
 import i_dup from "@tabler/icons/outline/copy-plus.svg?raw";
+import i_update from "@tabler/icons/outline/circle-arrow-up.svg?raw";
 import i_caretFill from "@tabler/icons/filled/caret-right.svg?raw";
 
 const RAW: Record<string, string> = {
   caretFill: i_caretFill,
+  update: i_update,
   side: i_side,
   panel: i_panel,
   search: i_search,

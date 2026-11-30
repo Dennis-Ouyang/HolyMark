@@ -48,6 +48,8 @@ export interface Settings {
   panelWidth: number;
   /** 批注署名：加批注时写在作者处，导出到 Word 后对方看到的名字。空着时第一次启动用系统用户名填上 */
   noteAuthor: string;
+  /** 自动更新：启动后和每隔几小时在后台检查，有新版本就下好，在标题栏提示重新启动 */
+  autoUpdate: boolean;
   /** 设置格式版本，用来迁移旧的默认值 */
   v: number;
 }
@@ -86,6 +88,7 @@ export const DEFAULTS: Settings = {
   imageDir: "assets",
   sideWidth: 248,
   panelWidth: 300,
+  autoUpdate: true,
   v: 2,
 };
 

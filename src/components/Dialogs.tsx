@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { UpdateRow } from "../features/updater/UpdateUI";
 import { ACCENTS, AccentName, fontStack, Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { FontSelect } from "./Select";
@@ -54,10 +55,12 @@ const LICENSES: [string, string, string][] = [
   ["DOMPurify", "Apache-2.0 / MPL-2.0", "https://github.com/cure53/DOMPurify"], ["pdf.js", "Apache-2.0", "https://mozilla.github.io/pdf.js/"],
   ["Tabler Icons", "MIT", "https://tabler.io/icons"], ["Pandoc（导出时调用）", "GPL-2.0", "https://pandoc.org"], ["Typst（导出 PDF 时调用）", "Apache-2.0", "https://typst.app"],
 ];
-function About() {
+function About({ autoSwitch }: { autoSwitch: React.ReactNode }) {
   return <div className="about">
     <p className="ab-v"><b>HolyMark</b><span>版本 {__APP_VERSION__}</span></p>
     <p className="ab-d">面向长篇中文写作的本地 Markdown 阅读器和编辑器。</p>
+    <UpdateRow />
+    <Row label="自动更新" hint="在后台检查并下载，下载好后在标题栏提示重新启动"><label className="inline">{autoSwitch}<span>自动下载更新</span></label></Row>
     <h5>开源许可</h5>
     <table className="kt"><tbody>{LICENSES.map(([n, l]) => <tr key={n}><td>{n}</td><td>{l}</td></tr>)}</tbody></table>
   </div>;
@@ -73,7 +76,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
   const num = (k: keyof Settings, attrs: { min: number; max?: number; step?: number; disabled?: boolean }, unit?: string) => (
     <NumberField value={String(s[k])} {...attrs} unit={unit} ariaLabel={String(k)} onCommit={(v) => { const n = parseFloat(v); if (!Number.isNaN(n)) onChange({ [k]: n } as Partial<Settings>); }} />
   );
-  const sw = (k: "showAllFiles" | "goalOn" | "reopenLast" | "eqNumbers" | "externalReading", label: string) => (
+  const sw = (k: "showAllFiles" | "goalOn" | "reopenLast" | "eqNumbers" | "externalReading" | "autoUpdate", label: string) => (
     <button className={"switch" + (s[k] ? " on" : "")} role="switch" aria-checked={s[k]} aria-label={label} onClick={() => onChange({ [k]: !s[k] } as Partial<Settings>)} />
   );
   return (
@@ -134,7 +137,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
           </>}
           {pane === "tidy" && <TidySettings s={s} onChange={onChange} />}
           {pane === "keys" && <KeyEditor />}
-          {pane === "about" && <About />}
+          {pane === "about" && <About autoSwitch={sw("autoUpdate", "自动下载更新")} />}
         </div>
       </div>
     </Scrim>

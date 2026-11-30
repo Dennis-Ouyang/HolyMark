@@ -28,6 +28,9 @@ import { FeatureHooks, features } from "./editor/features";
 import { useTidy } from "./features/useTidy";
 import { useWritingStats } from "./features/useWritingStats";
 import { useSymbols } from "./features/useSymbols";
+import { UpdateChip } from "./features/updater/UpdateUI";
+import { lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
+import { releaseUrl } from "./features/updater/updater";
 import { useReading } from "./features/useReading";
 import { useRememberSpot, useSpotAutosave } from "./features/useRememberSpot";
 import { useNav } from "./features/useNav";
@@ -345,6 +348,17 @@ export default function App() {
     say,
   });
 
+  /* ---------- 软件更新：后台检查、重启前先保存、更新后第一次启动说一声 ---------- */
+  useAutoUpdate(s.autoUpdate);
+  const prepareQuit = useRef(doc.prepareQuit);
+  prepareQuit.current = doc.prepareQuit;
+  useEffect(() => {
+    updater().configure({ beforeInstall: () => prepareQuit.current("更新前") });
+    const ch = lastVersionChange();
+    if (ch) say(`已更新到 HolyMark ${ch.to}`, "success", { label: "更新内容", run: () => { getBackend().then((b) => b.openUrl(releaseUrl(ch.to))).catch(() => {}); } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const ws = useWorkspace({
     be, s, update, root, setRoot, single, setSingle, tree, setTree, path, setPath, text, setText, setBib,
     dlg, setDlg, live, ed, view, flush: doc.flush, openFile: doc.openFile, openOther,
@@ -506,6 +520,7 @@ export default function App() {
         {ac.inDemo && <div className="demo-bar"><span className="tag soft">{DEMO_BAR.tag}</span><span className="note">{DEMO_BAR.note}</span><button className="lnk" onClick={ws.chooseFolder}>{DEMO_BAR.exit}</button></div>}
         <div className="spacer" data-tauri-drag-region />
         {path && doc.saveState === "error" && <div className="savestate" role="alert" title="自动保存没有成功，继续编辑会再次尝试"><i />保存失败</div>}
+        <UpdateChip narrow={narrow} />
         <button className="searchbtn" title={narrow ? tipOf("search", "搜索") : undefined} onClick={() => setDlg("palette")} aria-label="搜索或执行命令"><Icon name="search" size={narrow ? 16 : 14} /><span className="lbl">搜索</span><kbd>{kbd("⌘K")}</kbd></button>
         {path && <button className={"ib" + (reading.on ? " on" : "")} title={tipOf("reading", reading.on ? "退出阅读模式" : "阅读模式")} aria-label="阅读模式" aria-pressed={reading.on} onClick={reading.toggle}><Icon name="book" /></button>}
         {focus && path && <button className={"ib" + (s.paraFocus ? " on" : "")} title="段落聚焦：其他段落变淡" aria-label="段落聚焦" aria-pressed={s.paraFocus} onClick={() => update({ paraFocus: !s.paraFocus })}><Icon name="parafocus" /></button>}

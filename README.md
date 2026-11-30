@@ -35,6 +35,8 @@ curl -fsSL https://raw.githubusercontent.com/Dennis-Ouyang/HolyMark/main/scripts
 
 **Windows**：在 [Releases](https://github.com/Dennis-Ouyang/HolyMark/releases/latest) 下载 `HolyMark-Windows-Setup.exe`。SmartScreen 拦一下时点「更多信息 → 仍要运行」。
 
+**更新**：装好以后（0.10.0 起），HolyMark 会在后台检查并下载新版本，下好后标题栏出现「新版本」按钮，点一下重新启动就更新好了，不用再下载安装包。也可以在「HolyMark → 检查更新…」（Mac）、⌘K 或「设置 → 关于」里手动检查。
+
 ## 在 Mac 上运行
 
 需要先装好：
@@ -58,6 +60,8 @@ Mac 安装包用一张固定的自签名证书「HolyMark Self-Signed」签名�
 
 - 用上面的一行命令安装不会遇到拦截。用浏览器下载的安装包，系统会提示「无法验证」：到 **系统设置 → 隐私与安全性**，在底部点「仍要打开」。每次用浏览器下载新版本都要点一次。
 - 因为每个版本都用同一张证书签名，系统认得出是同一个程序：授过的文件夹访问权限、「.md 默认用 HolyMark 打开」升级后都保留。从旧的临时签名版本换过来时，需要再允许最后一次。
+
+应用内更新另有一把自己的签名密钥（和上面的证书无关，用来证明更新包确实是从这里发出的）：公钥写在 `tauri.conf.json` 的 `plugins.updater.pubkey`，私钥和密码放在 Actions Secrets 的 `TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。CI 有私钥时会额外打出更新包，并在 Releases 里为每个平台发布一份 `latest-<系统>-<芯片>.json`；没有私钥就只发安装包。私钥丢了，已经装好的用户就收不到之后的更新，只能手动重装一次，请和证书一起备份。
 
 证书只生成一次：在装有 openssl 的电脑上运行 `bash scripts/make-signing-cert.sh`，按提示把 `MACOS_SIGN_P12` 和 `MACOS_SIGN_PASSWORD` 两项填进仓库的 Actions Secrets。没有配置时，CI 会退回临时签名（`tauri.conf.json` 里的 `"signingIdentity": "-"`），并在构建记录里给出提醒。证书文件请自己备份好，不要提交进仓库。
 

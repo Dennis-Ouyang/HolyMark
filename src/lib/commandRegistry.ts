@@ -126,6 +126,8 @@ export const COMMANDS: CommandDef[] = [
   { id: "help_demo", title: "打开示例文稿", category: "help", alias: "示例 演练 练习 演示 试手" },
   { id: "help_syntax", title: "Markdown 语法速查", category: "help", sepBefore: true, alias: "语法 标记 格式 速查 帮助" },
   { id: "help_keys", title: "快捷键", category: "help", alias: "快捷键 热键 按键 组合键 速查" },
+  // macOS 放在应用菜单「关于 HolyMark」下面（menuspec.rs），Windows 从 ⌘K 和「设置 → 关于」进
+  { id: "check_update", title: "检查更新…", category: "help", paletteOnly: true, alias: "更新 升级 新版本 版本号 自动更新" },
 ];
 
 const byId = new Map(COMMANDS.map((c) => [c.id, c]));

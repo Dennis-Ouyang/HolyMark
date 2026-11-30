@@ -342,3 +342,38 @@ body.hm-dragging .ol .oi { cursor: grabbing; }
 .main.has-ref.ref-ref > .refpane { top: 45px; border-left: 0; }
 body.hm-resizing { cursor: col-resize; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .refpane { animation: none; } }
+
+/* ---------- 软件更新（标题栏「新版本」按钮、更新浮窗、设置 → 关于） ---------- */
+/* 浅底深字的小按钮，后台下好了才出现；进场从右侧淡入 150ms，退场 110ms；窄窗口收成 28px 图标 */
+.updchip { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 12px; font-size: 12px; white-space: nowrap;
+  background: var(--accent-soft); color: var(--accent-fg); animation: updIn 150ms var(--ease); transform-origin: 100% 50%;
+  transition: background 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
+.updchip:hover, .updchip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.updchip:active { scale: .97; }
+.updchip svg { display: block; flex: none; }
+.updchip.icon { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 6px; }
+.updchip.icon:active { scale: .94; }
+.leaving .updchip { animation: updOut 110ms var(--ease-out) forwards; }
+@keyframes updIn { from { opacity: 0; scale: .96; } }
+@keyframes updOut { to { opacity: 0; scale: .96; } }
+.upd-ring.spin { animation: updSpin 900ms linear infinite; }
+@keyframes updSpin { to { rotate: 360deg; } }
+
+.updpop { padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.upd-h { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; row-gap: 2px; }
+.upd-h b { font-size: 14px; font-weight: 600; }
+.upd-h .tag { justify-self: start; }
+.upd-h small { grid-column: 1 / -1; font-size: 12px; color: var(--fg-2); }
+.upd-notes { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 8px; margin: 0 -4px; padding: 0 4px; }
+.upd-notes h6 { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.upd-notes ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; }
+.upd-notes li { font-size: 13px; line-height: 1.6; color: var(--fg); }
+.upd-notes li::marker { color: var(--fg-3); }
+.upd-empty { margin: 0; font-size: 13px; color: var(--fg-2); }
+.upd-err { margin: 0; font-size: 12px; line-height: 1.5; color: var(--del); }
+.upd-f { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.upd-st { flex: 1; min-width: 0; font-size: 12px; color: var(--fg-3); }
+.upd-note { margin: -2px 0 0; font-size: 12px; color: var(--fg-3); }
+
+.upd-row .pl small.err { color: var(--del); }
+.about .prow + h5 { margin-top: 20px; }
