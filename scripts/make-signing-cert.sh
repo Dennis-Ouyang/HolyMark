@@ -46,7 +46,7 @@ printf '%s' "$PASS" > MACOS_SIGN_PASSWORD.txt
 
 cat <<EOF
 
-已生成固定签名证书「$NAME」，有效期 20 年，文件在：$(pwd)
+已生成固定签名证书「${NAME}」，有效期 20 年，文件在：$(pwd)
 
 接下来在 GitHub 打开仓库的 Settings → Secrets and variables → Actions → New repository secret，添加两项：
   MACOS_SIGN_P12        内容是 MACOS_SIGN_P12.txt 里的整行文字

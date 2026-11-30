@@ -17,4 +17,4 @@ if ! gh release view "$TAG" > /dev/null 2>&1; then
 fi
 cp "$SRC" "$RUNNER_TEMP/$NAME"
 gh release upload "$TAG" "$RUNNER_TEMP/$NAME" --clobber
-echo "已发布到 $TAG：$NAME"
+echo "已发布到 ${TAG}：${NAME}"
