@@ -56,7 +56,7 @@ export function Segmented<T extends string | boolean>({ value, options, onChange
       {options.map(([v, l], i) => (
         <button key={String(v)} type="button" role="radio" aria-checked={v === value} tabIndex={v === value || (idx < 0 && i === 0) ? 0 : -1}
           className={v === value ? "on" : ""} disabled={disabled} onClick={() => onChange(v)}
-          {...(icons ? { title: l, "aria-label": l } : {})}>{icons ? <Icon name={icons[i]} size={15} /> : l}</button>
+          {...(icons ? { title: l, "aria-label": l, "data-icon": icons[i] } : {})}>{icons ? <Icon name={icons[i]} size={16} /> : l}</button>
       ))}
     </div>
   );
