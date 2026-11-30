@@ -319,6 +319,8 @@ body.hm-dragging .ol .oi { cursor: grabbing; }
 .cmp-act { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--raised); box-shadow: var(--float); font-size: 12px; color: var(--fg-2); opacity: 0; transform: translateY(-2px); transition: opacity 120ms var(--ease), transform 120ms var(--ease), color 120ms; pointer-events: none; }
 .cmp-grid .cell:hover .cmp-act, .cmp-act:focus-visible { opacity: 1; transform: none; pointer-events: auto; }
 .cmp-act:hover { color: var(--accent-fg); }
+/* 「移除这一段」是删除类操作：固定红色 */
+.cmp-act.danger, .cmp-act.danger:hover { color: var(--del); }
 @media (prefers-reduced-motion: reduce) { .cmp-act { transition: none; transform: none; } }
 
 /* ---------- N20 并排参考：正文右边一个只读面板，两边各自滚动 ---------- */
@@ -427,7 +429,8 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 .psec { margin: 28px 0 4px; font-size: 14px; font-weight: 600; color: var(--fg); }
 .psec.first { margin-top: 2px; }
 .pf-av { display: flex; align-items: center; gap: 10px; }
-.pp-av { position: relative; flex: none; border-radius: 50%; transition: scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
+/* 按钮本身就是头像大小的正方形（display: flex 去掉行高撑出来的空白），遮罩 inset: 0 才是正圆 */
+.pp-av { position: relative; display: flex; flex: none; border-radius: 50%; transition: scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
 .pp-av:active { scale: .96; --press-ms: 90ms; --press-ease: ease-out; }
 .pp-cam { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--scrim); opacity: 0; transition: opacity 120ms; }
 .pp-av:hover .pp-cam, .pp-av:focus-visible .pp-cam { opacity: 1; }

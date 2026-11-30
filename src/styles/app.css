@@ -111,6 +111,9 @@ kbd { font: 500 11px var(--f-ui); padding: 1px 5px; border-radius: 4px; border: 
 .ib { height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--fg-2); font-size: 13px; transition: background 120ms, color 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); white-space: nowrap; }
 .ib:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
 .ib.on { color: var(--accent-fg); background: var(--accent-soft); }
+/* 删除、移除类按钮：固定用语义红 --del（浅底深字），不跟主题色走 */
+.ib.danger, .ib.danger:hover:not(:disabled) { color: var(--del); }
+.ib.danger:hover:not(:disabled) { background: var(--del-bg); }
 .ib.primary { background: var(--accent); color: #fff; padding: 0 12px; }
 .savestate { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--del); padding: 0 8px; }
 .savestate i { width: 6px; height: 6px; border-radius: 50%; background: var(--del); }
@@ -745,6 +748,8 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 :root[data-theme="dark"] .sw { background: var(--cd); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sw { background: var(--cd); } }
 /* 编辑器设置的预览：真实字号、行距和版心宽度，太宽时可以横向滚动 */
+/* 预览卡片自己有边框，紧跟的第一行不再画分隔线 */
+.edprev + .prow { border-top: 0; }
 .edprev { position: sticky; top: 60px; z-index: 2; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 6px 16px -12px rgba(0,0,0,.3); }
 .epv-scroll { overflow-x: auto; padding: 18px 16px 14px; max-height: 220px; overflow-y: auto; }
 .epv-col { position: relative; margin: 0 auto; color: var(--fg); }

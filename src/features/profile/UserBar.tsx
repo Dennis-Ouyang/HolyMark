@@ -182,7 +182,7 @@ export function ProfileRows({ name, onName, Row }: { name: string; onName: (n: s
           <span className="pp-cam" aria-hidden="true"><Icon name="camera" size={14} /></span>
         </button>
         <button className="btn" onClick={() => file.current?.click()}>{src ? "更换…" : "选择图片…"}</button>
-        {src && <button className="lnk" onClick={remove}>移除</button>}
+        {src && <button className="ib danger" onClick={remove} title="移除头像" aria-label="移除头像"><Icon name="trash" /></button>}
         <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/heic" hidden
           onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
       </div>

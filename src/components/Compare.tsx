@@ -78,7 +78,7 @@ export function Compare({ version, fileLabel, onPick, oldText, newText, against,
               <div key={i + "l"} className={"cell" + (r.left === null ? " empty" : r.right === null ? " gone" : " ch") + cls(r.left)}>{r.left !== null && render(r.ops, "-")}
                 {perBlock && r.left !== null && <button type="button" className="cmp-act" onClick={() => onBlock!("restore", i)} title={r.right === null ? "把这一段插回现在的文稿" : "用这一段换掉现在的写法"}><Icon name="history" size={13} />恢复这一段</button>}</div>,
               <div key={i + "r"} className={"cell" + (r.right === null ? " empty" : r.left === null ? " new" : " ch") + cls(r.right)}>{r.right !== null && render(r.ops, "+")}
-                {perBlock && r.right !== null && r.left === null && <button type="button" className="cmp-act" onClick={() => onBlock!("remove", i)} title="从现在的文稿里删掉这一段"><Icon name="trash" size={13} />移除这一段</button>}</div>,
+                {perBlock && r.right !== null && r.left === null && <button type="button" className="cmp-act danger" onClick={() => onBlock!("remove", i)} title="从现在的文稿里删掉这一段"><Icon name="trash" size={13} />移除这一段</button>}</div>,
             ];
           })}
         </div>
