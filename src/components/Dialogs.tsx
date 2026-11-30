@@ -87,7 +87,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
     <Scrim onClose={onClose} center>
       <div className="prefs" role="dialog" aria-label="设置">
         <nav>
-          <div className="tl">设置</div>
+          <div className="tl"><Icon name="gear" size={20} /><span>设置</span></div>
           {PANES.map(([k, l]) => <Fragment key={k}>
             {SEP_BEFORE.has(k) && <i className="psep" aria-hidden="true" />}
             <button className={pane === k ? "on" : ""} aria-current={pane === k ? "page" : undefined} title={l} onClick={() => setPane(k)}><Icon name={PANE_ICON[k]} /><span>{l}</span></button>
