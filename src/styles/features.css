@@ -424,7 +424,7 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 .um-item:hover svg, .um-item:focus-visible svg { color: var(--accent-fg); }
 
 /* 设置 → 通用：分组小标题、头像那一行 */
-.psec { margin: 20px 0 6px; font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.psec { margin: 28px 0 4px; font-size: 14px; font-weight: 600; color: var(--fg); }
 .psec.first { margin-top: 2px; }
 .pf-av { display: flex; align-items: center; gap: 10px; }
 .pp-av { position: relative; flex: none; border-radius: 50%; transition: scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }

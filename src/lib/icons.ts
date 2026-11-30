@@ -119,6 +119,12 @@ import i_userCog from "@tabler/icons/outline/user-cog.svg?raw";
 import i_keyboard from "@tabler/icons/outline/keyboard.svg?raw";
 import i_feedback from "@tabler/icons/outline/message-report.svg?raw";
 import i_sunMoon from "@tabler/icons/outline/sun-moon.svg?raw";
+import i_desktop from "@tabler/icons/outline/device-desktop.svg?raw";
+import i_sun from "@tabler/icons/outline/sun.svg?raw";
+import i_moon from "@tabler/icons/outline/moon.svg?raw";
+import i_adjust from "@tabler/icons/outline/adjustments-horizontal.svg?raw";
+import i_writing from "@tabler/icons/outline/writing.svg?raw";
+import i_spell from "@tabler/icons/outline/text-spellcheck.svg?raw";
 import i_caretFill from "@tabler/icons/filled/caret-right.svg?raw";
 
 const RAW: Record<string, string> = {
@@ -131,6 +137,12 @@ const RAW: Record<string, string> = {
   keyboard: i_keyboard,
   feedback: i_feedback,
   sunMoon: i_sunMoon,
+  desktop: i_desktop,
+  sun: i_sun,
+  moon: i_moon,
+  adjust: i_adjust,
+  writing: i_writing,
+  spell: i_spell,
   side: i_side,
   panel: i_panel,
   search: i_search,

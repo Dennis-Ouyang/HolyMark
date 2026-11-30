@@ -33,6 +33,10 @@ export function Avatar({ name, size, mine = true }: { name: string; size: number
   );
 }
 
+/** 外观三档：跟随系统、浅色、深色，用图标胶囊（设置里也用这一份） */
+export const THEMES: [Settings["theme"], string][] = [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]];
+export const THEME_ICONS = ["desktop", "sun", "moon"];
+
 export type UserMenuAction = "profile" | "keys" | "update" | "feedback" | "about";
 
 interface Props {
@@ -83,7 +87,7 @@ export function UserBar({ name, theme, onTheme, withPunct, onAction, onAcademy, 
   );
 }
 
-const W = 268;
+const W = 248;
 const ITEMS: [UserMenuAction, string, string][] = [
   ["profile", "userCog", "个人资料…"],
   ["keys", "keyboard", "快捷键"],
@@ -142,7 +146,7 @@ function UserMenu({ anchor, name, theme, onTheme, withPunct, onAction, onClose }
       </div>
       <div className="um-theme">
         <span><Icon name="sunMoon" size={14} />外观</span>
-        <Segmented label="外观" value={theme} options={[["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]} onChange={onTheme} />
+        <Segmented label="外观" value={theme} options={THEMES} icons={THEME_ICONS} onChange={onTheme} />
       </div>
       <div className="um-list">
         {ITEMS.map(([id, icon, label]) => (

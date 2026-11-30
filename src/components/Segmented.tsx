@@ -4,6 +4,7 @@
  * 值不在选项里时（比如页边距是自定义的数字）不显示滑块。
  */
 import { useLayoutEffect, useRef, useState } from "react";
+import { Icon } from "./Icons";
 
 interface Props<T extends string | boolean> {
   value: T;
@@ -13,9 +14,11 @@ interface Props<T extends string | boolean> {
   /** 撑满所在的格子，每个选项等宽 */
   full?: boolean;
   disabled?: boolean;
+  /** 只用图标：和 options 一一对应的图标名。每一格是圆的，几格拼成一个胶囊，滑块也是圆的；文字改成悬停提示 */
+  icons?: string[];
 }
 
-export function Segmented<T extends string | boolean>({ value, options, onChange, label, full, disabled }: Props<T>) {
+export function Segmented<T extends string | boolean>({ value, options, onChange, label, full, disabled, icons }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const [ready, setReady] = useState(false);
@@ -44,7 +47,7 @@ export function Segmented<T extends string | boolean>({ value, options, onChange
   };
 
   return (
-    <div ref={box} className={"segm" + (full ? " full" : "") + (ready ? " ready" : "") + (disabled ? " disabled" : "")} role="radiogroup" aria-label={label}
+    <div ref={box} className={"segm" + (icons ? " pill" : "") + (full ? " full" : "") + (ready ? " ready" : "") + (disabled ? " disabled" : "")} role="radiogroup" aria-label={label}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); move(1); }
         if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(-1); }
@@ -52,7 +55,8 @@ export function Segmented<T extends string | boolean>({ value, options, onChange
       {thumb && <span className="thumb" style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" />}
       {options.map(([v, l], i) => (
         <button key={String(v)} type="button" role="radio" aria-checked={v === value} tabIndex={v === value || (idx < 0 && i === 0) ? 0 : -1}
-          className={v === value ? "on" : ""} disabled={disabled} onClick={() => onChange(v)}>{l}</button>
+          className={v === value ? "on" : ""} disabled={disabled} onClick={() => onChange(v)}
+          {...(icons ? { title: l, "aria-label": l } : {})}>{icons ? <Icon name={icons[i]} size={15} /> : l}</button>
       ))}
     </div>
   );

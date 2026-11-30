@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { UpdateRow } from "../features/updater/UpdateUI";
-import { ProfileRows } from "../features/profile/UserBar";
+import { ProfileRows, THEMES, THEME_ICONS } from "../features/profile/UserBar";
 import { ACCENTS, AccentName, fontStack, Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { FontSelect } from "./Select";
@@ -48,6 +48,9 @@ export function SaveVersionDialog({ changes, fileName, onSave, onClose }: { chan
 /** 「字数统计」「版本」两页各只有两行，合成一页「写作与版本」（H29）；加「关于」（H30）；N10 加「排版整理」 */
 export type Pane = "general" | "editor" | "writing" | "tidy" | "keys" | "about";
 const PANES: [Pane, string][] = [["general", "通用"], ["editor", "编辑器"], ["writing", "写作与版本"], ["tidy", "排版整理"], ["keys", "快捷键"], ["about", "关于"]];
+/** 左栏每一页的图标；「关于」和前面的设置之间画一条细线 */
+const PANE_ICON: Record<Pane, string> = { general: "adjust", editor: "typography", writing: "writing", tidy: "spell", keys: "keyboard", about: "info" };
+const SEP_BEFORE = new Set<Pane>(["about"]);
 
 /** 关于：版本号和用到的开源项目（H30） */
 const LICENSES: [string, string, string][] = [
@@ -61,7 +64,7 @@ function About({ autoSwitch }: { autoSwitch: React.ReactNode }) {
     <p className="ab-v"><b>HolyMark</b><span>版本 {__APP_VERSION__}</span></p>
     <p className="ab-d">面向长篇中文写作的本地 Markdown 阅读器和编辑器。</p>
     <UpdateRow />
-    <Row label="自动更新" hint="在后台检查并下载，下载好后在标题栏提示重新启动"><label className="inline">{autoSwitch}<span>自动下载更新</span></label></Row>
+    <Row label="自动更新" hint="在后台检查并下载，下载好后在左下角出现更新按钮，点一下重新启动"><label className="inline">{autoSwitch}<span>自动下载更新</span></label></Row>
     <h5>开源许可</h5>
     <table className="kt"><tbody>{LICENSES.map(([n, l]) => <tr key={n}><td>{n}</td><td>{l}</td></tr>)}</tbody></table>
   </div>;
@@ -85,7 +88,10 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
       <div className="prefs" role="dialog" aria-label="设置">
         <nav>
           <div className="tl">设置</div>
-          {PANES.map(([k, l]) => <button key={k} className={pane === k ? "on" : ""} onClick={() => setPane(k)}>{l}</button>)}
+          {PANES.map(([k, l]) => <Fragment key={k}>
+            {SEP_BEFORE.has(k) && <i className="psep" aria-hidden="true" />}
+            <button className={pane === k ? "on" : ""} aria-current={pane === k ? "page" : undefined} title={l} onClick={() => setPane(k)}><Icon name={PANE_ICON[k]} /><span>{l}</span></button>
+          </Fragment>)}
         </nav>
         <div className="pb">
           <div className="pbh"><h4>{PANES.find(([k]) => k === pane)![1]}</h4><button className="ib" onClick={onClose} aria-label="关闭"><Icon name="close" /></button></div>
@@ -93,7 +99,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
             <h5 className="psec first">个人资料</h5>
             <ProfileRows name={s.noteAuthor} onName={(n) => onChange({ noteAuthor: n })} Row={Row} />
             <h5 className="psec">界面与文件</h5>
-            <Row label="外观"><Segmented label="外观" value={s.theme} options={[["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]} onChange={(v) => onChange({ theme: v })} /></Row>
+            <Row label="外观"><Segmented label="外观" value={s.theme} options={THEMES} icons={THEME_ICONS} onChange={(v) => onChange({ theme: v })} /></Row>
             <Row label="主题色" hint="按钮、选中和光标的颜色">
               <div className="swatches" role="radiogroup" aria-label="主题色">
                 {(Object.keys(ACCENTS) as AccentName[]).map((k) => (
