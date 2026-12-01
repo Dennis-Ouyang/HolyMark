@@ -967,6 +967,8 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .toast .lnk:hover { background: var(--accent-soft); }
 /* 窄窗口（H26）：选项和预览用分段切换，关闭按钮固定在右上角，控件保持固定宽度 */
 .xnarrow { padding: 8px 16px; border-bottom: 1px solid var(--line); }
+/* 多了一行分段切换：弹性行要留给下面的选项或预览，不能被切换条占走 */
+.xdlg.narrow { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .xb.narrow { grid-template-columns: minmax(0, 1fr); }
 .xb.narrow .xopts { border-right: 0; }
 .xb.narrow.opts .xpv, .xb.narrow.pv .xopts { display: none; }

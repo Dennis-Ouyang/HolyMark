@@ -435,7 +435,7 @@ export function ExportDialog({ be, path: path0, root, text: text0, tree, bib, fo
 
   return (
     <div className="scrim center" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="xdlg" role="dialog" aria-label="导出">
+      <div className={"xdlg" + (narrow ? " narrow" : "")} role="dialog" aria-label="导出">
         <div className="xh">
           <h3>导出「{batch ? batch.name : docTitle}」{batch && <small className="xcount">{batch.files.length} 篇</small>}</h3>
           {batch && <Seg label="批量导出方式" value={mode} options={[["merge", "合并成一个文件"], ["each", "分别导出"]]} onChange={setMode} />}
