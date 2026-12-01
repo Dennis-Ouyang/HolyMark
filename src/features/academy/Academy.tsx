@@ -13,6 +13,7 @@ import {
 } from "./content";
 import { Inline, plain } from "./Inline";
 import { AcademyHero, LessonArt } from "./LessonArt";
+import { StepFig } from "./StepArt";
 import { academy, useAcademyState } from "./progress";
 
 export type AcademyPage = "home" | number | AppendixId;
@@ -230,7 +231,7 @@ function LessonPage({ n, read, go, onAction }: { n: number; read: Set<number>; g
         <section className="ac-scene"><div className="k">{ACADEMY.scene}</div><p><Inline text={l.scene} /></p></section>
         <section className="ac-steps">
           <h2>{ACADEMY.steps}</h2>
-          <ol>{l.steps.map((s, i) => <li key={i}><span className="k num">{i + 1}</span><div><b><Inline text={s.t} /></b><p><Inline text={s.d} /></p></div></li>)}</ol>
+          <ol>{l.steps.map((s, i) => <li key={i}><span className="k num">{i + 1}</span><div><b><Inline text={s.t} /></b><p><Inline text={s.d} /></p>{s.fig && <StepFig id={s.fig} />}</div></li>)}</ol>
         </section>
         {l.tip && <aside className="ac-tipbox"><div className="k">{ACADEMY.tip}</div><Inline text={l.tip} /></aside>}
         <div><button className="btn acc" onClick={() => onAction(l.action.act)}>{l.action.label}</button></div>
