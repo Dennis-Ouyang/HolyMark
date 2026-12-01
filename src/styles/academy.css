@@ -70,7 +70,7 @@ button.ac-row:hover:not(:disabled) { background: var(--hover); color: var(--fg);
 .ac-pn button:hover { background: var(--hover); }
 .ac-pn small { font-size: 12px; color: var(--fg-2); }
 
-/* 动手试试（Practice.tsx）：比正文栏宽，居中伸出去；左边真编辑器，右边「跟着做」 */
+/* 动手试试（LessonPractice.tsx）：比正文栏宽，居中伸出去；左边真编辑器，右边「跟着做」 */
 .ac-main { container-type: inline-size; }
 .ac-practice { align-self: center; width: min(960px, 100cqi - 64px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; container-type: inline-size; }
 .ac-pr-h { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 18px; border-bottom: 1px solid var(--line); }

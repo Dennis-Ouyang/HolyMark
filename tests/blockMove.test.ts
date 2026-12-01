@@ -60,3 +60,23 @@ describe("标题带着整节移动", () => {
     expect(neighborSlot(bs, h31 + 1, 1, t.length)).toBe(bs[h31 + 3].from);
   });
 });
+
+import { edgeSpeed } from "../src/editor/blockHandle";
+
+describe("拖动块把手时的自动滚动", () => {
+  const r = { top: 100, bottom: 700 };
+  it("离边缘远时不滚", () => {
+    expect(edgeSpeed(400, r)).toBe(0);
+    expect(edgeSpeed(148, r)).toBe(0);
+    expect(edgeSpeed(652, r)).toBe(0);
+  });
+  it("越靠近边缘越快，往上为负、往下为正", () => {
+    expect(edgeSpeed(680, r)).toBeGreaterThan(0);
+    expect(edgeSpeed(698, r)).toBeGreaterThan(edgeSpeed(670, r));
+    expect(edgeSpeed(110, r)).toBeLessThan(0);
+  });
+  it("拖出滚动区以外按最快速度滚", () => {
+    expect(edgeSpeed(900, r)).toBe(16);
+    expect(edgeSpeed(-50, r)).toBe(-16);
+  });
+});

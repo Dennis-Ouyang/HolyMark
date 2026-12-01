@@ -58,6 +58,32 @@ export interface HandleProvider {
 
 const HANDLE_W = 18;
 
+/** 拖动时离滚动区上下边缘多近开始自动滚动，以及最快每帧滚多少 */
+const EDGE = 48, MAX_SPEED = 16;
+
+/** 正文所在的滚动区：往上找第一个能纵向滚动的祖先，找不到就是整页 */
+export function scrollParentOf(el: HTMLElement): HTMLElement {
+  for (let n: HTMLElement | null = el; n; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === "auto" || oy === "scroll" || oy === "overlay") && n.scrollHeight > n.clientHeight) return n;
+  }
+  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
+}
+
+/** 滚动区在窗口里露出来的那一段（上下边） */
+function visibleRect(sc: HTMLElement): { top: number; bottom: number } {
+  if (sc === document.scrollingElement || sc === document.documentElement) return { top: 0, bottom: innerHeight };
+  const r = sc.getBoundingClientRect();
+  return { top: Math.max(r.top, 0), bottom: Math.min(r.bottom, innerHeight) };
+}
+
+/** 指针离上下边缘越近滚得越快；拖出滚动区（甚至窗口）以外按最快速度滚。返回每帧的位移（负数往上） */
+export function edgeSpeed(y: number, r: { top: number; bottom: number }): number {
+  if (y < r.top + EDGE) return -Math.min(MAX_SPEED, Math.ceil(((r.top + EDGE - y) / EDGE) * MAX_SPEED));
+  if (y > r.bottom - EDGE) return Math.min(MAX_SPEED, Math.ceil(((y - (r.bottom - EDGE)) / EDGE) * MAX_SPEED));
+  return 0;
+}
+
 class HandleView {
   el: HTMLButtonElement;
   line: HTMLDivElement;
@@ -127,18 +153,12 @@ class HandleView {
     const top0 = parseFloat(this.el.style.top) || y0 - 11;
     let slots: DropSlot[] | null = null, homeSlot: DropSlot | null = null, slot: DropSlot | null = null, depth = 0;
     let axis: "x" | "y" | null = null;
-    const mv = (ev: MouseEvent) => {
+    // 拖到滚动区上下边缘时自动滚动，才能把块放到屏幕外面的位置
+    const sc = scrollParentOf(this.view.scrollDOM);
+    let last: MouseEvent | null = null, auto = 0;
+    const place = (ev: MouseEvent) => {
       if (!t.drag) return;
-      const dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (!this.dragging && Math.hypot(dx, dy) < 6) return;
-      if (!this.dragging) {
-        this.dragging = true;
-        slots = t.drag.slots();
-        homeSlot = t.drag.horizontal?.() ?? null;
-        axis = homeSlot && Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
-        document.body.classList.add("hm-dragging");
-        this.el.classList.add("drag");
-      }
+      const dx = ev.clientX - x0;
       if (axis === "x" && homeSlot) {
         slot = homeSlot;
       } else {
@@ -156,12 +176,41 @@ class HandleView {
         this.el.style.top = Math.round(top0) + "px";
         this.el.style.left = Math.round(p.x - HANDLE_W - (t.gap ?? 6)) + "px";
       } else {
-        this.el.style.top = Math.round(ev.clientY - 11) + "px";
+        this.el.style.top = Math.round(Math.min(Math.max(ev.clientY, 0), innerHeight) - 11) + "px";
       }
+    };
+    const scrollTick = () => {
+      auto = 0;
+      if (!this.dragging || !last || axis !== "y" || !t.drag) return;
+      const v = edgeSpeed(last.clientY, visibleRect(sc));
+      if (v) {
+        const before = sc.scrollTop;
+        sc.scrollTop = before + v;
+        // 滚过以后落点在屏幕上的位置都变了：重新取一遍（滚出来的块也有了落点）
+        if (sc.scrollTop !== before) { slots = t.drag.slots(); place(last); }
+      }
+      auto = requestAnimationFrame(scrollTick);
+    };
+    const mv = (ev: MouseEvent) => {
+      if (!t.drag) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!this.dragging && Math.hypot(dx, dy) < 6) return;
+      if (!this.dragging) {
+        this.dragging = true;
+        slots = t.drag.slots();
+        homeSlot = t.drag.horizontal?.() ?? null;
+        axis = homeSlot && Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+        document.body.classList.add("hm-dragging");
+        this.el.classList.add("drag");
+      }
+      last = ev;
+      place(ev);
+      if (!auto) auto = requestAnimationFrame(scrollTick);
     };
     const up = () => {
       removeEventListener("mousemove", mv);
       removeEventListener("mouseup", up);
+      cancelAnimationFrame(auto); auto = 0;
       if (this.dragging) {
         this.dragging = false;
         document.body.classList.remove("hm-dragging");

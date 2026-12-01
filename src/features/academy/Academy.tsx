@@ -14,7 +14,7 @@ import {
 import { Inline, plain } from "./Inline";
 import { AcademyHero, LessonArt } from "./LessonArt";
 import { StepFig } from "./StepArt";
-import { Practice } from "./Practice";
+import { Practice } from "./LessonPractice";
 import { academy, useAcademyState } from "./progress";
 
 export type AcademyPage = "home" | number | AppendixId;
