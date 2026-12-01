@@ -126,9 +126,11 @@ import i_adjust from "@tabler/icons/outline/adjustments-horizontal.svg?raw";
 import i_writing from "@tabler/icons/outline/writing.svg?raw";
 import i_spell from "@tabler/icons/outline/text-spellcheck.svg?raw";
 import i_caretFill from "@tabler/icons/filled/caret-right.svg?raw";
+import i_pointerFill from "@tabler/icons/filled/pointer.svg?raw";
 
 const RAW: Record<string, string> = {
   caretFill: i_caretFill,
+  pointerFill: i_pointerFill,
   update: i_update,
   user: i_user,
   camera: i_camera,

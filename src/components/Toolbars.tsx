@@ -47,7 +47,7 @@ export function FloatingToolbar({ view, tick, author, active }: { view: EditorVi
     const r = view.state.selection.main;
     if (r.empty || !view.hasFocus) { setPos(null); return; }
     const a = view.coordsAtPos(r.from), b = view.coordsAtPos(r.to);
-    const host = view.dom.closest(".main")?.getBoundingClientRect();
+    const host = view.dom.closest(".main, .ftb-host")?.getBoundingClientRect();
     if (!a || !b || !host) { setPos(null); return; }
     const w = ref.current?.offsetWidth || 380;
     const mid = (Math.min(a.left, b.left) + Math.max(a.right, b.right)) / 2 - host.left;

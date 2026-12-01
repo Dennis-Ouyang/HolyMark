@@ -14,6 +14,7 @@ import { BlockKind, indentList, insertBlock, insertLink, insertNote, setBlock, s
 import { foldHeadings, foldToLevel, unfoldAll } from "../editor/sectionFold";
 import { accelOf, COMMANDS, customShortcuts, keyCaps, loadShortcuts, menuSpec, onShortcutsChange, shortcutOf } from "../lib/commandRegistry";
 import { menuIdFor } from "../lib/shortcuts";
+import { routeToPractice } from "../features/academy/practiceBus";
 import { kbd } from "../lib/platform";
 import { COMMAND_ICON, DlgKind, nativeMenu, SayFn } from "./appUtils";
 
@@ -77,6 +78,8 @@ export function useCommands(a: UseCommandsArgs) {
   const { be, s, sRef, update, root, single, path, viewing, setViewing, dlg, setDlg, setReplaceQ, focus, setFocus, setTab, toggleSide, togglePanel, openPanel, openSettings, openExport, ed, view, hs, jump, readingOn, toggleReading, navCanBack, navCanForward, navBack, navForward, refPanePath, closeRefPane, openTidy, openSymbols, copyFormatted, newFile, chooseFolder, closeFolder, checkpoint, openInsert, pickImage, importDocx, requestClose, hasCmp, clearCompare, onHelp, say } = a;
 
   function onMenu(id: string) {
+    // 学院练习编辑器有焦点时，编辑类命令作用在练习上，不碰底下的正文
+    if (routeToPractice(id)) return;
     const v = view();
     const ae = document.activeElement as HTMLElement | null;
     const inField = !!ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || (ae.isContentEditable && !ae.classList.contains("cm-content")));

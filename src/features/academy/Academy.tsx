@@ -14,6 +14,7 @@ import {
 import { Inline, plain } from "./Inline";
 import { AcademyHero, LessonArt } from "./LessonArt";
 import { StepFig } from "./StepArt";
+import { Practice } from "./Practice";
 import { academy, useAcademyState } from "./progress";
 
 export type AcademyPage = "home" | number | AppendixId;
@@ -97,6 +98,9 @@ export function Academy(p: AcademyProps) {
     const f = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || document.querySelector(".scrim, .menu")) return;
       e.preventDefault();
+      // 焦点在「动手试试」的编辑器里：Esc 只是离开编辑器
+      const ae = document.activeElement as HTMLElement | null;
+      if (ae?.closest(".ac-practice")) { ae.blur(); return; }
       if (q) setQ(""); else p.onClose();
     };
     addEventListener("keydown", f);
@@ -233,6 +237,7 @@ function LessonPage({ n, read, go, onAction }: { n: number; read: Set<number>; g
           <h2>{ACADEMY.steps}</h2>
           <ol>{l.steps.map((s, i) => <li key={i}><span className="k num">{i + 1}</span><div><b><Inline text={s.t} /></b><p><Inline text={s.d} /></p>{s.fig && <StepFig id={s.fig} />}</div></li>)}</ol>
         </section>
+        <Practice n={n} />
         {l.tip && <aside className="ac-tipbox"><div className="k">{ACADEMY.tip}</div><Inline text={l.tip} /></aside>}
         <div><button className="btn acc" onClick={() => onAction(l.action.act)}>{l.action.label}</button></div>
         <section className="ac-relsec">
