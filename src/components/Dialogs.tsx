@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { UpdateRow } from "../features/updater/UpdateUI";
-import { ProfileRows, THEMES, THEME_ICONS } from "../features/profile/UserBar";
-import { ACCENTS, AccentName, fontStack, Settings } from "../lib/settings";
+import { ProfileRows } from "../features/profile/UserBar";
+import { ThemePane } from "../features/themes/ThemePane";
+import { fontStack, Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { FontSelect } from "./Select";
 import { NumberField } from "./NumberField";
@@ -46,10 +47,10 @@ export function SaveVersionDialog({ changes, fileName, onSave, onClose }: { chan
 
 /* ---------------- 设置 ---------------- */
 /** 「字数统计」「版本」两页各只有两行，合成一页「写作与版本」（H29）；加「关于」（H30）；N10 加「排版整理」 */
-export type Pane = "general" | "editor" | "writing" | "tidy" | "keys" | "about";
-const PANES: [Pane, string][] = [["general", "通用"], ["editor", "编辑器"], ["writing", "写作与版本"], ["tidy", "排版整理"], ["keys", "快捷键"], ["about", "关于"]];
+export type Pane = "general" | "theme" | "editor" | "writing" | "tidy" | "keys" | "about";
+const PANES: [Pane, string][] = [["general", "通用"], ["theme", "主题"], ["editor", "编辑器"], ["writing", "写作与版本"], ["tidy", "排版整理"], ["keys", "快捷键"], ["about", "关于"]];
 /** 左栏每一页的图标；「关于」和前面的设置之间画一条细线 */
-const PANE_ICON: Record<Pane, string> = { general: "adjust", editor: "typography", writing: "writing", tidy: "spell", keys: "keyboard", about: "info" };
+const PANE_ICON: Record<Pane, string> = { general: "adjust", theme: "palette", editor: "typography", writing: "writing", tidy: "spell", keys: "keyboard", about: "info" };
 const SEP_BEFORE = new Set<Pane>(["about"]);
 
 /** 关于：版本号和用到的开源项目（H30） */
@@ -99,18 +100,6 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
             <h5 className="psec first">个人资料</h5>
             <ProfileRows name={s.noteAuthor} onName={(n) => onChange({ noteAuthor: n })} Row={Row} />
             <h5 className="psec">界面与文件</h5>
-            <Row label="外观"><Segmented label="外观" value={s.theme} options={THEMES} icons={THEME_ICONS} onChange={(v) => onChange({ theme: v })} /></Row>
-            <Row label="主题色" hint="按钮、选中和光标的颜色">
-              <div className="swatches" role="radiogroup" aria-label="主题色">
-                {(Object.keys(ACCENTS) as AccentName[]).map((k) => (
-                  <button key={k} role="radio" aria-checked={s.accent === k} aria-label={ACCENTS[k].name} title={ACCENTS[k].name} className={"sw" + (s.accent === k ? " on" : "")}
-                    style={{ "--c": ACCENTS[k].light[0], "--cd": ACCENTS[k].dark[0] } as React.CSSProperties} onClick={() => onChange({ accent: k })}>
-                    <Icon name="check" size={12} />
-                  </button>
-                ))}
-                <span className="swname">{ACCENTS[s.accent].name}</span>
-              </div>
-            </Row>
             <Row label="文件树" hint="关闭时只显示 Markdown 文件"><label className="inline">{sw("showAllFiles", "显示所有文件")}<span>显示所有文件</span></label></Row>
             <Row label="启动时" hint="关掉的话，每次从开始页开始"><label className="inline">{sw("reopenLast", "打开上次的文件夹")}<span>打开上次的文件夹</span></label></Row>
             <Row label="从外部打开的文件" hint="双击、拖到程序图标上打开的单个文件"><label className="inline">{sw("externalReading", "默认用阅读模式")}<span>默认用阅读模式</span></label></Row>
@@ -123,6 +112,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
             </Row>
             <Row label="恢复默认设置" hint="外观、字体、写作目标等回到默认值；最近打开的文件夹保留。可以撤销"><button className="btn" onClick={onReset}>恢复默认设置</button></Row>
           </>}
+          {pane === "theme" && <ThemePane s={s} onChange={onChange} Row={Row} />}
           {pane === "editor" && <>
             <EditorPreview s={s} />
             <FontPresets s={s} onChange={onChange} />

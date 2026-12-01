@@ -1,0 +1,164 @@
+{
+  "themes": [
+    {
+      "id": "haitang",
+      "name": "海棠",
+      "author": "HolyMark",
+      "version": "1.0.0",
+      "description": "很淡的胭脂底色，标题带一点海棠红",
+      "file": "haitang.json",
+      "modes": [
+        "light"
+      ],
+      "swatch": {
+        "light": {
+          "bg": "#FFFAFA",
+          "surface": "#FBF2F3",
+          "line": "#F0E0E3",
+          "fg": "#2B1E21",
+          "fg2": "#6C5459",
+          "fg3": "#A08A8F",
+          "h": "#7A2E45",
+          "accent": "#C83E78"
+        }
+      }
+    },
+    {
+      "id": "mushan",
+      "name": "暮山",
+      "author": "HolyMark",
+      "version": "1.0.0",
+      "description": "傍晚山色的暖褐深底，夜里写作不刺眼",
+      "file": "mushan.json",
+      "modes": [
+        "dark"
+      ],
+      "swatch": {
+        "dark": {
+          "bg": "#1B1715",
+          "surface": "#201B18",
+          "line": "#352D28",
+          "fg": "#E9DFD6",
+          "fg2": "#B4A597",
+          "fg3": "#7E7064",
+          "h": "#F2D9BF",
+          "accent": "#E08A5A"
+        }
+      }
+    },
+    {
+      "id": "qingci",
+      "name": "青瓷",
+      "author": "HolyMark",
+      "version": "1.0.0",
+      "description": "釉色一样的青绿，浅色清透、深色沉静",
+      "file": "qingci.json",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "swatch": {
+        "light": {
+          "bg": "#F7FAF8",
+          "surface": "#EEF4F1",
+          "line": "#DCE7E1",
+          "fg": "#1D2A25",
+          "fg2": "#4F635B",
+          "fg3": "#84968E",
+          "h": "#1F4A40",
+          "accent": "#2E8B7A"
+        },
+        "dark": {
+          "bg": "#111816",
+          "surface": "#151E1B",
+          "line": "#23302B",
+          "fg": "#DDE8E3",
+          "fg2": "#9DB2A9",
+          "fg3": "#66796F",
+          "h": "#BFE3D5",
+          "accent": "#5CC2AC"
+        }
+      }
+    },
+    {
+      "id": "wusong",
+      "name": "雾凇",
+      "author": "HolyMark",
+      "version": "1.0.0",
+      "description": "冬日清晨的冷白与雾蓝，适合白天长时间阅读",
+      "file": "wusong.json",
+      "modes": [
+        "light"
+      ],
+      "swatch": {
+        "light": {
+          "bg": "#F8FAFC",
+          "surface": "#F0F4F8",
+          "line": "#DDE5EE",
+          "fg": "#18212B",
+          "fg2": "#4E5D6E",
+          "fg3": "#8796A7",
+          "h": "#1D3A5C",
+          "accent": "#2F6FEB"
+        }
+      }
+    },
+    {
+      "id": "yehang",
+      "name": "夜航",
+      "author": "HolyMark",
+      "version": "1.0.0",
+      "description": "深海军蓝配冰蓝主题色，用 .css 写成的示例主题",
+      "file": "yehang.css",
+      "modes": [
+        "dark"
+      ],
+      "swatch": {
+        "dark": {
+          "bg": "#0D1320",
+          "surface": "#111827",
+          "line": "#1E2A40",
+          "fg": "#E2E8F3",
+          "fg2": "#9DAAC2",
+          "fg3": "#64718A",
+          "h": "#CFE0FF",
+          "accent": "#4FB3E8"
+        }
+      }
+    },
+    {
+      "id": "zhujian",
+      "name": "竹简",
+      "author": "HolyMark",
+      "version": "1.0.0",
+      "description": "竹青与米黄，标题字距稍宽，有一点旧书的味道",
+      "file": "zhujian.json",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "swatch": {
+        "light": {
+          "bg": "#F6F3E6",
+          "surface": "#EFEAD7",
+          "line": "#E2DAC1",
+          "fg": "#2A2A1E",
+          "fg2": "#5F5C45",
+          "fg3": "#908B70",
+          "h": "#3E4A23",
+          "accent": "#6B8E23"
+        },
+        "dark": {
+          "bg": "#171812",
+          "surface": "#1C1D16",
+          "line": "#2E3024",
+          "fg": "#E4E2CF",
+          "fg2": "#ABA88F",
+          "fg3": "#75735F",
+          "h": "#D4DDB0",
+          "accent": "#A3C46A"
+        }
+      }
+    }
+  ]
+}

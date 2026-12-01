@@ -1,0 +1,17 @@
+/*
+ * @name 夜航
+ * @id yehang
+ * @author HolyMark
+ * @version 1.0.0
+ * @mode dark
+ * @description 深海军蓝配冰蓝主题色，用 .css 写成的示例主题
+ */
+:root {
+  --bg: #0D1320; --surface: #111827; --raised: #162033; --hover: #1B263B;
+  --line: #1E2A40; --line-2: #2A3852;
+  --fg: #E2E8F3; --fg-2: #9DAAC2; --fg-3: #64718A;
+  --h-fg: #CFE0FF; --quote-line: #33456A; --code-bg: #0F1626; --tk: #56637C;
+  --seg-track: #0F1626; --seg-thumb: #24324D;
+  --accent: #4FB3E8; --accent-fg: #A6D8F5;
+}
+.hm-h1 { font-weight: 700; }

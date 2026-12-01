@@ -28,7 +28,7 @@ export interface LiveDoc {
 export const COMMAND_ICON: Record<string, string> = {
   reading: "book", nav_back: "left", nav_forward: "right", fold_all: "chevRight", unfold_all: "chev", fold_h2: "chevRight",
   folder_replace: "replace", tidy: "typography", math_symbols: "symbols", copy_rich: "clip", copy_wechat: "clip",
-  typewriter: "typewriter", para_focus: "parafocus", paper_default: "paper", paper_cream: "paper", paper_gray: "paper", close_preview: "doc",
+  typewriter: "typewriter", para_focus: "parafocus", themes: "palette", theme_reset: "palette", paper_default: "paper", paper_cream: "paper", paper_gray: "paper", close_preview: "doc",
   ref_open: "panel", ref_close: "close",
   check_update: "update", help_academy: "book", help_tour: "info", help_demo: "doc", help_syntax: "markdown", help_keys: "cmd",
 };

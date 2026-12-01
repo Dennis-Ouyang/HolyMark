@@ -1,0 +1,25 @@
+{
+  "id": "wusong",
+  "name": "雾凇",
+  "author": "HolyMark",
+  "version": "1.0.0",
+  "description": "冬日清晨的冷白与雾蓝，适合白天长时间阅读",
+  "accent": "blue",
+  "light": {
+    "bg": "#F8FAFC",
+    "surface": "#F0F4F8",
+    "raised": "#FFFFFF",
+    "hover": "#E6EDF4",
+    "line": "#DDE5EE",
+    "line-2": "#CCD7E3",
+    "fg": "#18212B",
+    "fg-2": "#4E5D6E",
+    "fg-3": "#8796A7",
+    "h-fg": "#1D3A5C",
+    "quote-line": "#B5C8DD",
+    "code-bg": "#EEF3F8",
+    "tk": "#9AABBD",
+    "seg-track": "#E7EDF4",
+    "seg-thumb": "#FFFFFF"
+  }
+}

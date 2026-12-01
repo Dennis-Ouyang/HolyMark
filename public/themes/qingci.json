@@ -1,0 +1,51 @@
+{
+  "id": "qingci",
+  "name": "青瓷",
+  "author": "HolyMark",
+  "version": "1.0.0",
+  "description": "釉色一样的青绿，浅色清透、深色沉静",
+  "accent": {
+    "light": [
+      "#2E8B7A",
+      "#1F6D5F"
+    ],
+    "dark": [
+      "#5CC2AC",
+      "#A8E2D3"
+    ]
+  },
+  "light": {
+    "bg": "#F7FAF8",
+    "surface": "#EEF4F1",
+    "raised": "#FBFDFC",
+    "hover": "#E3EDE8",
+    "line": "#DCE7E1",
+    "line-2": "#C9D9D0",
+    "fg": "#1D2A25",
+    "fg-2": "#4F635B",
+    "fg-3": "#84968E",
+    "h-fg": "#1F4A40",
+    "quote-line": "#A9C9BC",
+    "code-bg": "#EAF2EE",
+    "tk": "#9DB3A9",
+    "seg-track": "#E4EDE8",
+    "seg-thumb": "#FBFDFC"
+  },
+  "dark": {
+    "bg": "#111816",
+    "surface": "#151E1B",
+    "raised": "#1A2420",
+    "hover": "#1F2B27",
+    "line": "#23302B",
+    "line-2": "#2D3D37",
+    "fg": "#DDE8E3",
+    "fg-2": "#9DB2A9",
+    "fg-3": "#66796F",
+    "h-fg": "#BFE3D5",
+    "quote-line": "#35574A",
+    "code-bg": "#131B18",
+    "tk": "#55695F",
+    "seg-track": "#141C19",
+    "seg-thumb": "#2A3832"
+  }
+}

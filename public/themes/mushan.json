@@ -1,0 +1,35 @@
+{
+  "id": "mushan",
+  "name": "暮山",
+  "author": "HolyMark",
+  "version": "1.0.0",
+  "description": "傍晚山色的暖褐深底，夜里写作不刺眼",
+  "accent": {
+    "light": [
+      "#C0703F",
+      "#9E5A30"
+    ],
+    "dark": [
+      "#E08A5A",
+      "#F3C4A6"
+    ]
+  },
+  "dark": {
+    "bg": "#1B1715",
+    "surface": "#201B18",
+    "raised": "#28221E",
+    "hover": "#2E2723",
+    "line": "#352D28",
+    "line-2": "#43392F",
+    "fg": "#E9DFD6",
+    "fg-2": "#B4A597",
+    "fg-3": "#7E7064",
+    "h-fg": "#F2D9BF",
+    "quote-line": "#5A4838",
+    "code-bg": "#1E1916",
+    "tk": "#6F6257",
+    "seg-track": "#1F1A17",
+    "seg-thumb": "#3B322B",
+    "scrim": "rgba(10,6,4,.55)"
+  }
+}

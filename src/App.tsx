@@ -4,7 +4,7 @@ import { Editor, EditorHandle } from "./editor/Editor";
 import type { PreviewOptions } from "./editor/livePreview";
 import { Backend, demoImages, FontFamily, getBackend, isTauri, TreeNode } from "./lib/backend";
 import { countWords, docLayout, headings, Note, parseNotes, plainText, wordCounter } from "./lib/markdown";
-import { applyAccent, DEFAULTS, fontStack, loadSettings, saveSettings, Settings } from "./lib/settings";
+import { DEFAULTS, fontStack, loadSettings, saveSettings, Settings } from "./lib/settings";
 import { BibEntry, citeText } from "./lib/bib";
 import { FileTree } from "./components/FileTree";
 import { FloatingToolbar, Ribbon } from "./components/Toolbars";
@@ -30,6 +30,7 @@ import { useWritingStats } from "./features/useWritingStats";
 import { useSymbols } from "./features/useSymbols";
 import { UpdateChip } from "./features/updater/UpdateUI";
 import { FEEDBACK_URL, UserBar } from "./features/profile/UserBar";
+import { useApplyTheme } from "./features/themes/useTheme";
 import { checkNow, lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
 import { releaseUrl } from "./features/updater/updater";
 import { useReading } from "./features/useReading";
@@ -177,17 +178,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dlg]);
 
-  useEffect(() => {
-    const r = document.documentElement;
-    if (s.theme === "system") delete r.dataset.theme; else r.dataset.theme = s.theme;
-  }, [s.theme]);
-  useEffect(() => {
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const f = () => applyAccent(s.accent, s.theme === "dark" || (s.theme === "system" && mq.matches));
-    f();
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  }, [s.accent, s.theme]);
+  // 主题和外观（features/themes）：颜色 token、额外 CSS、主题色
+  useApplyTheme(s);
 
   useEffect(() => { getBackend().then(setBe); }, []);
   useEffect(() => { be?.listFonts().then(setFonts).catch(() => setFonts([])); }, [be]);

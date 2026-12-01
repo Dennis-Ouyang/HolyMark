@@ -1,0 +1,52 @@
+{
+  "id": "zhujian",
+  "name": "竹简",
+  "author": "HolyMark",
+  "version": "1.0.0",
+  "description": "竹青与米黄，标题字距稍宽，有一点旧书的味道",
+  "accent": {
+    "light": [
+      "#6B8E23",
+      "#55721A"
+    ],
+    "dark": [
+      "#A3C46A",
+      "#D0E3AE"
+    ]
+  },
+  "light": {
+    "bg": "#F6F3E6",
+    "surface": "#EFEAD7",
+    "raised": "#FBF9F0",
+    "hover": "#E7E1CB",
+    "line": "#E2DAC1",
+    "line-2": "#D3C9AA",
+    "fg": "#2A2A1E",
+    "fg-2": "#5F5C45",
+    "fg-3": "#908B70",
+    "h-fg": "#3E4A23",
+    "quote-line": "#C3BC8E",
+    "code-bg": "#F0EBD9",
+    "tk": "#ABA588",
+    "seg-track": "#EAE4CF",
+    "seg-thumb": "#FBF9F0"
+  },
+  "dark": {
+    "bg": "#171812",
+    "surface": "#1C1D16",
+    "raised": "#23241B",
+    "hover": "#292B20",
+    "line": "#2E3024",
+    "line-2": "#3A3D2E",
+    "fg": "#E4E2CF",
+    "fg-2": "#ABA88F",
+    "fg-3": "#75735F",
+    "h-fg": "#D4DDB0",
+    "quote-line": "#4B5133",
+    "code-bg": "#1A1B14",
+    "tk": "#666450",
+    "seg-track": "#1B1C15",
+    "seg-thumb": "#363829"
+  },
+  "css": ".hm-h1, .hm-h2 { letter-spacing: .06em; }\n.hm-quote { font-style: normal; }\n"
+}

@@ -3,9 +3,12 @@ import { isWindows } from "./platform";
 import { TIDY_DEFAULTS, TidyRules } from "./tidy";
 
 export interface Settings {
+  /** 外观：跟随系统、浅色、深色 */
   theme: "system" | "light" | "dark";
-  /** 主题色（按钮、选中、光标的颜色） */
-  accent: AccentName;
+  /** 主题（配色方案，见 lib/themes.ts）：随应用附带的或装在本机的主题 id */
+  themeId: string;
+  /** 主题色（按钮、选中、光标的颜色）；"theme" 表示用主题自带的 */
+  accent: AccentName | "theme";
   headingFont: string;
   bodyFont: string;
   fontSize: number;
@@ -59,6 +62,7 @@ const UI_FONT = isWindows ? "Microsoft YaHei" : "PingFang SC";
 
 export const DEFAULTS: Settings = {
   theme: "system",
+  themeId: "default",
   accent: "indigo",
   headingFont: UI_FONT,
   bodyFont: UI_FONT,
@@ -110,10 +114,10 @@ function rgba(hex: string, a: number) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 }
-/** 把主题色写到根元素上，覆盖样式表里的默认靛蓝 */
-export function applyAccent(name: AccentName, dark: boolean) {
-  const a = ACCENTS[name] ?? ACCENTS.indigo;
-  const [c, fg] = dark ? a.dark : a.light;
+/** 把主题色写到根元素上，覆盖样式表里的默认靛蓝。own 是主题自带的 [主色, 文字色]，name 为 "theme" 时用它 */
+export function applyAccent(name: AccentName | "theme", dark: boolean, own?: readonly [string, string] | null) {
+  const a = name === "theme" ? null : ACCENTS[name];
+  const [c, fg] = a ? (dark ? a.dark : a.light) : own ?? (dark ? ACCENTS.indigo.dark : ACCENTS.indigo.light);
   const st = document.documentElement.style;
   st.setProperty("--accent", c);
   st.setProperty("--accent-fg", fg);
@@ -137,7 +141,8 @@ export function loadSettings(): Settings {
   // 嵌套的设置：新加的规则用默认值
   out.tidy = { ...TIDY_DEFAULTS, ...(saved.tidy || {}) };
   if (!out.shortcuts || typeof out.shortcuts !== "object") out.shortcuts = {};
-  if (!(out.accent in ACCENTS)) out.accent = "indigo";
+  if (!(out.accent in ACCENTS) && out.accent !== "theme") out.accent = "indigo";
+  if (typeof out.themeId !== "string" || !out.themeId) out.themeId = "default";
   return out;
 }
 export function saveSettings(s: Settings) {

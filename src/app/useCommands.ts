@@ -17,6 +17,8 @@ import { menuIdFor } from "../lib/shortcuts";
 import { routeToPractice } from "../features/academy/practiceBus";
 import { kbd } from "../lib/platform";
 import { COMMAND_ICON, DlgKind, nativeMenu, SayFn } from "./appUtils";
+import { allThemes } from "../features/themes/store";
+import { choosePatch, modeOf } from "../features/themes/useTheme";
 
 /** 阅读模式里不能编辑：改正文的菜单命令不执行 */
 const editsDoc = (id: string) =>
@@ -108,6 +110,13 @@ export function useCommands(a: UseCommandsArgs) {
       case "typewriter": update({ typewriter: !s.typewriter }); break;
       case "para_focus": update({ paraFocus: !s.paraFocus }); break;
       case "paper_default": case "paper_cream": case "paper_gray": update({ paper: id.slice(6) as Settings["paper"] }); break;
+      case "themes": openSettings("theme"); break;
+      case "theme_reset": {
+        const before = { themeId: s.themeId, accent: s.accent };
+        update({ themeId: "default", ...(s.accent === "theme" ? { accent: "indigo" as const } : {}) });
+        say("已换回默认主题", "success", { label: "撤销", run: () => update(before) });
+        break;
+      }
       case "close_preview": setViewing(""); break;
       case "ref_open": if (root || single) setDlg("refpick"); break;
       case "ref_close": closeRefPane(); break;
@@ -180,7 +189,7 @@ export function useCommands(a: UseCommandsArgs) {
 
   // 没有原生菜单时（Windows、浏览器预览），菜单里的快捷键都在这里处理；
   // macOS 上原生菜单先接住这些按键，这里只兜底几个常用的
-  const APP_LEVEL = useMemo(() => new Set(["folder_replace", "reading", "search", "save_version", "export", "settings", "focus", "toggle_side", "toggle_panel", "toggle_ribbon", "new_file", "open_folder", "panel_outline", "panel_notes", "panel_versions"]), []);
+  const APP_LEVEL = useMemo(() => new Set(["folder_replace", "reading", "search", "save_version", "export", "settings", "themes", "focus", "toggle_side", "toggle_panel", "toggle_ribbon", "new_file", "open_folder", "panel_outline", "panel_notes", "panel_versions"]), []);
   const MAC_FALLBACK = useMemo(() => new Set(["reading", "search", "save_version", "settings", "focus", "toggle_side", "toggle_panel", "new_file", "open_folder"]), []);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -210,6 +219,7 @@ export function useCommands(a: UseCommandsArgs) {
       case "ref_open": return !!(root || single);
       case "ref_close": return !!refPanePath;
       case "folder_replace": return !!root;
+      case "theme_reset": return s.themeId !== "default";
       case "paper_default": case "paper_cream": case "paper_gray": return s.paper !== id.slice(6);
       case "reading": case "fold_all": case "unfold_all": case "fold_h2": case "tidy": case "math_symbols": case "copy_rich": case "copy_wechat": return !!path;
       default: return true;
@@ -225,6 +235,11 @@ export function useCommands(a: UseCommandsArgs) {
       group: "命令", icon: COMMAND_ICON[c.id] ?? "cmd", title: (c.onTitle && commandOn(c.id) ? c.onTitle : c.paletteTitle ?? c.title), sub: c.sub ?? c.alias,
       keys: shortcutOf(c.id) ? keyCaps(shortcutOf(c.id)!) : undefined,
       run: () => setTimeout(() => menuRef.current(c.id), 0),
+    })),
+    // 装着的每套主题一条「换上主题「X」」，像 Typora 的主题菜单一样直接换
+    ...allThemes().filter((t) => t.id !== s.themeId).map((t) => ({
+      group: "命令", icon: "palette", title: `换上主题「${t.name}」`, sub: t.description,
+      run: () => update(choosePatch(t, s, modeOf(s.theme, matchMedia("(prefers-color-scheme: dark)").matches))),
     })),
     ...hs.filter((h) => h.level >= 2).map((h) => ({ group: "跳转", icon: "go", title: h.text, run: () => jump(h.pos) })),
   ];

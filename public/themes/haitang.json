@@ -1,0 +1,25 @@
+{
+  "id": "haitang",
+  "name": "海棠",
+  "author": "HolyMark",
+  "version": "1.0.0",
+  "description": "很淡的胭脂底色，标题带一点海棠红",
+  "accent": "rose",
+  "light": {
+    "bg": "#FFFAFA",
+    "surface": "#FBF2F3",
+    "raised": "#FFFFFF",
+    "hover": "#F6E8EA",
+    "line": "#F0E0E3",
+    "line-2": "#E6CED3",
+    "fg": "#2B1E21",
+    "fg-2": "#6C5459",
+    "fg-3": "#A08A8F",
+    "h-fg": "#7A2E45",
+    "quote-line": "#E5B8C4",
+    "code-bg": "#FAF0F2",
+    "tk": "#BFA5AB",
+    "seg-track": "#F5E9EB",
+    "seg-thumb": "#FFFFFF"
+  }
+}

@@ -44,6 +44,9 @@ import i_close from "@tabler/icons/outline/x.svg?raw";
 import i_up from "@tabler/icons/outline/chevron-up.svg?raw";
 import i_cmd from "@tabler/icons/outline/terminal-2.svg?raw";
 import i_go from "@tabler/icons/outline/arrow-right.svg?raw";
+import i_palette from "@tabler/icons/outline/palette.svg?raw";
+import i_fileImport from "@tabler/icons/outline/file-import.svg?raw";
+import i_refresh from "@tabler/icons/outline/refresh.svg?raw";
 import i_reset from "@tabler/icons/outline/arrow-back-up.svg?raw";
 import i_open from "@tabler/icons/outline/external-link.svg?raw";
 import i_warn from "@tabler/icons/outline/alert-triangle.svg?raw";
@@ -185,6 +188,9 @@ const RAW: Record<string, string> = {
   cmd: i_cmd,
   go: i_go,
   reset: i_reset,
+  palette: i_palette,
+  fileImport: i_fileImport,
+  refresh: i_refresh,
   open: i_open,
   warn: i_warn,
   highlight: i_highlight,
