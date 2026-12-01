@@ -224,6 +224,7 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .rb { height: 28px; min-width: 28px; padding: 0 7px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--fg-2); white-space: nowrap; }
 .rb { transition: background 120ms, color 120ms, box-shadow 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
 .rb:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+.rb:disabled { opacity: .45; cursor: default; }
 .rb:active:not(:disabled) { background: var(--line); }
 .rb.on { background: var(--accent-soft); color: var(--accent-fg); }
 .rb.on:hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
@@ -257,7 +258,6 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .rgrp.stack .select-btn { height: 22px; width: 168px; font-size: 12px; }
 .ribbon .numfield { height: 26px; }
 .ribbon .numfield input { width: 40px; }
-.rgrp.reset .rb { width: 32px; height: 32px; }
 
 .pop.gridpop { position: fixed; z-index: 95; min-width: 0; padding: 6px 4px 4px; transform-origin: 0 0; animation-name: popDown; }
 .gridpick { display: grid; grid-template-columns: repeat(8, 16px); gap: 3px; padding: 6px; }
@@ -623,7 +623,8 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .ver .nw { position: absolute; right: 8px; bottom: 7px; font-size: 11px; color: var(--accent-fg); padding: 0 6px; border-radius: 8px; background: var(--accent-soft); }
 
 /* ---------- 按钮、弹层、对话框 ---------- */
-.btn { position: relative; height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; border: 1px solid var(--line-2); color: var(--fg-2); white-space: nowrap;
+/* 图标和文字一律垂直居中、间隔 5px（原来按基线排，带图标的按钮图标偏上；各处再单独补规则容易漏） */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; position: relative; height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; border: 1px solid var(--line-2); color: var(--fg-2); white-space: nowrap;
   transition: background 120ms, color 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
 /* 按下反馈：按住缩到 0.97，松开用弹簧回来 */
 .btn:active:not(:disabled), .ib:active:not(:disabled), .rb:active:not(:disabled) { scale: .97; --press-ms: 90ms; --press-ease: ease-out; }
@@ -635,7 +636,8 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
   animation: spin 700ms linear infinite, fade 160ms ease 120ms both; }
 .btn.loading:disabled { opacity: 1; cursor: progress; }
 .btn:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
-.btn.sm { height: 24px; padding: 0 10px; font-size: 12px; }
+.btn.sm { height: 24px; padding: 0 10px; font-size: 12px; gap: 4px; }
+.btn > svg { flex: none; }
 .btn.acc { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* 单选（分段控件）：灰色轨道 + 一块会滑动的白色滑块；总高 28px，和下拉、数字输入一样 */
 .segm { position: relative; display: inline-flex; height: 28px; padding: 2px; border-radius: 7px; background: var(--seg-track); flex: none; isolation: isolate; }
@@ -1239,8 +1241,6 @@ textarea.nb-tx::placeholder { color: var(--fg-3); }
 .about .ab-v span { font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .about .ab-d { margin: 0 0 16px; font-size: 13px; color: var(--fg-2); }
 .about h5 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--fg-3); }
-.ribbon .reset { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
-.rstate { font-size: 11px; color: var(--fg-3); white-space: nowrap; }
 /* 窄窗口（G4）：窄于 1100 时两侧栏变成浮在正文上的抽屉，正文占满宽度 */
 .app.narrow { --sw: 0px; --pw: 0px; }
 .app.narrow .side, .app.narrow .panel { position: absolute; top: 44px; bottom: 28px; z-index: 30; box-shadow: var(--float); visibility: hidden; transition: translate 200ms var(--ease), visibility 0s 200ms; }

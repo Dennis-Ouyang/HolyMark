@@ -165,7 +165,11 @@ function PracticeBody({ n, onReset }: { n: number; onReset: () => void }) {
     <section className="ac-practice" aria-label="动手试试">
       <header className="ac-pr-h">
         <b>动手试试</b>
-        <span className="s">在这里随便改，不会影响你的文稿</span>
+        {/* 两句叠在同一格里换着淡入：做完了不加新行、不撑高练习区 */}
+        <span className="ac-pr-msg">
+          <span className={all ? "" : "on"} aria-hidden={all}>在这里随便改，不会影响你的文稿</span>
+          <span className={"ok" + (all ? " on" : "")} role="status" aria-hidden={!all}>{all && <><Icon name="check" size={14} />都做到了，点「重来」可以再练一遍</>}</span>
+        </span>
         <button className="btn sm ac-pr-reset" onClick={onReset}><Icon name="reset" size={14} />重来</button>
       </header>
       <div className="ac-pr-b">
@@ -175,7 +179,7 @@ function PracticeBody({ n, onReset }: { n: number; onReset: () => void }) {
             {def.paste && <button className="btn sm" onClick={() => { void navigator.clipboard?.writeText(def.paste!.text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1600); }); }}>
               <Icon name={copied ? "check" : "copy"} size={14} />{def.paste.label}</button>}
           </div>}
-          <div className="ac-pr-ed ftb-host" ref={hostRef} onMouseOver={() => setTick((t) => t + 1)}>
+          <div className="ac-pr-ed ftb-host hm-handle-area" ref={hostRef} onMouseOver={() => setTick((t) => t + 1)}>
             <Editor ref={ed} initial={def.doc} preview={preview} previewKey="practice" onChange={() => {}} onSelection={onSelection} onImages={() => {}} extra={extra} />
             {def.toolbar && view && <FloatingToolbar view={view} tick={tick} author="我" active={active} />}
             {cite !== null && view && <CitePop view={view} at={cite} onClose={() => setCite(null)} />}
@@ -189,7 +193,6 @@ function PracticeBody({ n, onReset }: { n: number; onReset: () => void }) {
               <span className="tx"><Inline text={t.t} /></span>
             </li>
           ))}
-          {all && <li className="fin" role="status"><Icon name="check" size={14} />都做到了。点「重来」可以再练一遍。</li>}
         </ol>
       </div>
       {tidyAt && view && <TidyPanel view={view} rules={TIDY_DEFAULTS} text={view.state.doc.toString()} at={tidyAt}

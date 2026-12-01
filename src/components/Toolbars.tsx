@@ -233,10 +233,11 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
               {num("line-height", "行距", String(settings.lineHeight), { min: 1.2, max: 2.6, step: 0.05 })}
               {num("measure", "版心", String(settings.measure), { min: 24, max: 60 }, "字")}
             </Group>
-            {/* 按钮写清楚做什么；状态另外用一行小字说明（H37） */}
-            <Group label="" className="reset">
-              <span className="rstate">设置仅在当前文件中生效的显示样式</span>
-              <button type="button" className="btn sm" disabled={!hasLayout} onMouseDown={keep} onClick={() => onLayout({})} title="去除当前文件的自定义样式，恢复设置里的默认值">恢复默认</button>
+            {/* 和功能区其他按钮一个样子：组名说明范围，说明放进悬停提示；没有单独设置时按钮变淡（H37） */}
+            <Group label="仅本文">
+              <button type="button" className="rb tall" disabled={!hasLayout} onMouseDown={keep} onClick={() => onLayout({})}
+                title={hasLayout ? "这一页的设置只对当前文件生效（写在文件开头）。点这里去掉它们，改用「设置 → 编辑器」里的默认值" : "这一页的设置只对当前文件生效；现在用的就是「设置 → 编辑器」里的默认值"}
+                aria-label="恢复默认显示样式"><Icon name="reset" size={18} /><span>恢复默认</span></button>
             </Group>
           </>}
         </div>

@@ -211,9 +211,11 @@
 .edprev[data-paper="gray"] { background: var(--paper-gray); }
 /* 打字机滚动：底下留出空白，最后几行也能停在屏幕中间偏上 */
 .app.typewriter .doc { padding-bottom: 60vh; }
-/* 段落聚焦：编辑器有焦点时，光标所在段落以外的都变淡 */
-.app.parafocus .cm-editor.cm-focused .cm-content > * { opacity: .35; transition: opacity 160ms var(--ease); }
-.app.parafocus .cm-editor.cm-focused .cm-content > .hm-pf-cur { opacity: 1; }
+/* 段落聚焦：光标所在段落以外的都变淡。开着就一直生效，不看编辑器有没有焦点——
+   否则从菜单、设置里打开时焦点不在正文，看上去像没开；点一下侧栏、功能区又会整页闪回。
+   只管正文（.doc），学院练习、并排参考不受影响；阅读模式下不淡化 */
+.app.parafocus .doc .cm-editor:not(.hm-reading) .cm-content > * { opacity: .35; transition: opacity 160ms var(--ease); }
+.app.parafocus .doc .cm-editor:not(.hm-reading) .cm-content > .hm-pf-cur { opacity: 1; }
 .edprev.pf .epv-dim { opacity: .35; margin-top: .6em; }
 .presets { display: flex; gap: 6px; flex-wrap: wrap; }
 .presets .btn.on { color: var(--accent-fg); background: var(--accent-soft); border-color: var(--accent-line); }
@@ -385,7 +387,8 @@ body.hm-resizing { cursor: col-resize; user-select: none; }
 @keyframes floatInUp { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes floatOutUp { to { opacity: 0; transform: translateY(3px) scale(.98); } }
 
-.userbar { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; flex: none; }
+/* 高 45 = 顶上 1px 细线 + 44px 内容：内容区是偶数，24、28px 的按钮居中后落在整数像素上（44 时是 7.5px，更新按钮里的细环在 Windows 缩放下会偏） */
+.userbar { display: flex; align-items: center; gap: 4px; height: 45px; padding: 0 8px; flex: none; }
 .ub-me { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px 0 5px; border-radius: 8px; text-align: left;
   transition: background 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); }
 .ub-me:hover, .ub-me.on { background: var(--hover); }

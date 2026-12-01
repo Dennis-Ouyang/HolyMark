@@ -127,7 +127,9 @@ class HandleView {
       // 正文上面盖着别的东西（对比页、浮层、对话框）时不出现：鼠标下最上面的元素得在正文所在的滚动区里
       if (isReading(this.view.state)) { this.hide(); return; } // 阅读模式（包括并排参考）里不出现
       const top = document.elementFromPoint(x, y);
-      const area = this.view.scrollDOM.closest(".scroller") ?? this.view.scrollDOM;
+      // 正文的滚动区（.scroller）连着左边放把手的留白；别处嵌的编辑器（学院练习）用 .hm-handle-area 标出同样的范围，
+      // 否则指针一离开文字往把手那边走，就被当成出了正文，把手消失
+      const area = this.view.scrollDOM.closest(".scroller, .hm-handle-area") ?? this.view.scrollDOM;
       if (!top || !area.contains(top)) { this.hide(); return; }
       const pos = this.view.posAtCoords({ x: Math.max(x, r.left + 1), y }, false);
       let t: HandleTarget | null = null;

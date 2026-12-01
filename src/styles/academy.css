@@ -71,29 +71,32 @@ button.ac-row:hover:not(:disabled) { background: var(--hover); color: var(--fg);
 .ac-pn small { font-size: 12px; color: var(--fg-2); }
 
 /* 动手试试（LessonPractice.tsx）：比正文栏宽，居中伸出去；左边真编辑器，右边「跟着做」 */
-.ac-main { container-type: inline-size; }
-.ac-practice { align-self: center; width: min(960px, 100cqi - 64px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; container-type: inline-size; }
-.ac-pr-h { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 18px; border-bottom: 1px solid var(--line); }
+/* 不用容器查询、不裁切：container-type 会把里面 fixed 定位的浮层（斜杠菜单、补全）圈在练习区里，再被 overflow 裁掉。
+   宽度按窗口算：学院左栏 280px，正文区两边各留 32px；圆角由里面各块自己画 */
+.ac-practice { align-self: center; width: min(960px, 100vw - 344px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.ac-pr-h { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 18px; border-bottom: 1px solid var(--line); border-radius: 13px 13px 0 0; }
 .ac-pr-h b { font-size: 14px; font-weight: 600; }
-.ac-pr-h .s { font-size: 12px; color: var(--fg-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-pr-msg { display: grid; min-width: 0; font-size: 12px; }
+.ac-pr-msg > span { grid-area: 1 / 1; display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3); opacity: 0; transition: opacity 160ms var(--ease-out); }
+.ac-pr-msg > span.on { opacity: 1; transition: opacity 200ms var(--ease); }
+.ac-pr-msg > .ok { color: var(--ins); }
+.ac-pr-msg > .ok svg { flex: none; }
 .ac-pr-reset { margin-left: auto; flex: none; }
 .ac-pr-b { display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
-.ac-pr-edwrap { display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+.ac-pr-edwrap { display: flex; flex-direction: column; min-width: 0; background: var(--bg); border-radius: 0 0 0 13px; }
 .ac-pr-bar { display: flex; gap: 6px; padding: 10px 16px 0 40px; }
 .ac-pr-ed { position: relative; flex: 1; min-height: 240px; padding: 22px 28px 28px 40px; --ed-size: 15px; --ed-lh: 1.8; }
 .ac-pr-ed .hm-editor { height: 100%; }
 .ac-pr-ed .cm-editor { min-height: 190px; }
 .ac-pr-tasks { margin: 0; padding: 14px 14px 16px; list-style: none; display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--line); }
 .ac-pr-tasks .hd { padding: 0 6px 6px; font-size: 12px; color: var(--fg-3); }
-.ac-pr-tasks li:not(.hd):not(.fin) { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 8px 8px 9px; border-radius: 8px; font-size: 13px; line-height: 1.65; color: var(--fg-2); transition: background-color 160ms var(--ease), color 160ms var(--ease); }
+.ac-pr-tasks li:not(.hd) { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 8px 8px 9px; border-radius: 8px; font-size: 13px; line-height: 1.65; color: var(--fg-2); transition: background-color 160ms var(--ease), color 160ms var(--ease); }
 .ac-pr-tasks li.cur { background: var(--raised); box-shadow: var(--float); color: var(--fg); }
 .ac-pr-tasks li.done { color: var(--fg-3); }
 .ac-pr-tasks .mk { width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; border: 1px solid var(--line-2); color: var(--fg-3); }
 .ac-pr-tasks li.cur .mk { border-color: var(--accent); color: var(--accent-fg); }
 .ac-pr-tasks li.done .mk { border-color: var(--ins); background: var(--ins); color: #fff; animation: prCheck 240ms var(--ease); }
 @keyframes prCheck { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: none; } }
-.ac-pr-tasks .fin { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; padding: 8px; border-radius: 8px; background: var(--ins-bg); color: var(--ins); font-size: 13px; line-height: 1.6; animation: tipIn 200ms var(--ease); }
-.ac-pr-tasks .fin svg { flex: none; margin-top: 3px; }
 .ac-pr-cite { position: absolute; z-index: 30; width: 260px; padding: 4px; border-radius: 10px; background: var(--raised); box-shadow: var(--float); font-family: var(--f-ui); animation: tipIn 120ms var(--ease); transform-origin: 0 0; }
 .ac-pr-cite .gh { display: flex; justify-content: space-between; padding: 4px 8px 3px; font-size: 11px; color: var(--fg-3); }
 .ac-pr-cite .it { width: 100%; display: flex; flex-direction: column; align-items: flex-start; padding: 5px 8px; border-radius: 6px; text-align: left; }
@@ -102,9 +105,11 @@ button.ac-row:hover:not(:disabled) { background: var(--hover); color: var(--fg);
 .ac-pr-cite .it.sel { background: var(--accent-soft); }
 .ac-pr-cite .it.sel .t, .ac-pr-cite .it.sel small { color: var(--accent-fg); }
 .ac-pr-cite .none { padding: 6px 8px; font-size: 12px; color: var(--fg-3); }
-@container (max-width: 720px) {
+/* 练习区窄于 720px（窗口窄于 1064px）时「跟着做」移到编辑器上面 */
+@media (max-width: 1064px) {
   .ac-pr-b { grid-template-columns: minmax(0, 1fr); }
   .ac-pr-tasks { order: -1; border-left: 0; border-bottom: 1px solid var(--line); }
+  .ac-pr-edwrap { border-radius: 0 0 13px 13px; }
 }
 @media (max-width: 760px) { .ac-practice { width: 100%; } }
 /* 块把手和落点线挂在 body 上（层级 40、41），学院开着时要浮到学院（48）上面，练习里才看得见；仍低于对话框遮罩（50） */

@@ -11,6 +11,7 @@ import { undo } from "@codemirror/commands";
 import type { SyntaxNode } from "@lezer/common";
 import { deleteItem, indentItem, ITEM_RE, LItem, ListKind, ListModel, moveItem, moveItemTo, parseList, setKind, taskInfo, toggleTask } from "../lib/listModel";
 import { blockHandle, type HandleProvider, type HandleTarget } from "./blockHandle";
+import { anchorForUndo } from "./undoAnchor";
 import { notify } from "./notice";
 import { iconSvg } from "../lib/icons";
 
@@ -67,6 +68,7 @@ function applyLines(view: EditorView, a: number, prev: string[], next: string[],
   const from = doc.line(a).from, to = doc.line(a + prev.length - 1).to;
   const insert = next.join("\n");
   if (insert === prev.join("\n")) return false;
+  anchorForUndo(view, from, to); // 拖动、菜单改列表时撤销回到这个列表，不跳到上次打字的地方
   view.dispatch({ changes: { from, to, insert }, selection: select === undefined ? undefined : EditorSelection.cursor(Math.min(select, view.state.doc.length + insert.length - (to - from))), userEvent: "input.list" });
   return true;
 }

@@ -11,6 +11,7 @@ import type { EditorState, Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { undo } from "@codemirror/commands";
+import { anchorForUndo } from "./undoAnchor";
 import { blockHandle, type HandleMenuItem, type HandleProvider, type HandleTarget } from "./blockHandle";
 import { blockBefore, moveSpan, neighborSlot, nextBlockStart, Span, TopBlock, unitOf } from "../lib/blockMove";
 import { BlockKind, setBlock } from "./commands";
@@ -98,6 +99,7 @@ export function moveUnitTo(view: EditorView, i: number, before: number): boolean
   const unit = unitOf(bs, i);
   const r = moveSpan(st.doc.toString(), unit, before);
   if (!r) return false;
+  anchorForUndo(view, unit.from, unit.to);
   view.dispatch({ changes: { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.at }, scrollIntoView: true, userEvent: "move.block" });
   if (b.level) {
     const prev = blockBefore(bs, before, unit);
@@ -127,6 +129,7 @@ function removeBlock(view: EditorView, b: DocBlock) {
   // 最后一块：连同前面的空行一起删；其他块：连同后面的空行
   const from = nxt >= text.length && b.from > 0 ? text.slice(0, b.from).replace(/\s+$/, "").length : b.from;
   const to = nxt >= text.length ? Math.max(b.to, text.replace(/\s+$/, "").length) : nxt;
+  anchorForUndo(view, b.from, b.to);
   view.dispatch({ changes: { from, to }, selection: { anchor: Math.min(from, view.state.doc.length - (to - from)) }, userEvent: "delete.block" });
   notify("已删除", "success", { label: "撤销", run: () => { undo(view); view.focus(); } });
 }
@@ -151,7 +154,7 @@ function menuFor(view: EditorView, i: number): HandleMenuItem[] {
       conv("无序列表", "ul", "ul"),
       { sep: true } as HandleMenuItem,
     ] : []),
-    { label: "在下方复制一份", icon: "dup", run: () => view.dispatch({ changes: { from: unit.to, insert: "\n\n" + text }, selection: { anchor: unit.to + 2 }, userEvent: "input.duplicate" }) },
+    { label: "在下方复制一份", icon: "dup", run: () => { anchorForUndo(view, unit.from, unit.to); view.dispatch({ changes: { from: unit.to, insert: "\n\n" + text }, selection: { anchor: unit.to + 2 }, userEvent: "input.duplicate" }); } },
     { label: "复制内容", icon: "copy", run: () => { navigator.clipboard?.writeText(text).then(() => notify("已复制", "success"), () => notify("没能写进剪贴板", "error")); } },
     { label: b.level ? "整节上移" : "上移", icon: "upArrow", disabled: up === null, run: () => { if (up !== null) moveUnitTo(view, i, up); } },
     { label: b.level ? "整节下移" : "下移", icon: "down", disabled: down === null, run: () => { if (down !== null) moveUnitTo(view, i, down); } },
