@@ -10,7 +10,7 @@ import { ChangeSet } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import type { EditorHandle } from "../editor/Editor";
 import { Backend, demoStartFile, TreeNode, VersionMeta } from "../lib/backend";
-import { headings } from "../lib/markdown";
+import { headings, normalizeEol } from "../lib/markdown";
 import type { Settings } from "../lib/settings";
 import { BibEntry, parseBib } from "../lib/bib";
 import { sortTree } from "../lib/sortTree";
@@ -387,6 +387,10 @@ export function useWorkspace(a: UseWorkspaceArgs) {
   /* ---------- 文件夹全文搜索缓存 & N9 文件夹查找替换 ---------- */
   const folderCache = useRef<Map<string, string>>(new Map());
   useEffect(() => { folderCache.current.clear(); }, [root]);
+  // 缓存只在内容没变时有效：离开一篇文稿（可能刚改过）、外部程序改写了某篇，都把它的缓存丢掉
+  const prevPath = useRef(path);
+  useEffect(() => { folderCache.current.delete(prevPath.current); prevPath.current = path; }, [path]);
+  useEffect(() => (be ? be.onExternalChange((p) => { folderCache.current.delete(p); }) : undefined), [be]);
   const [folderTexts, setFolderTexts] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     if (dlg !== "palette" || !be) return;
@@ -427,16 +431,25 @@ export function useWorkspace(a: UseWorkspaceArgs) {
     if (cur) setVersions(await be.listVersions(cur).catch(() => []));
     const files = items.length;
     say(`已在 ${files} 个文件里替换 ${count} 处`, { label: "撤销", run: () => { void (async () => {
+      // 只撤回替换以后没再改过的文件；之后又改过的保留现状（替换前的内容已经存成了版本）
+      let kept = 0;
       for (const it of items) {
         folderCache.current.delete(it.path);
         if (it.path === live.current.path) {
           const v = view(); if (!v) continue;
-          if (inverse && v.state.doc === after) v.dispatch({ changes: inverse, userEvent: "undo.replace" });
-          else v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: it.before } });
+          if (it.path === cur && inverse && v.state.doc === after) v.dispatch({ changes: inverse, userEvent: "undo.replace" });
+          else if (v.state.doc.toString() === normalizeEol(it.after)) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: it.before } });
+          else { kept++; continue; }
           await flush();
-        } else await be.writeText(it.path, it.before).catch(() => {});
+        } else {
+          const now = await be.readText(it.path).catch(() => null);
+          if (now === it.after) await be.writeText(it.path, it.before).catch(() => {});
+          else kept++;
+        }
       }
-      say("已撤销替换，替换前的内容都存成了版本");
+      say(kept
+        ? `已撤销替换；有 ${kept} 个文件替换后又改过，保持现状，替换前的内容可以在版本历史里找回`
+        : "已撤销替换，替换前的内容都存成了版本", kept ? "warn" : undefined);
     })(); } });
   }
 
