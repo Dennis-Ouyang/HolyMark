@@ -4,6 +4,7 @@
  */
 import { iconSvg } from "../lib/icons";
 import { kbd } from "../lib/platform";
+import { clickedOutside } from "../lib/outside";
 
 export type DomMenuItem =
   | { sep: true }
@@ -51,7 +52,7 @@ export function openDomMenu(anchor: HTMLElement, items: DomMenuItem[], opts: { l
       hi(live[((k < 0 ? (e.key === "ArrowDown" ? -1 : 0) : k) + (e.key === "ArrowDown" ? 1 : -1) + n) % n]);
     } else if (e.key === "Enter" && at >= 0) { e.preventDefault(); e.stopPropagation(); btns[at].click(); }
   };
-  const outside = (e: MouseEvent) => { if (!m.contains(e.target as Node)) close(); };
+  const outside = (e: MouseEvent) => { if (clickedOutside(m, e.target)) close(); };
   addEventListener("keydown", key, true);
   addEventListener("mousedown", outside, true);
   let open = true;

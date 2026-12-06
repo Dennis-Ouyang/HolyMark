@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icons";
 import { kbd } from "../lib/platform";
+import { clickedOutside } from "../lib/outside";
 
 export type MenuEntry =
   | { sep: true }
@@ -28,7 +29,7 @@ export function Menu({ x, y, items, onClose, minWidth = 200 }: { x: number; y: n
     setPos({ left, top, origin: `${Math.round(x - left)}px ${Math.round(y - top)}px` });
   }, [x, y]);
   useEffect(() => {
-    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
+    const down = (e: MouseEvent) => { if (clickedOutside(ref.current, e.target)) onClose(); };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); }
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") {

@@ -8,6 +8,7 @@ import { FontSelect } from "./Select";
 import { NumberField } from "./NumberField";
 import { Icon } from "./Icons";
 import { kbd } from "../lib/platform";
+import { clickedOutside } from "../lib/outside";
 import { CATEGORY_TITLE, CommandCategory, commandsIn, keyText, shortcutOf } from "../lib/commandRegistry";
 import { Segmented } from "./Segmented";
 import { EnvSettings, FontPresets, TidySettings } from "./FeatureSettings";
@@ -199,8 +200,8 @@ export function Palette({ items, search, onClose, placeholder, pinned }: { items
 /* ---------------- 字数浮窗 ---------------- */
 export function CountPop({ title, text, count, anchor, onClose, children }: { title: string; text: string; count: (t: string, p: boolean) => number; anchor: DOMRect; onClose: () => void; children?: React.ReactNode }) {
   useEffect(() => {
-    // 点状态栏上打开它的那个按钮由按钮自己处理（再点一次是关闭），这里不抢
-    const f = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest("[data-countpop]")) onClose(); };
+    // 点状态栏上打开它的那个按钮由按钮自己处理（再点一次是关闭），这里不抢；点旁边的首次使用提示也不关
+    const f = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest("[data-countpop]") && clickedOutside(null, e.target)) onClose(); };
     setTimeout(() => addEventListener("mousedown", f), 0);
     return () => removeEventListener("mousedown", f);
   }, [onClose]);
