@@ -8,6 +8,7 @@ import type { PaletteItem } from "./Dialogs";
 import { plainText, type Heading } from "../lib/markdown";
 import { baseName, dirOf, relative } from "../lib/paths";
 import { keyName } from "../lib/platform";
+import { matchesQuery } from "../lib/match";
 
 type Scope = "all" | "doc" | "folder" | "cmd";
 interface Hit { pos: number; len: number; pre: string; hit: string; post: string; where: string }
@@ -72,7 +73,7 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
   }, [folderTexts, qt, root]);
   const cmds = useMemo(() => {
     const ql = qt.toLowerCase();
-    return commands.filter((c) => !ql || (c.title + " " + (c.sub || "")).toLowerCase().includes(ql));
+    return commands.filter((c) => matchesQuery(ql, c.title, c.sub, c.alias));
   }, [commands, qt]);
 
   const groups = useMemo(() => {
