@@ -4,7 +4,7 @@ import { Editor, EditorHandle } from "./editor/Editor";
 import type { PreviewOptions } from "./editor/livePreview";
 import { Backend, demoImages, FontFamily, getBackend, isTauri, TreeNode } from "./lib/backend";
 import { countWords, docLayout, headings, Note, parseNotes, plainText, wordCounter } from "./lib/markdown";
-import { DEFAULTS, fontStack, loadSettings, saveSettings, Settings } from "./lib/settings";
+import { DEFAULTS, editorFont, loadSettings, saveSettings, Settings } from "./lib/settings";
 import { BibEntry, citeText } from "./lib/bib";
 import { FileTree } from "./components/FileTree";
 import { FloatingToolbar, Ribbon } from "./components/Toolbars";
@@ -276,8 +276,8 @@ export default function App() {
   const previewKey = `${s.syntax}|${bib.length}|${bibSig}`;
 
   const editorStyle = {
-    "--ed-h": fontStack(layout["heading-font"] || s.headingFont),
-    "--ed-b": fontStack(layout["body-font"] || s.bodyFont),
+    "--ed-h": editorFont(layout["heading-font"] || s.headingFont, "heading"),
+    "--ed-b": editorFont(layout["body-font"] || s.bodyFont, "body"),
     "--ed-size": `${+layout["font-size"] || s.fontSize}px`,
     "--ed-lh": String(+layout["line-height"] || s.lineHeight),
     "--measure": `${+layout["measure"] || s.measure}em`,

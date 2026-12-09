@@ -67,8 +67,8 @@ export const DEFAULTS: Settings = {
   headingFont: UI_FONT,
   bodyFont: UI_FONT,
   fontSize: 16,
-  lineHeight: 1.75,
-  measure: 40,
+  lineHeight: 1.6,
+  measure: 44,
   syntax: "active",
   countPunct: false,
   goalOn: false,
@@ -93,7 +93,7 @@ export const DEFAULTS: Settings = {
   sideWidth: 248,
   panelWidth: 300,
   autoUpdate: true,
-  v: 2,
+  v: 3,
 };
 
 /** 主题色预设：[主色, 文字和图标用的深一点的色]，浅色和深色界面各一套 */
@@ -137,7 +137,12 @@ export function loadSettings(): Settings {
     if (saved.lineHeight === 1.9) delete saved.lineHeight;
     if (saved.measure === 38) delete saved.measure;
   }
-  const out = { ...DEFAULTS, ...saved, v: 2 };
+  if ((saved.v ?? 1) < 3) {
+    // 0.15 起默认行距 1.75 → 1.6、版心 40 → 44 字（约 700px）；没改过的跟着换
+    if (saved.lineHeight === 1.75) delete saved.lineHeight;
+    if (saved.measure === 40) delete saved.measure;
+  }
+  const out = { ...DEFAULTS, ...saved, v: 3 };
   // 嵌套的设置：新加的规则用默认值
   out.tidy = { ...TIDY_DEFAULTS, ...(saved.tidy || {}) };
   if (!out.shortcuts || typeof out.shortcuts !== "object") out.shortcuts = {};
@@ -189,7 +194,7 @@ export function fontFallbacks(name: string): string[] {
   return g ? g.filter((f) => f.toLowerCase() !== n) : [];
 }
 
-const GENERIC = new Set(["-apple-system", "serif", "sans-serif", "monospace"]);
+const GENERIC = new Set(["-apple-system", "system-ui", "ui-sans-serif", "serif", "sans-serif", "monospace"]);
 const q = (f: string) => (GENERIC.has(f) ? f : `"${f.replace(/"/g, "")}"`);
 
 /** 字体家族名 → CSS font-family，带合适的回退：字体没装时用另一个系统上的对应字体，再退回到系统的宋体或黑体 */
@@ -201,4 +206,18 @@ export function fontStack(name: string): string {
   const same = EQUIV.find((g) => g.some((f) => f.toLowerCase() === n.toLowerCase())) ?? [];
   const seen = new Set<string>();
   return [n, ...same, ...fallback].filter((f) => !seen.has(f.toLowerCase()) && seen.add(f.toLowerCase())).map(q).join(",");
+}
+
+/**
+ * 正文区用的字体：标题、正文是默认的苹方 / 微软雅黑时，西文另配一组，中文仍落到苹方 / 雅黑。
+ * 标题的西文用旧式衬线（Iowan Old Style 一路退到 Palatino），正文的西文用系统界面字体。
+ * 用户换成别的字体时不加，照 fontStack 原样用。
+ */
+const LATIN_HEAD = ["Iowan Old Style", "Sitka Text", "Bitstream Charter", "Charter", "URW Palladio L", "P052", "Cambria", "Palatino Linotype"];
+const LATIN_BODY = ["ui-sans-serif", "-apple-system", "system-ui", "Segoe UI Variable Display", "Segoe UI"];
+const DEFAULT_SANS = new Set(["pingfang sc", "microsoft yahei"]);
+export function editorFont(name: string, role: "heading" | "body"): string {
+  const stack = fontStack(name);
+  if (!DEFAULT_SANS.has((ALIAS[name] || name).toLowerCase())) return stack;
+  return (role === "heading" ? LATIN_HEAD : LATIN_BODY).map(q).join(",") + "," + stack;
 }

@@ -267,7 +267,8 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 
 /* ---------- 编辑区 ---------- */
 .scroller { flex: 1; overflow-y: auto; overflow-x: hidden; }
-.doc { max-width: calc(var(--measure) * 1 + 112px); margin: 0 auto; padding: 36px 56px 40vh; font-size: var(--ed-size); }
+/* 版心默认 44 字（16px 时约 700px），左右各留 24px */
+.doc { max-width: calc(var(--measure) * 1 + 48px); margin: 0 auto; padding: 36px 24px 40vh; font-size: var(--ed-size); }
 .welcome { padding: 16vh 0 0; text-align: center; color: var(--fg-2); font-size: 14px; max-width: 440px; margin: 0 auto; }
 .welcome h2 { font-size: 28px; color: var(--fg); margin: 0 0 8px; }
 .welcome p { margin: 0 auto; line-height: 1.7; text-wrap: balance; }
@@ -279,8 +280,9 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .w-item b { font-weight: 500; color: var(--fg); white-space: nowrap; }
 .w-item small { font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .hm-editor .cm-editor { outline: none; background: transparent; color: var(--fg); }
-.hm-editor .cm-scroller { font-family: var(--ed-b); font-size: var(--ed-size); line-height: var(--ed-lh); overflow: visible; letter-spacing: .01em; }
-.hm-editor .cm-content { padding: 0; caret-color: var(--accent); }
+.hm-editor .cm-scroller { font-family: var(--ed-b); font-size: var(--ed-size); line-height: var(--ed-lh); overflow: visible; }
+/* 正文比界面文字淡一点（浅色默认约 #28292C），标题仍用 --fg；主题可以用 --body-fg 单独指定 */
+.hm-editor .cm-content { padding: 0; caret-color: var(--accent); color: var(--body-fg, color-mix(in srgb, var(--fg) 92%, var(--bg))); }
 .hm-editor .cm-line { padding: 0; text-align: justify; hanging-punctuation: first allow-end; }
 .hm-editor .cm-cursor { border-left: 2px solid var(--accent); }
 .hm-editor .cm-activeLine { background: transparent; }
@@ -304,13 +306,14 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .hm-editor .cm-search button[name=close] { position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fg-3); font-size: 18px; line-height: 1; }
 .hm-editor .cm-search button[name=close]:hover { background: var(--hover); color: var(--fg); }
 
-.hm-h { font-family: var(--ed-h); font-weight: 600; letter-spacing: .01em; text-align: left !important; color: var(--h-fg, var(--fg)); }
-.hm-h1 { font-size: 1.75em; line-height: 1.3; padding-top: .2em !important; padding-bottom: .15em !important; }
-.hm-h2 { font-size: 1.35em; line-height: 1.4; padding-top: .9em !important; }
-.hm-h3 { font-size: 1.12em; line-height: 1.5; padding-top: .6em !important; }
-.hm-h4 { font-size: 1.05em; line-height: 1.5; padding-top: .5em !important; }
-.hm-h5 { font-size: 1em; line-height: 1.5; padding-top: .4em !important; }
-.hm-h6 { font-size: 1em; line-height: 1.5; padding-top: .4em !important; color: var(--fg-2); font-weight: 500; }
+.hm-h { font-family: var(--ed-h); font-weight: 600; text-align: left !important; color: var(--h-fg, var(--fg)); }
+/* 正文 16px 时：H1 32/35.2、700、字距 -0.8；H2 21/26.25、650、-0.42；H3 16/21.6、600。都用 em，跟着字号走 */
+.hm-h1 { font-size: 2em; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; padding-top: .2em !important; padding-bottom: .2em !important; }
+.hm-h2 { font-size: 1.3125em; line-height: 1.25; font-weight: 650; letter-spacing: -.02em; padding-top: 1em !important; }
+.hm-h3 { font-size: 1em; line-height: 1.35; padding-top: .75em !important; }
+.hm-h4 { font-size: 1em; line-height: 1.35; padding-top: .5em !important; }
+.hm-h5 { font-size: .9375em; line-height: 1.35; padding-top: .4em !important; }
+.hm-h6 { font-size: .9375em; line-height: 1.35; padding-top: .4em !important; color: var(--fg-2); font-weight: 500; }
 .hm-sup { vertical-align: super; font-size: .75em; line-height: 0; }
 .hm-sub { vertical-align: sub; font-size: .75em; line-height: 0; }
 .hm-hl { background: var(--mark-bg); border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -409,7 +412,7 @@ body.hm-dragging, body.hm-dragging * { cursor: grabbing !important; user-select:
 .hm-notemark i.blank { background: transparent; box-shadow: inset 0 0 0 1.5px var(--note-fg); }
 .hm-notemark i.dup { display: none; }
 /* 同一行有几条批注：一个小圆角块里写数字 */
-.hm-notemark i[data-n] { right: -26px; width: auto; min-width: 14px; height: 14px; padding: 0 3px; margin-top: calc(var(--ed-lh) * .5em - 7px); border-radius: 7px; background: var(--accent-soft); color: var(--accent-fg); opacity: 1; font: 600 10px/14px var(--f-ui); font-style: normal; text-align: center; }
+.hm-notemark i[data-n] { right: -24px; width: auto; min-width: 14px; height: 14px; padding: 0 3px; margin-top: calc(var(--ed-lh) * .5em - 7px); border-radius: 7px; background: var(--accent-soft); color: var(--accent-fg); opacity: 1; font: 600 10px/14px var(--f-ui); font-style: normal; text-align: center; }
 .hm-notemark i[data-n]::after { content: attr(data-n); }
 .hm-notemark i[data-n]:hover { scale: 1.1; }
 .hm-math-inline { cursor: pointer; }
@@ -481,7 +484,7 @@ body.hm-dragging, body.hm-dragging * { cursor: grabbing !important; user-select:
 .hm-figure.missing::after, .hm-img-inline.missing::after { content: attr(data-missing); font: 12px var(--f-ui); color: var(--fg-3); }
 .hm-img-inline img { max-height: 6em; max-width: 100%; vertical-align: middle; border-radius: 3px; }
 .hm-src-mono { font-family: var(--mono); font-size: .82rem; line-height: 1.7; text-align: left !important; }
-.hm-code { position: relative; font-family: var(--mono); font-size: .82rem; line-height: 1.7; margin: 0 14px; padding: 0 !important; text-align: left !important; }
+.hm-code { position: relative; font-family: var(--mono); font-size: .8125rem; line-height: 1.25rem; margin: 0 14px; padding: 0 !important; text-align: left !important; }
 .hm-code::before { content: ""; position: absolute; inset: 0 -14px; background: var(--code-bg-alpha); border-left: 1px solid var(--line); border-right: 1px solid var(--line); pointer-events: none; z-index: -1; }
 .hm-code-first { padding-top: 6px !important; }
 .hm-code-first::before { border-top: 1px solid var(--line); border-radius: 8px 8px 0 0; }

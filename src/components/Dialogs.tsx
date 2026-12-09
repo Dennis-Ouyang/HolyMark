@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { UpdateRow } from "../features/updater/UpdateUI";
 import { ProfileRows } from "../features/profile/UserBar";
 import { ThemePane } from "../features/themes/ThemePane";
-import { fontStack, Settings } from "../lib/settings";
+import { editorFont, Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { FontSelect } from "./Select";
 import { NumberField } from "./NumberField";
@@ -147,9 +147,9 @@ function EditorPreview({ s }: { s: Settings }) {
     <div className={"edprev" + (s.paraFocus ? " pf" : "")} data-paper={s.paper} aria-label="预览">
       <div className="epv-scroll">
         <div className="epv-col" style={{ width, fontSize: s.fontSize, lineHeight: s.lineHeight }}>
-          <div className="epv-h" style={{ fontFamily: fontStack(s.headingFont) }}>这是标题的预览。</div>
-          <p className="epv-b" style={{ fontFamily: fontStack(s.bodyFont) }}>这是正文部分的预览。你在此设置的是 HolyMark 打开所有文件时的默认值，如果你只想设置单个文件的显示方式，请在功能区「本文显示」中单独设置。</p>
-          {s.paraFocus && <p className="epv-b epv-dim" style={{ fontFamily: fontStack(s.bodyFont) }}>开了段落聚焦时，光标不在的段落会像这样变淡。</p>}
+          <div className="epv-h" style={{ fontFamily: editorFont(s.headingFont, "heading") }}>这是标题的预览。</div>
+          <p className="epv-b" style={{ fontFamily: editorFont(s.bodyFont, "body") }}>这是正文部分的预览。你在此设置的是 HolyMark 打开所有文件时的默认值，如果你只想设置单个文件的显示方式，请在功能区「本文显示」中单独设置。</p>
+          {s.paraFocus && <p className="epv-b epv-dim" style={{ fontFamily: editorFont(s.bodyFont, "body") }}>开了段落聚焦时，光标不在的段落会像这样变淡。</p>}
         </div>
       </div>
     </div>

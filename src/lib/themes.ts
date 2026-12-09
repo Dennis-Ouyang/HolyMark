@@ -40,8 +40,8 @@ export const TOKENS = [
   "hl-kw", "hl-str", "hl-num", "hl-com", "hl-fn",
   "pop", "float", "note-bg", "note-bg-hover", "seg-track", "seg-thumb", "scrim",
   "paper-cream", "paper-gray",
-  // 正文专用：标题颜色、引用竖线、链接
-  "h-fg", "quote-line", "link",
+  // 正文专用：正文文字、标题颜色、引用竖线、链接
+  "body-fg", "h-fg", "quote-line", "link",
 ] as const;
 const TOKEN_SET = new Set<string>(TOKENS);
 

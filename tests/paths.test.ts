@@ -122,3 +122,16 @@ describe("悬停提示拆出快捷键（H33）", async () => {
     expect(splitTip("在访达中显示")).toEqual(["在访达中显示", ""]);
   });
 });
+
+describe("editorFont", async () => {
+  const { editorFont, fontStack } = await import("../src/lib/settings");
+  it("默认的苹方 / 雅黑：标题西文配旧式衬线，正文西文配系统字体，中文仍落到苹方 / 雅黑", () => {
+    expect(editorFont("PingFang SC", "heading")).toBe('"Iowan Old Style","Sitka Text","Bitstream Charter","Charter","URW Palladio L","P052","Cambria","Palatino Linotype",' + fontStack("PingFang SC"));
+    expect(editorFont("苹方", "body")).toBe('ui-sans-serif,-apple-system,system-ui,"Segoe UI Variable Display","Segoe UI",' + fontStack("苹方"));
+    expect(editorFont("Microsoft YaHei", "body").endsWith(fontStack("Microsoft YaHei"))).toBe(true);
+  });
+  it("换成别的字体时照原样用", () => {
+    expect(editorFont("Songti SC", "heading")).toBe(fontStack("Songti SC"));
+    expect(editorFont("Kaiti SC", "body")).toBe(fontStack("Kaiti SC"));
+  });
+});
