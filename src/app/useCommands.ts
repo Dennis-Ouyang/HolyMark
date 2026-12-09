@@ -73,11 +73,13 @@ export interface UseCommandsArgs {
   clearCompare: () => void;
   /** 帮助类命令：学院、导览、示例文稿、语法速查、快捷键 */
   onHelp: (id: string) => void;
+  /** 打开案头（写作看板） */
+  openDesk: () => void;
   say: SayFn;
 }
 
 export function useCommands(a: UseCommandsArgs) {
-  const { be, s, sRef, update, root, single, path, viewing, setViewing, dlg, setDlg, setReplaceQ, focus, setFocus, setTab, toggleSide, togglePanel, openPanel, openSettings, openExport, ed, view, hs, jump, readingOn, toggleReading, navCanBack, navCanForward, navBack, navForward, refPanePath, closeRefPane, openTidy, openSymbols, copyFormatted, newFile, chooseFolder, closeFolder, checkpoint, openInsert, pickImage, importDocx, requestClose, hasCmp, clearCompare, onHelp, say } = a;
+  const { be, s, sRef, update, root, single, path, viewing, setViewing, dlg, setDlg, setReplaceQ, focus, setFocus, setTab, toggleSide, togglePanel, openPanel, openSettings, openExport, ed, view, hs, jump, readingOn, toggleReading, navCanBack, navCanForward, navBack, navForward, refPanePath, closeRefPane, openTidy, openSymbols, copyFormatted, newFile, chooseFolder, closeFolder, checkpoint, openInsert, pickImage, importDocx, requestClose, hasCmp, clearCompare, onHelp, openDesk, say } = a;
 
   function onMenu(id: string) {
     // 学院练习编辑器有焦点时，编辑类命令作用在练习上，不碰底下的正文
@@ -145,6 +147,7 @@ export function useCommands(a: UseCommandsArgs) {
       case "toggle_syntax": update({ syntax: s.syntax === "always" ? "active" : "always" }); break;
       case "help_academy": case "help_tour": case "help_demo": case "help_syntax": case "help_keys": onHelp(id); break;
       case "check_update": void checkNow(); break;
+      case "desk": openDesk(); break;
       case "save_version_named": if (path) setDlg("save"); break;
       case "compare_file": if (path) setDlg("cmpfile"); break;
       case "import_docx": importDocx(); break;

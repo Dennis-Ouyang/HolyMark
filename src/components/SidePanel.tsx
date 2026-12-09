@@ -53,7 +53,7 @@ interface Props {
  * 错峰出场：一组列表刚出现（换到这一栏、换了文件）时，当时就在的条目一条接一条进来。
  * 之后新增的条目不参与，平时打字重绘也不会重播。
  */
-function useStagger(group: string) {
+export function useStagger(group: string) {
   const r = useRef<{ group: string | null; open: boolean; keys: Map<string, number> }>({ group: null, open: false, keys: new Map() });
   if (r.current.group !== group) r.current = { group, open: true, keys: new Map() };
   useEffect(() => { r.current.open = false; });

@@ -1,0 +1,191 @@
+/* 案头：写作看板（规矩与例外见 docs/design-vocabulary.md「案头」）。墨只用 --fg 一种颜色，主题色只标今天、此刻和正在写的这篇 */
+
+.desk { position: fixed; inset: 0; z-index: 48; display: grid; grid-template-rows: 44px minmax(0, 1fr); background: var(--bg); color: var(--fg); font-family: var(--f-ui);
+  --ink: var(--fg);
+  --grid: color-mix(in srgb, var(--accent) 34%, transparent);
+  --grid-2: color-mix(in srgb, var(--accent) 16%, transparent);
+  --serif: var(--ed-b, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif);
+  opacity: 0; transform: translateY(6px) scale(.99); transform-origin: 50% 0; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.desk.in { opacity: 1; transform: none; }
+.leaving .desk { animation: fadeOut 110ms var(--ease-out) forwards; }
+.dk-top { display: flex; align-items: center; gap: 6px; padding: 0 8px; border-bottom: 1px solid var(--line); -webkit-user-select: none; user-select: none; }
+.desk.mac .dk-top { padding-left: 80px; }
+.win .dk-top { padding-right: 0; }
+.dk-top .sep { color: var(--fg-3); opacity: .5; }
+.dk-crumb { font-weight: 500; padding: 4px 6px; }
+.dk-date { font-size: 12px; color: var(--fg-3); padding: 0 10px; white-space: nowrap; }
+.dk-main { min-width: 0; overflow-y: auto; scrollbar-width: thin; }
+.dk-page { width: min(1120px, 100% - 64px); margin: 0 auto; padding: 32px 0 56px; display: flex; flex-direction: column; gap: 20px; }
+.desk .num { font-variant-numeric: tabular-nums; }
+.desk .stg { animation: paneIn 260ms var(--ease) both; animation-delay: calc(min(var(--i), 8) * 40ms + 80ms); }
+
+/* ---------- 顶上三个数 ---------- */
+.dk-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 0 4px 4px; }
+.dk-stat .k { font-size: 12px; color: var(--fg-2); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-stat .v { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.dk-stat .v b { font-size: 30px; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; }
+.dk-stat .v span { font-size: 13px; color: var(--fg-2); }
+.dk-stat .v small { font-size: 12px; color: var(--fg-3); margin-left: 8px; }
+
+/* ---------- 卡片 ---------- */
+.dk-grid { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.dk-grid > .wide { grid-column: 1 / -1; }
+.dk-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.dk-card { background: var(--surface); border-radius: 14px; padding: 18px 20px 20px; min-width: 0; position: relative; }
+.dk-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.dk-h h2 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dk-h > span { margin-left: auto; font-size: 12px; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-sub { font-size: 12px; color: var(--fg-2); margin: 16px 0 6px; }
+.dk-empty { margin: 0; font-size: 13px; color: var(--fg-3); }
+.dk-coda { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--fg-3); font-family: var(--serif); letter-spacing: .04em; }
+
+/* ---------- 今日稿纸：300 格，行与行之间留一道空白，外框双线 ---------- */
+.dk-sheetwrap { position: relative; padding: 0 12px 12px 0; }
+.dk-sheet { position: relative; container-type: inline-size; background: var(--bg); padding: 10px 10px 4px; border: 1.5px solid var(--grid); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--grid-2); border-radius: 2px; }
+/* 写满的那几张垫在下面，错开几个整像素 */
+.dk-under { position: absolute; inset: 0 12px 12px 0; background: var(--bg); border: 1px solid var(--line-2); border-radius: 2px; translate: calc(var(--k) * 4px) calc(var(--k) * 4px); }
+.dk-row { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); border: 1px solid var(--grid); margin-bottom: 6px; }
+.dk-row .c { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-left: 1px solid var(--grid); font-family: var(--serif); font-size: min(17px, 3.1cqw); line-height: 1; color: color-mix(in srgb, var(--ink) 82%, transparent); }
+.dk-row .c:first-child { border-left: 0; }
+.dk-row .c b { font-weight: 400; animation: dkInk 220ms var(--ease) both; animation-delay: calc(var(--r) * 28ms + 260ms); }
+.dk-row .c.half b { font-family: var(--f-ui); font-size: .78em; letter-spacing: -.02em; }
+/* 挤进末格的标点：压在格子右下角，伸出格线一点 */
+.dk-row .c i { position: absolute; right: -.28em; bottom: -.12em; font-style: normal; font-size: .9em; animation: dkInk 220ms var(--ease) both; animation-delay: calc(var(--r) * 28ms + 260ms); }
+@keyframes dkInk { from { opacity: 0; } to { opacity: 1; } }
+.dk-paperfoot { display: flex; align-items: baseline; gap: 12px; margin-top: 4px; font-size: 12px; color: var(--fg-2); }
+.dk-paperfoot .src { color: var(--fg-3); }
+.dk-paperfoot .spec { margin-left: auto; color: var(--fg-3); font-size: 11px; white-space: nowrap; }
+
+/* ---------- 落笔时辰 ---------- */
+.dk-dialbox { position: relative; width: min(100%, 268px); margin: -2px auto 0; aspect-ratio: 1; }
+.dk-dialbox svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.dk-dial .sc .trk { fill: var(--hover); transition: fill 120ms; }
+.dk-dial .sc .val { fill: var(--ink); transform-origin: 0 0; animation: dkGrow 360ms var(--ease) both; animation-delay: calc(var(--i) * 22ms + 200ms); }
+.dk-dial .sc.on .trk { fill: var(--line); }
+.dk-dial .sc .lb { font-family: var(--serif); font-size: 13px; fill: var(--fg-3); transition: fill 120ms; }
+.dk-dial .sc.on .lb { fill: var(--fg); }
+.dk-dial .sc .lb.cur { fill: var(--accent-fg); }
+.dk-dial .now { fill: var(--accent); }
+@keyframes dkGrow { from { transform: scale(.86); opacity: 0; } }
+.dk-dialc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; gap: 2px; }
+.dk-dialc b { font-family: var(--serif); font-weight: 500; font-size: 22px; line-height: 1.2; }
+.dk-dialc b.none { font-family: var(--f-ui); font-size: 13px; font-weight: 500; color: var(--fg-2); }
+.dk-dialc span { font-size: 12px; color: var(--fg-2); }
+.dk-dialc small { font-size: 11px; color: var(--fg-3); max-width: 90px; line-height: 1.45; }
+
+/* ---------- 最近 7 天 ---------- */
+.dk-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 92px; }
+.dk-bars .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
+.dk-bars .col i { width: 100%; max-width: 22px; border-radius: 3px 3px 1px 1px; background: color-mix(in srgb, var(--ink) 20%, transparent); transform-origin: 50% 100%; transition: background 120ms; animation: dkRise 320ms var(--ease) both; animation-delay: calc(var(--i) * 30ms + 220ms); }
+.dk-bars .col.today i { background: color-mix(in srgb, var(--ink) 44%, transparent); }
+.dk-bars .col.on i { background: color-mix(in srgb, var(--ink) 58%, transparent); }
+.dk-bars .col span { font-size: 11px; color: var(--fg-3); }
+.dk-bars .col.today span { color: var(--accent-fg); }
+@keyframes dkRise { from { transform: scaleY(.2); opacity: 0; } }
+.dk-today { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dk-today button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 64px 56px; align-items: center; gap: 10px; height: 28px; padding: 0 8px; margin: 0 -8px; border-radius: 6px; text-align: left; font-size: 13px; transition: background 120ms; box-sizing: content-box; }
+.dk-today button:hover { background: var(--hover); }
+.dk-today .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-today i { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 30%, transparent); justify-self: start; }
+.dk-today i.neg { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.dk-today b { font-weight: 400; font-size: 12px; color: var(--fg-2); text-align: right; }
+
+/* ---------- 落墨 ---------- */
+.dk-inkbox { position: relative; overflow: hidden; }
+.dk-inkbox svg { display: block; }
+.dk-ink .ml, .dk-ink .wl { font-size: 10.5px; fill: var(--fg-3); }
+.dk-ink .ink, .dk-ink .halo, .dk-legend .ink { fill: var(--ink); }
+.dk-ink .drop { transform-box: fill-box; transform-origin: center; animation: dkDrop 420ms var(--ease) both; animation-delay: calc(var(--w) * 14ms + 240ms); }
+@keyframes dkDrop { from { transform: scale(.35); opacity: 0; } }
+.dk-ink .dot { fill: var(--line-2); }
+.dk-ink .hollow, .dk-legend .hollow { fill: none; stroke: color-mix(in srgb, var(--ink) 50%, transparent); stroke-width: 1.1; }
+.dk-ink .todayring { fill: none; stroke: var(--accent); stroke-width: 1.25; }
+.dk-ink .hovring { fill: none; stroke: var(--fg-3); stroke-width: 1; }
+.dk-ink .hit { fill: transparent; }
+.dk-inktip { position: absolute; z-index: 2; min-width: 168px; max-width: 240px; translate: -50% -100%; padding: 8px 10px; border-radius: 8px; background: var(--raised); box-shadow: var(--float); font-size: 12px; pointer-events: none;
+  transform-origin: 50% 100%; animation: popUp 140ms var(--ease) both; }
+.dk-inktip .t { display: flex; gap: 12px; justify-content: space-between; color: var(--fg-2); }
+.dk-inktip .t b { font-weight: 600; color: var(--fg); }
+.dk-inktip .f { display: flex; gap: 12px; justify-content: space-between; color: var(--fg-2); margin-top: 4px; }
+.dk-inktip .f span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-inktip .f.more { color: var(--fg-3); }
+.dk-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--fg-3); }
+.dk-legend .gap { width: 14px; }
+
+/* ---------- 书架 ---------- */
+.dk-shelfwrap { position: relative; }
+.dk-shelf { display: flex; align-items: flex-end; gap: 0; overflow-x: auto; padding: 24px 0 0; scrollbar-width: thin; }
+/* 一整块搁板：书立在上面，各组之间用一块书挡隔开；不是文稿的文件平放成一摞，靠在右端 */
+.dk-plank { flex: 1; align-self: stretch; border-bottom: 2px solid var(--line-2); margin-bottom: 23px; min-width: 24px; }
+.dk-shelf.loading { height: 264px; }
+.dk-group { flex: none; display: flex; flex-direction: column; }
+.dk-books { display: flex; align-items: flex-end; gap: 3px; padding: 0 14px; border-bottom: 2px solid var(--line-2); min-height: 224px; position: relative; }
+.dk-group + .dk-group .dk-books::before { content: ""; position: absolute; left: 0; bottom: 0; width: 2px; height: 56px; border-radius: 1px 1px 0 0; background: var(--line-2); }
+.dk-glabel { font-size: 11px; color: var(--fg-3); padding: 6px 14px 0; white-space: nowrap; height: 23px; }
+.dk-book { position: relative; flex: none; width: var(--w); height: var(--h); border-radius: 3px 3px 1px 1px; display: flex; justify-content: center;
+  background: color-mix(in srgb, var(--ink) var(--t), var(--bg));
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 16%, transparent), inset 1.5px 0 0 color-mix(in srgb, var(--bg) 40%, transparent);
+  transition: translate var(--spring-ms) var(--spring), background 120ms; }
+/* 精装书脊上下各一道细线 */
+.dk-book::before, .dk-book::after { content: ""; position: absolute; left: 3px; right: 3px; height: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }
+.dk-book::before { top: 12px; }
+.dk-book::after { bottom: 12px; }
+.dk-book .sp { display: flex; flex-direction: column; align-items: center; font-family: var(--serif); font-size: 13px; line-height: 16px; color: var(--fg-2); padding: 24px 0; overflow: hidden; }
+.dk-book .sp .lat { writing-mode: vertical-rl; font-family: var(--f-ui); font-size: 11.5px; letter-spacing: .04em; padding: 2px 0; }
+.dk-pile { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 0 14px; border-bottom: 2px solid var(--line-2); min-height: 224px; justify-content: flex-start; }
+.dk-pilegroup .dk-glabel { text-align: right; }
+.dk-flat { width: var(--fw); height: 18px; translate: var(--dx) 0; border-radius: 1px 3px 3px 1px; padding: 0 10px; display: flex; align-items: center; font-size: 10.5px; color: var(--fg-2); white-space: nowrap; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) var(--t), var(--bg)); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 16%, transparent), inset 0 1.5px 0 color-mix(in srgb, var(--bg) 40%, transparent);
+  transition: translate var(--spring-ms) var(--spring); }
+.dk-flat span { overflow: hidden; text-overflow: ellipsis; }
+.dk-flat:hover, .dk-flat.on { translate: calc(var(--dx) - 6px) 0; }
+/* 开头的章节编号横着放（纵中横） */
+.dk-book .tcy { font-family: var(--f-ui); font-size: 11px; line-height: 14px; margin-bottom: 8px; }
+.dk-book:hover, .dk-book.on { translate: 0 -6px; }
+.dk-book:active { transition-duration: 90ms; transition-timing-function: var(--ease-out); translate: 0 -3px; }
+.dk-book.cur { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+.dk-book.cur .sp { color: var(--accent-fg); }
+/* 今天动过的：夹着一根书签丝带，从书顶伸出来 */
+.dk-book .ribbon { position: absolute; top: -12px; right: 28%; width: 4px; height: 20px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.dk-bookcard { position: absolute; z-index: 3; width: 240px; translate: -50% calc(-100% - 10px); padding: 10px 12px; border-radius: 10px; background: var(--raised); box-shadow: var(--float); pointer-events: none;
+  transform-origin: 50% 100%; animation: popUp 140ms var(--ease) both; }
+.dk-bookcard .t { font-weight: 600; font-size: 13px; }
+.dk-bookcard .m { font-size: 12px; color: var(--fg-2); margin-top: 2px; }
+.dk-bookcard ul { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; }
+.dk-bookcard li { font-size: 12px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-bookcard li.l1 { color: var(--fg); }
+.dk-bookcard li.l2 { padding-left: 12px; }
+.dk-bookcard .hint { margin-top: 8px; font-size: 11px; color: var(--fg-3); }
+
+/* ---------- 还没收尾 ---------- */
+.dk-looselist { list-style: none; margin: 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 1px; }
+.dk-looselist button { width: 100%; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 6px; text-align: left; font-size: 13px; transition: background 120ms; }
+.dk-looselist button:hover { background: var(--hover); }
+.dk-looselist .ic { flex: none; display: inline-flex; color: var(--fg-3); }
+.dk-looselist .tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-looselist .who { color: var(--fg-2); }
+.dk-looselist .fn { flex: none; max-width: 40%; font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-looselist .stg { animation: paneIn 220ms var(--ease) both; animation-delay: calc(min(var(--i), 8) * 40ms + 200ms); }
+.dk-more { margin-top: 8px; font-size: 12px; }
+
+/* ---------- 窄窗口 ---------- */
+@media (max-width: 900px) {
+  .dk-page { width: calc(100% - 40px); padding-top: 24px; }
+  .dk-grid { grid-template-columns: minmax(0, 1fr); }
+  .dk-stats { gap: 12px; }
+  .dk-stat .v b { font-size: 24px; }
+  .dk-looselist { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .dk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dk-paperfoot .src { display: none; }
+}
+
+/* 减弱动态效果：不播落墨、长柱、逐行显字，直接是写完的样子 */
+@media (prefers-reduced-motion: reduce) {
+  .desk, .desk .stg, .dk-row .c b, .dk-row .c i, .dk-dial .sc .val, .dk-bars .col i, .dk-ink .drop, .dk-inktip, .dk-bookcard, .dk-looselist .stg { animation: none !important; transition: none !important; }
+  .desk { opacity: 1; transform: none; }
+}
+
+/* 字数浮窗底部的入口 */
+.countpop-desk { display: inline-flex; align-items: center; gap: 2px; margin: 8px 0 -2px 4px; }

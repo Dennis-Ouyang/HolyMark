@@ -110,6 +110,7 @@ export const COMMANDS: CommandDef[] = [
   { id: "fold_h2", title: "折叠到二级标题", category: "view", sub: "只显示一、二级标题" },
   { id: "typewriter", title: "打字机滚动", onTitle: "关闭打字机滚动", category: "view", sepBefore: true },
   { id: "para_focus", title: "段落聚焦", onTitle: "关闭段落聚焦", category: "view" },
+  { id: "desk", title: "案头", paletteTitle: "打开案头（写作看板）", category: "view", sepBefore: true, sub: "今日稿纸、落笔时辰、落墨周历、书架", alias: "看板 写作统计 字数 稿纸 书架 时辰 日历 写作记录 仪表盘" },
   { id: "themes", title: "主题…", category: "view", sepBefore: true, alias: "主题市场 配色 皮肤 外观 深色 浅色 夜间" },
   { id: "theme_reset", title: "换回默认主题", category: "view", paletteOnly: true, alias: "主题 配色 恢复 HolyMark" },
   { id: "paper_default", title: "纸张底色：默认", category: "view" },

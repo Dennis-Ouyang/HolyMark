@@ -27,6 +27,7 @@ import { ExportDialog } from "./components/ExportDialog";
 import { FeatureHooks, features } from "./editor/features";
 import { useTidy } from "./features/useTidy";
 import { useWritingStats } from "./features/useWritingStats";
+import { Desk } from "./features/desk/Desk";
 import { useSymbols } from "./features/useSymbols";
 import { UpdateChip } from "./features/updater/UpdateUI";
 import { FEEDBACK_URL, UserBar } from "./features/profile/UserBar";
@@ -120,6 +121,8 @@ export default function App() {
   const [fmt, setFmt] = useState<{ active: Set<InlineKind>; block: BlockKind }>({ active: new Set(), block: "p" });
   const [cursor, setCursor] = useState(0);
   const [countPop, setCountPop] = useState<{ title: string; text: string; rect: DOMRect } | null>(null);
+  /** 案头（写作看板）开着没有 */
+  const [desk, setDesk] = useState(false);
   const [toast, setToast] = useState<{ msg: string; kind: NoticeKind; actions: NoticeAction[] } | null>(null);
 
   const ed = useRef<EditorHandle>(null);
@@ -447,6 +450,7 @@ export default function App() {
     hasCmp: !!(ver.cmp || ws.fileCmp),
     clearCompare: () => { ver.setCmp(null); ws.setFileCmp(null); },
     onHelp: (id) => helpRef.current(id),
+    openDesk: () => { setCountPop(null); setDesk(true); },
     say,
   });
 
@@ -602,7 +606,7 @@ export default function App() {
         {be?.isDemo && <span className="sb demo-tag" title="浏览器里用的是内置的演示文件夹，不会读写你的文件">浏览器预览</span>}
       </footer>
 
-      <Presence>{countPop && <CountPop title={countPop.title} text={countPop.text} count={count} anchor={countPop.rect} onClose={() => setCountPop(null)}>{countPop.title === "全文" && <wstats.Section />}</CountPop>}</Presence>
+      <Presence>{countPop && <CountPop title={countPop.title} text={countPop.text} count={count} anchor={countPop.rect} onClose={() => setCountPop(null)}>{countPop.title === "全文" && <><wstats.Section /><button className="lnk countpop-desk" onClick={() => { setCountPop(null); setDesk(true); }}>到案头看看<Icon name="chevRight" size={12} /></button></>}</CountPop>}</Presence>
       <Presence>{dlg === "save" && <SaveVersionDialog changes={ver.saveChanges} fileName={fileName} onSave={ver.saveVersion} onClose={() => { setDlg(null); ver.commitCheckpoint().catch(() => {}); }} />}</Presence>
       <Presence>{dlg === "settings" && <SettingsDialog s={s} fonts={fonts} onChange={update} initialPane={settingsPane} onClose={() => setDlg(null)} onReset={() => {
         // 恢复默认设置：最近打开的文件夹、上次的文件夹、批注署名、自定义快捷键这类「记住的东西」保留（快捷键在快捷键页单独恢复）；提示条带撤销
@@ -636,6 +640,8 @@ export default function App() {
       {ws.folderMenu && <Menu x={ws.folderMenu.x} y={ws.folderMenu.y} items={ws.folderMenuItems()} onClose={() => ws.setFolderMenu(null)} minWidth={232} />}
       {insDrop.dropCaret && <div className="dropcaret" style={{ left: insDrop.dropCaret.left, top: insDrop.dropCaret.top, height: insDrop.dropCaret.height }} aria-hidden="true" />}
       <Presence>{toast && <div className={"toast " + toast.kind} role="status">{toast.kind !== "info" && <i aria-hidden="true" />}{toast.msg}{toast.actions.map((a) => <button key={a.label} className="lnk" onClick={() => { a.run(); setToast(null); }}>{a.label}</button>)}</div>}</Presence>
+      <Presence ms={110}>{desk && be && <Desk be={be} root={root} tree={tree} livePath={live.current.path} liveText={live.current.text} withPunct={s.countPunct} mac={isTauri && isMac} framed={customFrame}
+        onClose={() => setDesk(false)} onOpen={(p) => { setDesk(false); openFromTree(p); }} onOpenAt={(p, pos, len) => { setDesk(false); void openAt(p, pos, len); }} />}</Presence>
       {ac.node}
       <TooltipLayer />
     </div>

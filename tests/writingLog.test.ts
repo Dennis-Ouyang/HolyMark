@@ -25,10 +25,20 @@ describe("写作统计", () => {
     expect(d.map((x) => x.net)).toEqual([0, 0, 0, 0, 300, 0, 0]);
     expect(d[6].day).toBe("2026-11-26");
   });
-  it("只留最近 60 天", () => {
+  it("只留最近 400 天，钟点记录跟着删", () => {
     let l = emptyLog();
-    for (let i = 0; i < 70; i++) l = record(l, dayKey(new Date(2026, 0, 1 + i)), "/a.md", i, i);
-    expect(Object.keys(l.days).length).toBe(60);
+    for (let i = 0; i < 410; i++) { const k = dayKey(new Date(2025, 0, 1 + i)); l = record(l, k, "/a.md", 0, 0, true); l = record(l, k, "/a.md", 5, 5, false, 9); }
+    expect(Object.keys(l.days).length).toBe(400);
+    expect(Object.keys(l.hours!).length).toBe(400);
+  });
+  it("钟点只记新写的字，删字不记", () => {
+    let l = record(emptyLog(), "2026-11-26", "/a.md", 100, 100, true, 8);
+    l = record(l, "2026-11-26", "/a.md", 160, 160, false, 9);
+    l = record(l, "2026-11-26", "/a.md", 140, 140, false, 21);
+    l = record(l, "2026-11-26", "/a.md", 200, 200, false, 21);
+    expect(l.hours!["2026-11-26"][9]).toBe(60);
+    expect(l.hours!["2026-11-26"][21]).toBe(60);
+    expect(l.hours!["2026-11-26"][8]).toBe(0);
   });
   it("改名后跟着换路径", () => {
     let l = record(emptyLog(), "2026-11-26", "/稿/a.md", 1, 1);

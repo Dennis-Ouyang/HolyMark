@@ -81,6 +81,8 @@ import i_zoomout from "@tabler/icons/outline/zoom-out.svg?raw";
 import i_symbols from "@tabler/icons/outline/math-symbols.svg?raw";
 import i_folderOpen from "@tabler/icons/outline/folder-open.svg?raw";
 import i_chart from "@tabler/icons/outline/chart-bar.svg?raw";
+import i_square from "@tabler/icons/outline/square.svg?raw";
+import i_desk from "@tabler/icons/outline/desk.svg?raw";
 import i_parafocus from "@tabler/icons/outline/focus-2.svg?raw";
 import i_typewriter from "@tabler/icons/outline/keyboard.svg?raw";
 import i_paper from "@tabler/icons/outline/paint.svg?raw";
@@ -224,6 +226,8 @@ const RAW: Record<string, string> = {
   symbols: i_symbols,
   folderOpen: i_folderOpen,
   chart: i_chart,
+  square: i_square,
+  desk: i_desk,
   parafocus: i_parafocus,
   typewriter: i_typewriter,
   paper: i_paper,

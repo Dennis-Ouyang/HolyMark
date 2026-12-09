@@ -8,7 +8,12 @@
 
 /** [不含标点的起点, 不含标点的终点, 含标点的起点, 含标点的终点] */
 export type DayEntry = [number, number, number, number];
-export interface WritingLog { v: 1; days: Record<string, Record<string, DayEntry>> }
+export interface WritingLog {
+  v: 1;
+  days: Record<string, Record<string, DayEntry>>;
+  /** 每天 24 个钟点各新写了多少字（不含标点的口径，只记增加），案头的「落笔时辰」用。旧记录没有这一项 */
+  hours?: Record<string, number[]>;
+}
 
 export const emptyLog = (): WritingLog => ({ v: 1, days: {} });
 
@@ -18,24 +23,34 @@ export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
 }
 
-const KEEP_DAYS = 60;
+/** 留一年多：案头的落墨周历最多画 53 周 */
+const KEEP_DAYS = 400;
 
 /**
  * 记一次。first=true 表示刚打开（只定起点，不算写了字）。
  * 今天第一次碰到这篇时，起点用这次的字数；之后只更新终点。
  */
-export function record(log: WritingLog, day: string, file: string, plain: number, punct: number, first = false): WritingLog {
+export function record(log: WritingLog, day: string, file: string, plain: number, punct: number, first = false, hour = new Date().getHours()): WritingLog {
   const days = { ...log.days };
   const today = { ...(days[day] || {}) };
   const e = today[file];
+  let hours = log.hours;
   if (!e) today[file] = [plain, plain, punct, punct];
-  else if (!first) today[file] = [e[0], plain, e[2], punct];
-  else return log;
+  else if (!first) {
+    today[file] = [e[0], plain, e[2], punct];
+    // 这次比上次多出来的字记在当前钟点上；删字不记（时辰只看什么时候在写）
+    const grew = plain - e[1];
+    if (grew > 0) {
+      const h = (hours?.[day] ?? new Array(24).fill(0)).slice();
+      h[hour] += grew;
+      hours = { ...(hours || {}), [day]: h };
+    }
+  } else return log;
   days[day] = today;
-  // 只留最近 60 天
+  // 只留最近 KEEP_DAYS 天
   const keys = Object.keys(days).sort();
-  for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete days[k];
-  return { v: 1, days };
+  for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) { delete days[k]; if (hours?.[k]) { hours = { ...hours }; delete hours[k]; } }
+  return hours ? { v: 1, days, hours } : { v: 1, days };
 }
 
 /** 改名、移动后，今天的记录跟着换路径 */
@@ -46,7 +61,7 @@ export function renameFile(log: WritingLog, from: string, to: string): WritingLo
     for (const [f, e] of Object.entries(files)) n[f === from ? to : f.startsWith(from + "/") ? to + f.slice(from.length) : f] = e;
     days[d] = n;
   }
-  return { v: 1, days };
+  return log.hours ? { v: 1, days, hours: log.hours } : { v: 1, days };
 }
 
 /** 某一天所有文稿的净增字数（删掉的字是负数） */
