@@ -3,7 +3,7 @@ import { EditorState, RangeSet, TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
-import { build, livePreview, newMemo, PreviewOptions, setFocus, topBlocks } from "../src/editor/livePreview";
+import { build, displayMathIn, displayMathStarts, livePreview, newMemo, PreviewOptions, setFocus, topBlocks } from "../src/editor/livePreview";
 import { longManuscript } from "../src/lib/stress";
 
 const opts = (syntax: "active" | "always"): PreviewOptions => ({ resolveImage: (s) => s, citeLabel: (k) => k.join(";"), syntax: () => syntax });
@@ -69,6 +69,47 @@ describe("topBlocks 识别属性区与公式块", () => {
   it("没有闭合的属性区当作正文；没有闭合的 $$ 之后仍能识别单行公式", () => {
     expect(kinds("---\n$$ a $$\n")).toEqual([["math", "$$ a $$"]]);
     expect(kinds("段落\n\n$$\n没闭合\n\n$$ b $$\n")).toEqual([["math", "$$ b $$"]]);
+  });
+  it("列表项、引用块里的 $$ 不算顶层公式块，列表和引用保持完整", () => {
+    const all = (doc: string) => {
+      const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] });
+      ensureSyntaxTree(state, doc.length, 5000);
+      return topBlocks(state.update({}).state).map((b) => b.kind);
+    };
+    expect(all("1. 第一步\n   文字\n   $$x$$\n   $$\n   y\n   $$\n   后文\n\n段落\n")).toEqual(["OrderedList", "Paragraph"]);
+    expect(all("> 引用\n> $$x$$\n> $$\n> y\n> $$\n")).toEqual(["Blockquote"]);
+  });
+});
+
+describe("引用块、列表里的行间公式", () => {
+  const st = (doc: string) => {
+    const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] });
+    ensureSyntaxTree(state, doc.length, 5000);
+    return state.update({}).state;
+  };
+  it("单行、多行、夹在文字中间的都找得到，代码里的不算", () => {
+    const doc = "> 一\n>    $$F = \\overline{A}$$\n> $$\n> a+b\n> c\n> $$\n> 句中 $$x^2$$ 后 `$$y$$`\n";
+    const found = displayMathIn(st(doc), 0, doc.length).map((d) => [doc.slice(d.from, d.to), d.tex, d.multi, d.alone]);
+    expect(found).toEqual([
+      ["$$F = \\overline{A}$$", "F = \\overline{A}", false, true],
+      ["$$\n> a+b\n> c\n> $$", "a+b\nc", true, true],
+      ["$$x^2$$", "x^2", false, false],
+    ]);
+  });
+  it("没闭合的 $$ 原样显示", () => {
+    const doc = "> $$\n> a\n>\n> b\n";
+    expect(displayMathIn(st(doc), 0, doc.length)).toEqual([]);
+  });
+  it("渲染时换成公式，列表和引用的其他行照常", () => {
+    const doc = "> 引用\n>    $$x$$\n\n1. 项\n   $$\n   y\n   $$\n   续行\n";
+    const state = st(doc);
+    const widgets: [string, string][] = [];
+    build(state, opts("active")).between(0, doc.length, (from, to, v) => {
+      const w = v.spec.widget as { tex?: string; nested?: string } | undefined;
+      if (w?.tex !== undefined) widgets.push([doc.slice(from, to), w.nested ?? ""]);
+    });
+    expect(widgets).toEqual([["$$x$$", "line"], ["$$\n   y\n   $$", "line"]]);
+    expect(displayMathStarts(state)).toEqual([doc.indexOf("$$x$$"), doc.indexOf("$$\n   y")]);
   });
 });
 
@@ -142,6 +183,11 @@ describe("公式编辑：光标所在的公式", async () => {
   it("行间 $$ 块", () => {
     expect(at("前文\n\n$$\na+|b\n$$\n\n后文", "|")).toMatchObject({ tex: "a+b", display: true });
     expect(at("$$x|$$", "|")).toMatchObject({ tex: "x", display: true });
+  });
+  it("引用块、列表里的公式", () => {
+    expect(at("> 前\n>    $$x|+1$$\n", "|")).toMatchObject({ tex: "x+1", display: true });
+    expect(at("> $$\n> a|+b\n> $$\n", "|")).toMatchObject({ tex: "a+b", display: true });
+    expect(at("句中 $$y|$$ 后", "|")).toMatchObject({ tex: "y", display: true });
   });
   it("两个公式之间的正文不算", () => {
     expect(at("$$\na\n$$\n正|文\n$$\nb\n$$", "|")).toBeNull();

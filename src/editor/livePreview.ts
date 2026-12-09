@@ -56,11 +56,12 @@ function focusAt(view: EditorView, dom: HTMLElement, e: Event, offset = 0) {
 }
 
 class MathWidget extends WidgetType {
-  constructor(readonly tex: string, readonly display: boolean) { super(); }
-  eq(o: MathWidget) { return o.tex === this.tex && o.display === this.display; }
+  /** nested：引用块、列表、段落里的行间公式，嵌在一行里——"line" 独占一行（整行宽、居中），"mid" 夹在文字中间（按公式本身宽度） */
+  constructor(readonly tex: string, readonly display: boolean, readonly nested: "" | "line" | "mid" = "") { super(); }
+  eq(o: MathWidget) { return o.tex === this.tex && o.display === this.display && o.nested === this.nested; }
   toDOM(view: EditorView) {
     const el = document.createElement(this.display ? "div" : "span");
-    el.className = this.display ? "hm-math-block" : "hm-math-inline";
+    el.className = this.display ? "hm-math-block" + (this.nested ? " hm-math-in " + this.nested : "") : "hm-math-inline";
     try {
       katex.render(this.tex, el, { displayMode: this.display, throwOnError: false, output: "html" });
     } catch {
@@ -458,6 +459,60 @@ export function renderInlineHTML(s: string, opts: PreviewOptions) {
 }
 
 const FENCE_LIKE = new Set(["FencedCode", "CodeBlock"]);
+/** 列表项、引用块里的 $$ 不是顶层公式块（否则整个列表、引用会被它挤掉），由 displayMathIn 在容器里就地渲染 */
+const NESTED = new Set(["ListItem", "Blockquote"]);
+
+/**
+ * 一段范围里（引用块、列表、段落）的行间公式：
+ * - 去掉行首的 > 和缩进后单独成行的 $$ 包住的几行（multi）；
+ * - 一行里的 $$…$$（可以夹在文字中间，和 Pandoc 一样按行间公式排）。
+ * 顶层单独成行的公式块另由 customBlocks 识别，不经过这里。
+ */
+export interface DisplayMath { from: number; to: number; tex: string; multi: boolean; /** 这一行除了公式（和行首的 >、缩进）没有别的字 */ alone: boolean }
+const QUOTE_PREFIX = /^(?:[ \t]*>)*[ \t]*/;
+const DISPLAY_IN_LINE = /(?<![\\$])\$\$([^$\n]+?)\$\$(?!\$)/g;
+export function displayMathIn(state: EditorState, from: number, to: number): DisplayMath[] {
+  const doc = state.doc;
+  const text = doc.sliceString(from, to);
+  if (!text.includes("$$")) return [];
+  const code: [number, number][] = [];
+  syntaxTree(state).iterate({ from, to, enter: (n) => { if (FENCE_LIKE.has(n.name) || n.name === "InlineCode") { code.push([n.from, n.to]); return false; } } });
+  const inCode = (p: number) => code.some(([a, z]) => p >= a && p < z);
+  const out: DisplayMath[] = [];
+  for (let n = doc.lineAt(from).number, z = doc.lineAt(to).number; n <= z; n++) {
+    const L = doc.line(n);
+    if (!L.text.includes("$$")) continue;
+    const p = L.text.match(QUOTE_PREFIX)![0].length;
+    if (L.text.slice(p).trimEnd() === "$$") {
+      if (inCode(L.from + p)) continue;
+      const body: string[] = [];
+      for (let j = n + 1; j <= z; j++) {
+        const J = doc.line(j), rest = J.text.slice(J.text.match(QUOTE_PREFIX)![0].length).trimEnd();
+        if (rest === "$$") { out.push({ from: L.from + p, to: J.to, tex: body.join("\n"), multi: true, alone: true }); n = j; break; }
+        if (!rest.trim()) break; // 空行：没闭合，原样显示
+        body.push(rest);
+      }
+      continue;
+    }
+    DISPLAY_IN_LINE.lastIndex = 0;
+    for (let m: RegExpExecArray | null; (m = DISPLAY_IN_LINE.exec(L.text)); ) {
+      const f = L.from + m.index;
+      const alone = m.index === p && !L.text.slice(m.index + m[0].length).trim();
+      if (m[1].trim() && f >= from && f + m[0].length <= to && !inCode(f)) out.push({ from: f, to: f + m[0].length, tex: m[1].trim(), multi: false, alone });
+    }
+  }
+  return out;
+}
+
+/** 全文所有行间公式的起点（公式编号用）：顶层公式块 + 引用、列表、段落里的 */
+export function displayMathStarts(state: EditorState): number[] {
+  const out: number[] = [];
+  for (const b of topBlocks(state)) {
+    if (b.kind === "math") out.push(b.from);
+    else if (b.kind === "Blockquote" || b.kind === "BulletList" || b.kind === "OrderedList" || b.kind === "Paragraph") for (const d of displayMathIn(state, b.from, b.to)) out.push(d.from);
+  }
+  return out;
+}
 
 /** YAML 属性区和 $$ 公式块不在 lezer 的 Markdown 语法里，单独识别 */
 function customBlocks(state: EditorState): Block[] {
@@ -465,7 +520,7 @@ function customBlocks(state: EditorState): Block[] {
   const out: Block[] = [];
   const tree = syntaxTree(state);
   const inCode = (pos: number) => {
-    for (let n: SyntaxNode | null = tree.resolveInner(pos, 1); n; n = n.parent) if (FENCE_LIKE.has(n.name)) return true;
+    for (let n: SyntaxNode | null = tree.resolveInner(pos, 1); n; n = n.parent) if (FENCE_LIKE.has(n.name) || NESTED.has(n.name)) return true;
     return false;
   };
   // 逐行走一遍（iterLines 不必每行查一次行号，长稿里快得多）
@@ -505,7 +560,7 @@ function customBlocksFrom(state: EditorState, start: number, out: Block[]): Bloc
     const t = line.text.trim();
     if (!t.startsWith("$$")) continue;
     let code = false;
-    for (let n: SyntaxNode | null = tree.resolveInner(line.from, 1); n; n = n.parent) if (FENCE_LIKE.has(n.name)) { code = true; break; }
+    for (let n: SyntaxNode | null = tree.resolveInner(line.from, 1); n; n = n.parent) if (FENCE_LIKE.has(n.name) || NESTED.has(n.name)) { code = true; break; }
     if (code) continue;
     if (t.length > 4 && t.endsWith("$$")) { out.push({ from: line.from, to: line.to, kind: "math" }); continue; }
     if (t !== "$$") continue;
@@ -792,7 +847,12 @@ function blockDecos(state: EditorState, b: Block, active: boolean, decos: Range<
         if (/^[a-z][a-z0-9+.-]*:/i.test(href) || !CARD_EXT.test(dec)) return false;
         decos.push(Decoration.replace({ widget: new FileCardWidget(href, m[1], opts.files!, true) }).range(from, to));
         return true;
-      });
+      },
+      // 续行里 $$ 包住的几行：整组换成行间公式（光标在其中任何一行时整组显示源码）
+      (() => {
+        const groups = new Map(displayMathIn(state, b.from, b.to).filter((d) => d.multi).map((d) => [doc.lineAt(d.from).from, d]));
+        return (lineFrom: number) => { const g = groups.get(lineFrom); return g ? { from: g.from, to: g.to, deco: Decoration.replace({ widget: new MathWidget(g.tex, true, "line") }) } : null; };
+      })());
     return;
   }
   inlineDecos(state, b, active, decos, opts, skip);
@@ -829,6 +889,23 @@ function inlineDecos(state: EditorState, b: Block, active: boolean, decos: Range
     decos.push(lineCls("hm-noteline").range(doc.lineAt(quoteTo).from));
     hidden.push([from, quoteFrom], [quoteTo, end]);
     taken.push([from, quoteFrom], [quoteTo, end]);
+  }
+
+  // 引用块、列表、段落里的行间公式（见 displayMathIn）：先处理，免得公式里的 _ ^ * 被当成强调、上标再装饰一遍。
+  // 光标在这一块（列表是这一行）时显示源码，和行内公式一样
+  for (const d of displayMathIn(state, b.from, b.to)) {
+    if (!free(d.from, d.to) || code0.some(([a, z]) => d.from < z && d.to > a)) continue;
+    if (active) { if (!d.multi) { decos.push(markCls("hm-math-src").range(d.from, d.to)); hidden.push([d.from, d.to]); } continue; }
+    decos.push(Decoration.replace({ widget: new MathWidget(d.tex, true, d.alone ? "line" : "mid") }).range(d.from, d.to));
+    hidden.push([d.from, d.to]);
+    taken.push([d.from, d.to]);
+    // 公式单独占一行时，引用符号后面多出来的缩进（列表续行在引用里）也藏起来，公式从行首居中
+    const L = doc.lineAt(d.from), before = L.text.slice(0, d.from - L.from);
+    if (d.alone) {
+      const q = before.lastIndexOf(">"), ws = L.from + (q < 0 ? 0 : q + 1 + (before[q + 1] === " " ? 1 : 0));
+      const start = Math.max(ws, b.from);
+      if (start < d.from && free(start, d.from)) { decos.push(hide.range(start, d.from)); taken.push([start, d.from]); }
+    }
   }
 
   // 脚注 [^1] 和定义行 [^1]: 内容（G10）。先处理：上标语法 ^…^ 会把两个 [^ 之间的字当成上标

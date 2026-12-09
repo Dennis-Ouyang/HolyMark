@@ -157,7 +157,9 @@ export interface ListRenderInfo {
  */
 export function renderList(state: EditorState, from: number, to: number, info: ListRenderInfo, decos: Range<Decoration>[], inline: (from: number, to: number, active: boolean) => void,
   /** 续行如果只有一个文件链接，显示成文件横条（和这一项的文字左对齐）；处理了返回 true */
-  card?: (from: number, to: number) => boolean) {
+  card?: (from: number, to: number) => boolean,
+  /** 从这一行开始、跨几行的块（续行里的 $$ 公式）：返回整组的范围和替换用的装饰 */
+  multi?: (lineFrom: number) => { from: number; to: number; deco: Decoration } | null) {
   const doc = state.doc;
   const { a, lines } = blockLines(doc, from, to);
   const m = parseList(lines);
@@ -165,6 +167,24 @@ export function renderList(state: EditorState, from: number, to: number, info: L
   /** 被折叠起来的行 */
   const hidden = new Set<number>();
   for (const it of m.items) if (info.folded.has(it.line) && it.end > it.line) for (let k = it.line + 1; k <= it.end; k++) hidden.add(k);
+  /** 跨行的块：渲染的整组从第一行起替换，后面几行跳过；光标在组里时整组按源码显示 */
+  const groups = new Map<number, { end: number; deco: Range<Decoration> }>();
+  const forced = new Set<number>();
+  if (multi) for (let k = 0; k < lines.length; k++) {
+    const ll = m.lines[k];
+    if (!ll.cont || hidden.has(k)) continue;
+    const g = multi(doc.line(a + k).from);
+    if (!g) continue;
+    const end = doc.lineAt(g.to).number - a;
+    let ok = end < lines.length;
+    for (let j = k + 1; ok && j <= end; j++) if (hidden.has(j) || !m.lines[j].cont || m.lines[j].item !== ll.item) ok = false;
+    if (!ok) continue;
+    let cursor = false;
+    for (let j = k; j <= end; j++) if (info.cursorLines.has(j)) cursor = true;
+    if (cursor) for (let j = k; j <= end; j++) forced.add(j);
+    else groups.set(k, { end, deco: g.deco.range(g.from, g.to) });
+    k = end;
+  }
   let firstItem = true;
   for (let k = 0; k < lines.length; k++) {
     if (hidden.has(k)) continue;
@@ -176,8 +196,11 @@ export function renderList(state: EditorState, from: number, to: number, info: L
       // 同一项里换行接着写的文字：和这一项的文字对齐
       decos.push(Decoration.line({ class: "hm-li hm-cont", attributes: { style: `--d:${it.depth}` } }).range(L.from));
       if (ll.ws) decos.push(hide.range(L.from, L.from + Math.min(ll.ws, L.length)));
-      if (!info.cursorLines.has(k) && card?.(L.from + ll.ws, L.to)) continue;
-      inline(L.from + ll.ws, L.to, info.cursorLines.has(k));
+      const g = groups.get(k);
+      if (g) { decos.push(g.deco); k = g.end; continue; }
+      const act = info.cursorLines.has(k) || forced.has(k);
+      if (!act && card?.(L.from + ll.ws, L.to)) continue;
+      inline(L.from + ll.ws, L.to, act);
       continue;
     }
     if (it.line !== k) continue; // 空行

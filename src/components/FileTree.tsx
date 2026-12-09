@@ -159,7 +159,7 @@ export function FileTree({ nodes, root, current, onOpen, onOpenOther, onPreview,
           <button key={node.path} className={"tn" + (node.path === current ? " active" : "") + (md ? "" : " other") + dragCls} style={style}
             onClick={(e) => (e.altKey && onReference ? onReference : md ? onOpen : onPreview)(node.path)} onDoubleClick={() => !md && onOpenOther(node.path)}
             title={md ? undefined : "单击预览，双击用默认程序打开"} data-tipsrc={md ? "words" : undefined} aria-current={node.path === current ? "page" : undefined} {...common}>
-            <span className="slot">{md ? <Icon name="doc" size={14} /> : <FileBadge name={node.name} />}</span>
+            <span className="slot">{md ? <DocBadge /> : <FileBadge name={node.name} />}</span>
             <span className="nm"><MidName name={md ? stripMd(node.name) : node.name} tail={md ? 6 : 8} /></span>
           </button>
         );
@@ -167,6 +167,11 @@ export function FileTree({ nodes, root, current, onOpen, onOpenOther, onPreview,
       <div className="tree-blank" onContextMenu={(e) => { e.preventDefault(); onMenu(e, null); }} />
     </div>
   );
+}
+
+/** 文件树里的 Markdown 文稿：和其他类型同样的图标容器，只是中性灰，不抢有颜色的资料文件 */
+function DocBadge() {
+  return <span className="fbwrap"><span className="fbadge sm k-doc" aria-hidden="true"><Icon name="doc" size={12} /></span></span>;
 }
 
 /** 改名的输入框：选中不含扩展名的部分；回车确定，Esc 取消，点别处也算确定 */
@@ -182,7 +187,7 @@ function RenameRow({ node, style, onDone }: { node: TreeNode; style: React.CSSPr
   const finish = (name: string | null) => { if (done.current) return; done.current = true; onDone(name); };
   return (
     <div className="tn renaming" style={style}>
-      <span className="slot"><Icon name={node.dir ? "folder" : "doc"} size={14} /></span>
+      <span className="slot">{node.dir ? <Icon name="folder" size={14} /> : isMarkdown(node.name) ? <DocBadge /> : <FileBadge name={node.name} />}</span>
       <input ref={ref} defaultValue={node.name} aria-label="新名字" spellCheck={false}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
