@@ -92,6 +92,9 @@ export function Resizer({ side, value, min, max, def, onChange }: { side: "left"
  * 开始页：没有打开文件夹（或文件夹里还没有文稿）时显示，内容在正文区垂直居中。
  * 第一次启动（intro）多一段功能简介；各部分错峰进场（40ms 一档，只在出现时播一次）。
  */
+/** 按句号切开：一句一个不折行的块，窄了就在句子之间换行，不会把「编辑器」拆成两行 */
+const sentences = (t: string) => t.match(/[^。！？]+[。！？]?/g) ?? [t];
+
 export function Welcome({ hasRoot, intro, recent, onOpen, onNew, onRecent, onDemo, onAcademy }: {
   hasRoot: boolean; intro: boolean; recent: string[]; onOpen: () => void; onNew: () => void; onRecent: (f: string) => void; onDemo: () => void; onAcademy: () => void;
 }) {
@@ -107,7 +110,7 @@ export function Welcome({ hasRoot, intro, recent, onOpen, onNew, onRecent, onDem
   return (
     <div className={"welcome" + (intro ? " intro" : "")}>
       <h2 className="w-in" style={st()}>{intro ? WELCOME.title : "HolyMark"}</h2>
-      <p className="w-sub w-in" style={st()}>{WELCOME.sub}</p>
+      <p className="w-sub w-in" style={st()}>{sentences(WELCOME.sub).map((x, i) => <span key={i} className="w-sen">{x}</span>)}</p>
       {intro && <div className="w-feats">{WELCOME.features.map((f) => <div key={f.t} className="w-in" style={st()}><b>{f.t}</b><p><Inline text={f.d} /></p></div>)}</div>}
       <div className="w-acts w-in" style={st()}>
         <button className="btn acc" onClick={onOpen}>{WELCOME.open}</button>

@@ -3,7 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { Editor, EditorHandle } from "./editor/Editor";
 import type { PreviewOptions } from "./editor/livePreview";
 import { Backend, demoImages, FontFamily, getBackend, isTauri, TreeNode } from "./lib/backend";
-import { countWords, docLayout, headings, Note, parseNotes, plainText, wordCounter } from "./lib/markdown";
+import { countWords, docLayout, headings, Note, parseNotes, plainText, sectionWords, wordCounter } from "./lib/markdown";
 import { DEFAULTS, fontStack, loadSettings, saveSettings, Settings } from "./lib/settings";
 import { BibEntry, citeText } from "./lib/bib";
 import { FileTree } from "./components/FileTree";
@@ -56,6 +56,11 @@ import { useWorkspace } from "./app/useWorkspace";
 import { useInsertAndDrop } from "./app/useInsertAndDrop";
 import { useCommands } from "./app/useCommands";
 import { useAcademy } from "./features/academy/useAcademy";
+import { useHush } from "./features/useHush";
+import { noteDoc } from "./lib/recent";
+import { useChangeMarks } from "./features/useChangeMarks";
+import { ScrollMarks } from "./components/ScrollMarks";
+import type { MenuEntry } from "./components/Menu";
 import { useTipTriggers } from "./features/academy/triggers";
 import { DEMO_BAR } from "./features/academy/content";
 import { academy, useAcademyState } from "./features/academy/progress";
@@ -217,6 +222,7 @@ export default function App() {
     return { total, sec };
   }, [total, text, hs, cursor, s.countPunct]);
 
+  const secWords = useMemo(() => sectionWords(text, hs, (t) => countWords(t, s.countPunct)), [text, hs, s.countPunct]);
   const bibMap = useMemo(() => new Map(bib.map((b) => [b.key, b])), [bib]);
   /** 用默认程序打开本机文件（非 Markdown） */
   function openOther(abs: string) {
@@ -493,9 +499,26 @@ export default function App() {
     setCountPop((p) => (p?.title === title ? null : { title, text: t, rect: el.getBoundingClientRect() }));
   }
 
+  // 改动痕迹：上次存档（或这次打开）以来改过的段落
+  useChangeMarks({ be, path, enabled: s.changeMarks, versions: ver.versions, opened: () => live.current.opened, view, openVersion: (id) => { void ver.openVersion(id); } });
+  // ⌘K 空着时列出的「最近打开」
+  useEffect(() => { if (root && path) noteDoc(root, path); }, [root, path]);
+  /** 标题栏里的当前章节：滚到哪一节就显示哪一节（一级标题通常就是文稿名，不重复显示）；点开是本文的目录 */
+  const [secMenu, setSecMenu] = useState<{ x: number; y: number } | null>(null);
+  const secAt = viewing ? undefined : hs[scrollHeading];
+  const curSec = secAt && (secAt.level > 1 || !hs.some((h) => h.level === 1)) ? secAt : null;
+  const secItems = (): MenuEntry[] => {
+    const top = Math.min(...hs.map((h) => h.level));
+    return hs.filter((h) => h.level <= top + 2).map((h) => ({
+      label: "\u3000".repeat(h.level - top) + h.text, icon: h === curSec ? "check" : undefined,
+      run: () => jump(h.pos),
+    }));
+  };
+  /** 写作时淡出界面：对话框、学院、阅读和专注模式下不用 */
+  const hushed = useHush(s.hush && !!path && !focus && !reading.on && !dlg && ac.page === null && !ac.touring);
   /** 左栏现在看得见吗：更新按钮放在左栏底部，看不见时交给标题栏 */
   const sideVisible = !focus && (narrow ? drawer === "side" : showSide);
-  const appCls = [narrow ? "narrow" : "", drawer ? "drawer-" + drawer : "", s.eqNumbers ? "eqnum" : "", s.typewriter ? "typewriter" : "", s.paraFocus ? "parafocus" : "", "app", showSide ? "" : "no-side", showPanel && path ? "" : "no-panel", focus ? "focus" : "", isTauri && isMac ? "mac" : "", customFrame ? "framed" : ""].join(" ");
+  const appCls = [narrow ? "narrow" : "", drawer ? "drawer-" + drawer : "", s.eqNumbers ? "eqnum" : "", s.typewriter ? "typewriter" : "", s.paraFocus ? "parafocus" : "", s.cjkTrim ? "cjktrim" : "", "app", showSide ? "" : "no-side", showPanel && path ? "" : "no-panel", focus ? "focus" : "", hushed ? "hush" : "", isTauri && isMac ? "mac" : "", customFrame ? "framed" : ""].join(" ");
   const fileName = baseName(path);
   // 标题栏路径：和文件树一样不显示 .md；中间的文件夹可以省略，最后的文稿名中间截断（F12、F4）。
   // 正在预览非 Markdown 文件时显示那个文件；单独打开的文件只显示文件名
@@ -511,6 +534,10 @@ export default function App() {
         <div className="crumbs" ref={crumbsRef} data-tauri-drag-region>
           {root && <span>{baseName(root)}</span>}
           {crumbs.map((c, i) => <span key={i} className={"crumb" + (i === crumbs.length - 1 ? " last" : "") + (!root && crumbs.length === 1 ? " solo" : "")}>{(root || i > 0) && <span className="sep">/</span>}{i === crumbs.length - 1 ? <b><MidName name={c} tail={6} /></b> : <span className="cn" title={c}>{c}</span>}</span>)}
+          {curSec && <button key={curSec.pos} className={"crumb sec" + (secMenu ? " on" : "")} title="当前章节：点开跳到其他章节" aria-haspopup="menu" aria-expanded={!!secMenu}
+            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSecMenu((m) => (m ? null : { x: Math.round(r.left), y: Math.round(r.bottom + 4) })); }}>
+            <Icon name="chevRight" size={12} /><span className="cn">{curSec.text}</span>
+          </button>}
         </div>
         {ac.inDemo && <div className="demo-bar"><span className="tag soft">{DEMO_BAR.tag}</span><span className="note">{DEMO_BAR.note}</span><button className="lnk" onClick={ws.chooseFolder}>{DEMO_BAR.exit}</button></div>}
         <div className="spacer" data-tauri-drag-region />
@@ -563,6 +590,7 @@ export default function App() {
             <div hidden={!path}><Editor ref={ed} initial="" preview={preview} previewKey={previewKey} onChange={doc.onChange} onSelection={onSelection} onImages={doc.insertImages} extra={extra} /></div>
           </div>
         </div>
+        {path && !viewing && <ScrollMarks view={view} scroller={scroller} headings={hs} notes={notes} tick={`${text.length}|${ver.versions.length}|${s.changeMarks}|${s.ribbonCollapsed}|${reading.on}`} />}
         <Presence ms={110}>{!path && !viewing && <div className="welcome-wrap">
           <Welcome hasRoot={!!root} intro={!acState.welcomed} recent={s.recentFolders} onOpen={ws.chooseFolder} onNew={() => ws.newFile()} onDemo={() => { void ac.openDemo(); }} onAcademy={() => ac.open("home")}
             onRecent={(f) => ws.openFolder(f).catch((e) => { if (String(e).includes("重新选择")) { say(String(e), "warn"); return; } say("这个文件夹已经不在了", "warn"); update({ recentFolders: s.recentFolders.filter((x) => x !== f) }); })} />
@@ -583,11 +611,11 @@ export default function App() {
 
       <aside className="panel" aria-label="当前文件">
         {viewing ? <FileInfo info={viewInfo} path={viewing} /> : <>
-        <SidePanel tab={tab} setTab={setTab} headings={hs} currentHeading={scrollHeading} notes={notes} versions={ver.versions} freshVersion={ver.fresh}
+        <SidePanel tab={tab} setTab={setTab} headings={hs} sectionWords={secWords} currentHeading={scrollHeading} notes={notes} versions={ver.versions} freshVersion={ver.fresh}
           selectedVersion={ver.cmp?.v.id ?? null} fileName={fileName} onJump={jump} onResolve={doc.resolveNote} cursorPos={cursor}
           path={path} readVersion={(p, id) => be ? be.readVersion(p, id) : Promise.resolve("")}
           onAddHeading={() => { const v = view(); if (v) { setBlock(v, "h1"); v.focus(); } }} onAddNote={() => cmds.menuRef.current("note")}
-          onOpenVersion={(id) => ver.openVersion(id)} onSaveVersion={() => setDlg("save")} onCompareFile={() => setDlg("cmpfile")}
+          onOpenVersion={(id) => ver.openVersion(id)} onCloseVersion={ver.closeVersion} onSaveVersion={() => setDlg("save")} onCompareFile={() => setDlg("cmpfile")}
           canRevert={!!path && text !== live.current.opened} onRevert={ver.revertToOpened}
           onMoveHeading={reading.on ? undefined : (from, before) => { const v = view(); if (v) moveSection(v, from, before ?? v.state.doc.length); }} /></>}
       </aside>
@@ -612,7 +640,7 @@ export default function App() {
         say("已恢复默认设置", "success", { label: "撤销", run: () => update(before) });
       }} />}</Presence>
       <Presence>{dlg === "palette" && <SearchPanel text={live.current.text} path={path} root={root} headings={hs} folderTexts={ws.folderTexts} commands={cmds.commands}
-        onJump={jumpTo} onOpenAt={openAt} onClose={() => setDlg(null)} onReplace={root ? (q) => { setReplaceQ(q); setDlg("replace"); } : undefined} />}</Presence>
+        onJump={jumpTo} onOpenAt={openAt} onOpenFile={(p) => { nav.record(); openFromTree(p); }} onClose={() => setDlg(null)} onReplace={root ? (q) => { setReplaceQ(q); setDlg("replace"); } : undefined} />}</Presence>
       <Presence>{dlg === "replace" && <FolderReplace files={ws.replaceFiles} root={root} read={ws.readForReplace} initial={replaceQ} onApply={ws.applyReplace} onClose={() => { setDlg(null); view()?.focus(); }} />}</Presence>
       <Presence ms={100}>{insDrop.insertAt && <InsertFile at={insDrop.insertAt} initialQuery={insDrop.insertAt.q} files={flatten(tree)} docPath={path} root={root} bib={bib} recent={insDrop.recentIns}
         doi={root ? { targets: doiTargets(tree, root), add: async (d, t) => {
@@ -633,6 +661,7 @@ export default function App() {
       <Presence>{dlg === "cmpfile" && <Palette items={ws.cmpItems} search={noSearch} pinned={ws.cmpPick} onClose={() => setDlg(null)} placeholder="选一篇文稿，和当前文稿左右对比" />}</Presence>
       <Presence>{dlg === "move" && ws.moving && <Palette items={ws.moveItems} search={noSearch} onClose={() => { setDlg(null); ws.setMoving(null); }} placeholder={`把「${ws.moving.name}」移到哪个文件夹`} />}</Presence>
       {ws.treeMenu && <Menu x={ws.treeMenu.x} y={ws.treeMenu.y} items={ws.treeMenuItems(ws.treeMenu.node)} onClose={() => ws.setTreeMenu(null)} />}
+      {secMenu && hs.length > 0 && <Menu x={secMenu.x} y={secMenu.y} items={secItems()} onClose={() => setSecMenu(null)} minWidth={220} />}
       {ws.folderMenu && <Menu x={ws.folderMenu.x} y={ws.folderMenu.y} items={ws.folderMenuItems()} onClose={() => ws.setFolderMenu(null)} minWidth={232} />}
       {insDrop.dropCaret && <div className="dropcaret" style={{ left: insDrop.dropCaret.left, top: insDrop.dropCaret.top, height: insDrop.dropCaret.height }} aria-hidden="true" />}
       <Presence>{toast && <div className={"toast " + toast.kind} role="status">{toast.kind !== "info" && <i aria-hidden="true" />}{toast.msg}{toast.actions.map((a) => <button key={a.label} className="lnk" onClick={() => { a.run(); setToast(null); }}>{a.label}</button>)}</div>}</Presence>

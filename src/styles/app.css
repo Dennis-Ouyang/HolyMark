@@ -98,6 +98,10 @@ kbd { font: 500 11px var(--f-ui); padding: 1px 5px; border-radius: 4px; border: 
 .app.focus .titlebar, .app.focus .statusbar { opacity: 0; }
 .app.focus .titlebar:hover, .app.focus .statusbar:hover { opacity: 1; }
 .app.focus .ribbon { display: none; }
+/* 写作时淡出界面（features/useHush.ts）：连续打字时外框慢慢淡下去，动一下鼠标按原来的 300ms 回来。
+   功能区、标题栏、状态栏完全淡出（和专注模式一样）；两侧栏只是变淡，余光还看得到目录走到哪 */
+.app.hush .titlebar, .app.hush .ribbon, .app.hush .statusbar { opacity: 0; transition-duration: 700ms; transition-timing-function: var(--ease-out); }
+.app.hush:not(.narrow) .side, .app.hush:not(.narrow) .panel { opacity: .35; transition-duration: 700ms; transition-timing-function: var(--ease-out); }
 .crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--fg-3); white-space: nowrap; overflow: hidden; padding-left: 4px; }
 /* 路径放不下时，右端 28px 渐隐，不硬切出半个字（.clip 由 App 里量出来再加） */
 .crumbs.clip { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -106,6 +110,11 @@ kbd { font: 500 11px var(--f-ui); padding: 1px 5px; border-radius: 4px; border: 
 .crumb .cn { overflow: hidden; text-overflow: ellipsis; max-width: 12em; min-width: 1.5em; }
 .crumb.last { flex-shrink: 0; max-width: 60%; }
 .crumbs .sep { opacity: .5; margin-right: 6px; }
+/* 当前章节：跟着滚动换，换的时候淡入一下；可以点开跳到别的章节 */
+.crumb.sec { gap: 4px; height: 24px; padding: 0 6px 0 2px; margin-left: -2px; border-radius: 6px; color: var(--fg-3); transition: background 120ms, color 120ms; animation: secIn 160ms var(--ease); flex-shrink: 1; }
+.crumb.sec svg { opacity: .6; flex: none; }
+.crumb.sec:hover, .crumb.sec.on { background: var(--hover); color: var(--fg-2); }
+@keyframes secIn { from { opacity: 0; translate: 0 2px; } }
 .crumbs .dirty { width: 6px; height: 6px; border-radius: 50%; background: var(--fg-3); flex: none; margin-left: 2px; }
 .spacer { flex: 1; align-self: stretch; }
 .ib { height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--fg-2); font-size: 13px; transition: background 120ms, color 120ms, scale var(--press-ms, var(--spring-ms)) var(--press-ease, var(--spring)); white-space: nowrap; }
@@ -281,6 +290,21 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .hm-editor .cm-editor { outline: none; background: transparent; color: var(--fg); }
 .hm-editor .cm-scroller { font-family: var(--ed-b); font-size: var(--ed-size); line-height: var(--ed-lh); overflow: visible; letter-spacing: .01em; }
 .hm-editor .cm-content { padding: 0; caret-color: var(--accent); }
+/* 标点挤压（设置 → 编辑器）：行首（内核支持时连行末）的全角标点去掉半个字的空白、相邻标点挤紧；中西文之间自动留出约 1/8 字的间距。
+   只影响显示，不改文字；挤紧标点还要字体带对应的 OpenType 特性（苹方有，微软雅黑没有）。不认识的写法内核自己丢掉，照原样显示 */
+.app.cjktrim .hm-editor .cm-content { text-spacing-trim: trim-start; text-spacing-trim: trim-both; text-autospace: normal; }
+/* 滚动条标记（components/ScrollMarks.tsx）：贴着滚动条，章节是灰色短横，改动是主题色浅条，批注是主题色小点 */
+.smarks { position: absolute; right: 1px; width: 8px; pointer-events: none; z-index: 2; }
+.smarks i { position: absolute; right: 0; border-radius: 1px; }
+.smarks .sm-h { width: 8px; height: 2px; margin-top: -1px; background: var(--fg-3); opacity: .45; }
+.smarks .sm-c { width: 3px; height: 4px; margin-top: -2px; background: var(--accent-line); }
+.smarks .sm-n { right: 1px; width: 5px; height: 5px; margin-top: -2px; border-radius: 50%; background: var(--accent); opacity: .8; }
+/* 改动痕迹（editor/changeMarks.ts）：主题色 40% 的 2px 细线，悬停加深；左右各多 4px 好点中 */
+.hm-chg { width: 2px; border-radius: 1px; background: var(--accent-line); pointer-events: auto; transition: background 120ms; animation: chgIn 160ms var(--ease); }
+.hm-chg::before { content: ""; position: absolute; inset: 0 -4px; }
+.hm-chg.can { cursor: pointer; }
+.hm-chg:hover { background: var(--accent); }
+@keyframes chgIn { from { opacity: 0; } }
 .hm-editor .cm-line { padding: 0; text-align: justify; hanging-punctuation: first allow-end; }
 .hm-editor .cm-cursor { border-left: 2px solid var(--accent); }
 .hm-editor .cm-activeLine { background: transparent; }
@@ -549,6 +573,9 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 
 /* ---------- 右栏 ---------- */
 .panel { position: relative; border-left: 1px solid var(--line); background: var(--surface); overflow: hidden; min-width: 0; transition: opacity 300ms; }
+/* 栏收起后宽度是 0，但 1px 的边线还会留在窗口边上：等收起动画（240ms）走完再把边线去掉，展开时立刻恢复 */
+.app.no-side:not(.narrow) .side, .app.focus:not(.narrow) .side { border-right-color: transparent; transition: opacity 300ms, border-color 0s 240ms; }
+.app.no-panel:not(.narrow) .panel, .app.focus:not(.narrow) .panel { border-left-color: transparent; transition: opacity 300ms, border-color 0s 240ms; }
 .panel-in { width: var(--pw0, 300px); height: 100%; display: flex; flex-direction: column; }
 .tabs { position: relative; display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
 .tab { position: relative; height: 34px; padding: 0 10px; font-size: 13px; color: var(--fg-3); display: flex; align-items: center; gap: 6px; }
@@ -578,6 +605,11 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .oi.cur::before { content: ""; position: absolute; left: -8px; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--accent); }
 .oi .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 /* 目录里每节的批注数：中性的小数字，0 时不显示 */
+/* 篇幅刻度：标题右边 24px 宽的一小格，里面 2px 的细线，长短是这一节和同级最长一节的比例；字数在悬停提示里 */
+.oi .olen { flex: none; position: relative; width: 24px; height: 2px; pointer-events: none; }
+.oi .olen i { position: absolute; inset: 0; transform-origin: left; border-radius: 1px; background: var(--fg-3); opacity: .35; transition: scale 240ms var(--ease), opacity 120ms; }
+.oi:hover .olen i { opacity: .6; }
+.oi.cur .olen i { background: var(--accent); opacity: .5; }
 .oi .cm { flex: none; font-size: 11px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 /* 右栏批注列表：不用卡片，条目之间留白加一条发丝线 */
 .nl { margin: -4px -4px 0; }
@@ -1041,8 +1073,11 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .srow.sel .s-file em { background: var(--raised); }
 .srow .s-file + .s-snip { margin-left: 22px; font-size: 12px; color: var(--fg-2); }
 .s-cmd { display: flex; align-items: center; gap: 8px; color: var(--fg-3); }
-.s-cmd > span:nth-child(2) { color: var(--fg); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s-cmd .sc { display: flex; gap: 3px; }
+.s-cmd > span:first-child { color: var(--fg); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 快捷键右对齐成一列；选中时右边让出回车提示的位置 */
+.s-cmd .sc { display: flex; gap: 3px; flex: none; margin-left: auto; }
+.srow:has(.s-cmd) { padding-right: 10px; }
+.srow.sel:has(.s-cmd) .sc { margin-right: 26px; }
 .s-pv { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
 .s-pvh { display: flex; align-items: center; gap: 6px; padding: 12px 18px 10px; font-size: 12px; color: var(--fg-3); border-bottom: 1px solid var(--line); min-width: 0; }
 .s-pvh b { color: var(--fg); font-weight: 500; white-space: nowrap; }
@@ -1226,6 +1261,26 @@ textarea.nb-tx::placeholder { color: var(--fg-3); }
 .fbwrap { display: inline-grid; flex: none; }
 .dhint { margin-right: auto; font-size: 12px; color: var(--fg-3); }
 /* 右栏版本页顶部操作区 */
+/* 版本时间轴：一根细线，版本是小点（手动保存实心、外部修改空心、自动灰色小点），滑块落定走弹簧 */
+.vscrub { margin: 0 4px 12px; padding: 10px 10px 6px; border-radius: 8px; background: var(--hover); }
+.vs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--fg-3); }
+.vs-head b { font-weight: 500; font-size: 12px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vs-head b.past { color: var(--accent-fg); }
+.vs-track { position: relative; height: 22px; margin: 4px 7px 0; cursor: pointer; outline: none; touch-action: none; }
+.vs-track:focus-visible .vs-tw .vs-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px rgba(16,18,30,.25); }
+.vs-track i { position: absolute; top: 11px; }
+.vs-line, .vs-fill { left: 0; height: 2px; margin-top: -1px; border-radius: 1px; }
+.vs-line { right: 0; background: var(--line-2); }
+.vs-fill { right: 0; transform-origin: left; background: var(--accent-line); transition: scale var(--spring-ms) var(--spring); }
+.vs-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--fg-3); }
+.vs-dot.saved { background: var(--accent); box-shadow: none; }
+.vs-dot.external { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.vs-dot.auto { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--fg-3); box-shadow: none; }
+.vs-dot.now { background: var(--fg-2); box-shadow: none; }
+.vs-track .vs-tw { top: 0; left: 0; right: 0; height: 22px; pointer-events: none; transition: translate var(--spring-ms) var(--spring); }
+.vs-track .vs-tw .vs-thumb { left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--raised); box-shadow: 0 0 0 1.5px var(--accent), 0 1px 3px rgba(16,18,30,.25); }
+.vs-track.dragging .vs-tw, .vs-track.dragging .vs-fill { transition: none; }
+.vs-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-3); margin-top: 2px; }
 .vacts { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
 .vacts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .vacts-row .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 8px; font-size: 12px; white-space: nowrap; }

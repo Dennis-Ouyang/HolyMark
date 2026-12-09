@@ -32,6 +32,8 @@ interface Props {
   onJump: (pos: number) => void;
   onResolve: (n: Note) => void;
   onOpenVersion: (id: string) => void;
+  /** 时间轴拖回「现在」：关上版本对比 */
+  onCloseVersion?: () => void;
   onSaveVersion: () => void;
   onCompareFile: () => void;
   /** 光标位置：光标落在哪条批注里，那条在列表里标出来 */
@@ -45,6 +47,8 @@ interface Props {
   /** 这次打开以来有修改：可以一键撤销 */
   canRevert?: boolean;
   onRevert?: () => void;
+  /** 每个标题那一节的字数：目录里画成一条细细的篇幅刻度 */
+  sectionWords?: number[];
   /** 目录里拖动标题（N8）：把 from 这个标题的整节挪到 before 这个标题前面（null 是挪到最后） */
   onMoveHeading?: (from: number, before: number | null) => void;
 }
@@ -74,6 +78,17 @@ export function SidePanel(p: Props) {
     if (el) setInk({ x: el.offsetLeft + 8, w: el.offsetWidth - 16 });
   }, [p.tab, p.notes.length, p.freshVersion]);
   const noteCounts = countNotesPerHeading(p.headings, p.notes);
+  // 篇幅刻度：和同一级里最长的那一节比；这一级只有一个标题时不画（总是满的，没有意义）
+  const lenOf = (() => {
+    const w = p.sectionWords;
+    if (!w || w.length !== p.headings.length) return () => null;
+    const max = new Map<number, number>(), n = new Map<number, number>();
+    p.headings.forEach((h, i) => { max.set(h.level, Math.max(max.get(h.level) ?? 0, w[i])); n.set(h.level, (n.get(h.level) ?? 0) + 1); });
+    return (i: number) => {
+      const L = p.headings[i].level, m = max.get(L) ?? 0;
+      return (n.get(L) ?? 0) < 2 || !m ? null : { pct: Math.max(2, Math.round((w[i] / m) * 100)), words: w[i] };
+    };
+  })();
   const outlineRef = useRef<HTMLDivElement>(null);
   // 目录自己的折叠（和正文的折叠各管各的）
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -132,10 +147,11 @@ export function SidePanel(p: Props) {
               {p.headings.map((h, i) => hidden[i] ? null : (
                 // 每一级都缩进（一级和二级以前一样靠左）；截断的长标题悬停能看到全文；有子级的标题可以收起（N6）
                 <button key={i} data-i={i} className={"oi l" + Math.min(h.level, 4) + (i === p.currentHeading ? " cur" : "")} style={{ "--lv": Math.max(0, h.level - 1) } as React.CSSProperties}
-                  onMouseDown={(e) => startDrag(e, i)} onClick={() => { if (!dragged.current) p.onJump(h.pos); }} title={h.text}>
+                  onMouseDown={(e) => startDrag(e, i)} onClick={() => { if (!dragged.current) p.onJump(h.pos); }} title={h.text + (p.sectionWords?.[i] !== undefined ? `\n本节 ${p.sectionWords[i].toLocaleString()} 字` : "")}>
                   {kids[i] && <span className={"ofold" + (collapsed.has(okeys[i]) ? " shut" : "")} role="button" aria-label={collapsed.has(okeys[i]) ? "展开子级" : "收起子级"}
                     onClick={(e) => { e.stopPropagation(); toggleKids(okeys[i]); }}><Icon name="chev" size={12} /></span>}
                   <span className="t">{h.text}</span>
+                  {(() => { const l = lenOf(i); return l && <span className="olen" aria-hidden="true"><i style={{ scale: `${l.pct / 100} 1` }} /></span>; })()}
                   {noteCounts[i] > 0 && <span className="cm" title={`${noteCounts[i]} 条批注`}>{noteCounts[i]}</span>}
                 </button>
               ))}
@@ -172,9 +188,72 @@ export function SidePanel(p: Props) {
             </div>
             {p.canRevert && <button className="vrevert" onClick={p.onRevert}><Icon name="reset" size={13} />还原到刚打开时</button>}
           </div>
+          {p.versions.length > 0 && <VersionScrub versions={p.versions} selected={p.selectedVersion} onOpen={p.onOpenVersion} onNow={p.onCloseVersion} />}
           {p.versions.length ? <VersionList {...p} /> : <Empty icon="history" text="使用 HolyMark 打开的文件，编辑时会定期为你自动保存版本。你也可以随时手动保存。" action={{ label: "保存当前版本", run: p.onSaveVersion }} />}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 版本时间轴：从最早的版本到「现在」，每个版本一个点（按先后等距排，不按时间比例，挤在一起的也点得到）。
+ * 拖到哪个版本，正文就换成和那个版本的对比；拖回最右边的「现在」就关上对比。方向键一格一格走。
+ */
+function VersionScrub({ versions, selected, onOpen, onNow }: { versions: VersionMeta[]; selected: string | null; onOpen: (id: string) => void; onNow?: () => void }) {
+  // versions 是新的在前；时间轴从左到右是旧到新，最后一格是「现在」
+  const stops = [...versions].reverse();
+  const n = stops.length;
+  const selIdx = selected ? stops.findIndex((v) => v.id === selected) : -1;
+  const [drag, setDrag] = useState<number | null>(null);
+  const idx = drag ?? (selIdx >= 0 ? selIdx : n);
+  const track = useRef<HTMLDivElement>(null);
+  const last = useRef(idx);
+  const go = (k: number) => {
+    k = Math.max(0, Math.min(n, k));
+    if (k === last.current) return;
+    last.current = k;
+    if (k === n) onNow?.(); else onOpen(stops[k].id);
+  };
+  useEffect(() => { last.current = selIdx >= 0 ? selIdx : n; }, [selIdx, n]);
+  const at = (x: number) => {
+    const r = track.current!.getBoundingClientRect();
+    return Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * n);
+  };
+  const down = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !track.current) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).focus();
+    const k = at(e.clientX);
+    setDrag(k); go(k);
+    const mv = (ev: PointerEvent) => { const j = at(ev.clientX); setDrag(j); go(j); };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); setDrag(null); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  };
+  const key = (e: React.KeyboardEvent) => {
+    const d = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : 0;
+    if (e.key === "Home" || e.key === "End") { e.preventDefault(); go(e.key === "Home" ? 0 : n); return; }
+    if (!d) return;
+    e.preventDefault();
+    go(idx + d);
+  };
+  const v = idx < n ? stops[idx] : null;
+  const t = v ? fmtTime(v.at) : null;
+  const label = v && t ? `${t.day} ${t.hm} · ${versionTitle(v)}` : "现在";
+  const pct = (k: number) => `${(k / n) * 100}%`;
+  return (
+    <div className="vscrub">
+      <div className="vs-head"><span>拖动回看</span><b className={v ? "past" : ""}>{label}</b></div>
+      <div className={"vs-track" + (drag !== null ? " dragging" : "")} ref={track} tabIndex={0} role="slider" aria-label="版本时间轴"
+        aria-valuemin={0} aria-valuemax={n} aria-valuenow={idx} aria-valuetext={label} onPointerDown={down} onKeyDown={key}>
+        <i className="vs-line" />
+        <i className="vs-fill" style={{ scale: `${idx / n} 1` }} />
+        {stops.map((x, k) => <i key={x.id} className={"vs-dot " + x.source + (k <= idx ? " on" : "")} style={{ left: pct(k) }} />)}
+        <i className="vs-dot now" style={{ left: "100%" }} />
+        {/* 滑块挂在和轨道一样宽的一层上，用 translate 的百分比走位（不去动画 left） */}
+        <i className="vs-tw" style={{ translate: `${(idx / n) * 100}% 0` }}><i className="vs-thumb" /></i>
+      </div>
+      <div className="vs-ends"><span>{fmtTime(stops[0].at).day}</span><span>现在</span></div>
     </div>
   );
 }

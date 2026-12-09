@@ -68,7 +68,8 @@ export function useTipTriggers(st: TriggerState) {
   // 14 并排参考
   useRise(!!st.refPath, () => later("ref", ".refpane", ["left", "below"]));
   // 补充提示：阅读模式、专注模式、字数统计、整篇对照
-  useRise(st.reading, () => later("x_reading", '.titlebar [aria-label="阅读模式"]', ["below", "left"]));
+  // 挂在「按下」的按钮上：退出阅读模式后按钮弹起，提示跟着收起
+  useRise(st.reading, () => later("x_reading", '.titlebar [aria-label="阅读模式"][aria-pressed="true"]', ["below", "left"]));
   useRise(st.focus && !!st.path, () => later("x_focus", '.titlebar [aria-label="段落聚焦"]', ["below", "left"]));
   useRise(st.countPop === "全文", () => later("x_count", ".countpop", ["right", "above"]));
   useRise(st.versionCmp, () => later("x_compare", ".app .main .cmp", ["right", "left", "below"]));
@@ -96,7 +97,11 @@ export function useTipTriggers(st: TriggerState) {
       const t = e.target as HTMLElement;
       if (t.closest(".hm-handle")) laterTip("handle", () => document.querySelector(".hm-hmenu"), ["right", "left"], [".hm-handle"]);
       const tab = t.closest(".rtabs [role=tab]");
-      if (tab?.textContent?.includes("本文显示")) laterTip("layout", ".app .ribbon", ["below"]);
+      // 只在「本文显示」页签选中时挂着：切回「开始」「插入」或折叠功能区，提示就收起
+      if (tab?.textContent?.includes("本文显示")) laterTip("layout", () => {
+        const r = document.querySelector(".app .ribbon:not(.collapsed)");
+        return r?.querySelector('.rtabs [role=tab][aria-selected="true"]')?.textContent?.includes("本文显示") ? r : null;
+      }, ["below"]);
     };
     // 第一次在表格单元格里编辑（插入表格后光标就在第一格）
     const focusIn = (e: FocusEvent) => {

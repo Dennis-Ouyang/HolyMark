@@ -12,6 +12,7 @@ import { anchorCompletions } from "./anchorComplete";
 import { writingEnv, EnvHooks } from "./writingEnv";
 import { slashMenu, SlashHooks } from "./slashMenu";
 import { blockMoves } from "./blockMoves";
+import { changeMarks } from "./changeMarks";
 import "./tablePaste"; // N11：登记「从 Excel、WPS 粘贴成表格」
 
 export interface FeatureHooks {
@@ -36,5 +37,6 @@ export function features(hooks: { current: FeatureHooks }): Extension {
     readingMode(() => hooks.current.reading),
     writingEnv(() => hooks.current.env),
     blockMoves(),
+    changeMarks,
   ];
 }

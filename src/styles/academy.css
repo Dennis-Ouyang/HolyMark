@@ -474,6 +474,7 @@ body:has(.academy) .hm-handle, body:has(.academy) .hm-dropline { z-index: 49; }
 .leaving .welcome-wrap { animation: fadeOut 110ms var(--ease-out) forwards; }
 .welcome.intro { max-width: 640px; }
 .welcome .w-sub { margin: 0 auto; line-height: 1.7; }
+.welcome .w-sen { display: inline-block; }
 .w-feats { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; text-align: left; }
 .w-feats b { display: block; font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
 .w-feats p { margin: 0; font-size: 13px; line-height: 1.7; text-wrap: pretty; }
