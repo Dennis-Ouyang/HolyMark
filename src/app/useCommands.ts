@@ -232,7 +232,7 @@ export function useCommands(a: UseCommandsArgs) {
   // ⌘K 里的命令由命令注册表生成：能搜到所有命令（G6）
   const commands: PaletteItem[] = [
     ...COMMANDS.filter((c) => !c.hidden && commandAvailable(c.id)).map((c) => ({
-      group: "命令", icon: COMMAND_ICON[c.id] ?? "cmd", title: (c.onTitle && commandOn(c.id) ? c.onTitle : c.paletteTitle ?? c.title), sub: c.sub ?? c.alias,
+      group: "命令", icon: COMMAND_ICON[c.id] ?? "cmd", title: (c.onTitle && commandOn(c.id) ? c.onTitle : c.paletteTitle ?? c.title), sub: c.sub ?? c.alias, alias: c.alias,
       keys: shortcutOf(c.id) ? keyCaps(shortcutOf(c.id)!) : undefined,
       run: () => setTimeout(() => menuRef.current(c.id), 0),
     })),

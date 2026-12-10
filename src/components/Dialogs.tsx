@@ -9,6 +9,7 @@ import { NumberField } from "./NumberField";
 import { Icon } from "./Icons";
 import { kbd } from "../lib/platform";
 import { clickedOutside } from "../lib/outside";
+import { matchesQuery } from "../lib/match";
 import { CATEGORY_TITLE, CommandCategory, commandsIn, keyText, shortcutOf } from "../lib/commandRegistry";
 import { Segmented } from "./Segmented";
 import { EnvSettings, FontPresets, TidySettings } from "./FeatureSettings";
@@ -158,13 +159,13 @@ function EditorPreview({ s }: { s: Settings }) {
 }
 
 /* ---------------- ⌘K：搜索与命令 ---------------- */
-export interface PaletteItem { group: string; icon: string; title: string; sub?: string; keys?: string[]; run: () => void }
+export interface PaletteItem { group: string; icon: string; title: string; sub?: string; /** 只用来搜、不显示的别名 */ alias?: string; keys?: string[]; run: () => void }
 export function Palette({ items, search, onClose, placeholder, pinned }: { items: PaletteItem[]; search: (q: string) => PaletteItem[]; onClose: () => void; placeholder: string; pinned?: PaletteItem }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase();
-    const cmds = items.filter((c) => c !== pinned && (!ql || (c.title + " " + (c.sub || "")).toLowerCase().includes(ql)));
+    const cmds = items.filter((c) => c !== pinned && matchesQuery(ql, c.title, c.sub, c.alias));
     const out = ql ? [...search(q.trim()), ...cmds.slice(0, 12)] : cmds;
     // 固定项（比如“选择其他文件…”）搜索时也一直在最后
     return pinned ? [...out, pinned] : out;

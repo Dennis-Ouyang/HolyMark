@@ -9,6 +9,7 @@ import { plainText, type Heading } from "../lib/markdown";
 import { baseName, dirOf, relative } from "../lib/paths";
 import { keyName } from "../lib/platform";
 import { noteCmd, recentCmds, recentDocs, MAX_DOCS } from "../lib/recent";
+import { matchesQuery } from "../lib/match";
 
 type Scope = "all" | "doc" | "folder" | "cmd";
 interface Hit { pos: number; len: number; pre: string; hit: string; post: string; where: string }
@@ -76,7 +77,7 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
   }, [folderTexts, qt, root]);
   const cmds = useMemo(() => {
     const ql = qt.toLowerCase();
-    return commands.filter((c) => !ql || (c.title + " " + (c.sub || "")).toLowerCase().includes(ql));
+    return commands.filter((c) => matchesQuery(ql, c.title, c.sub, c.alias));
   }, [commands, qt]);
 
   // 空着时：最近打开的文稿（还在这个文件夹里的）、最近用过的命令排在前面
