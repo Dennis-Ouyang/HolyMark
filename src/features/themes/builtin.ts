@@ -14,6 +14,8 @@ import walnut from "./textures/walnut.webp";
 import xuan from "./textures/xuan.webp";
 import xuanDark from "./textures/xuan-dark.webp";
 import dusk from "./textures/dusk.webp";
+import dawn from "./textures/glass-dawn.webp";
+import night from "./textures/glass-night.webp";
 
 const SANS = `-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",sans-serif`;
 const SERIF = `"Source Han Serif SC","Noto Serif CJK SC","Noto Serif SC","Songti SC","STSong","SimSun",serif`;
@@ -125,6 +127,40 @@ export const BUILTIN: ThemePack[] = [
 :root[data-o-panels="split"]{--gap:10px;--r-panel:14px}
 :root:root:root[data-o-panels="split"]{--pane-line:transparent;--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .12), 0 10px 30px rgb(0 0 0 / .2)}
 :root:root:root[data-mode="light"][data-o-panels="split"]{--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .6), 0 10px 30px rgb(30 40 70 / .1)}`,
+  },
+  {
+    // 液态玻璃：唯一一套换控件的主题（kit: "glass"）。颜色、材质在这里；控件和面板的结构在 src/features/glass/。
+    // 按 Liquid Glass UI 的整屏规矩：玻璃只给控件，面板是普通的半透明板子，浮在一张有色彩的壁纸上，清透的玻璃才有东西可折射。
+    id: "liquid", name: "液态玻璃", author: "HolyMark", version: "0.1.0", description: "实验性：按钮、分段、开关、滑块、菜单和对话框都换成会折射、会形变的玻璃",
+    kit: "glass",
+    accent: { light: ["#0A7CFF", "#0062D6"], dark: ["#3D9BFF", "#9CCBFF"] },
+    images: { dawn, night },
+    backdrop: { window: true, image: "dawn", custom: true },
+    style: { rs: "1.6", gap: "12px", "r-panel": "22px", blur: "blur(30px) saturate(1.8)" },
+    light: {
+      desk: "var(--backdrop)", bar: "transparent", "ribbon-bg": "transparent",
+      pane: "rgb(255 255 255 / .40)", "main-bg": "rgb(255 255 255 / .70)", "pane-line": "transparent",
+      "panel-sh": "inset 0 0 0 1px rgb(255 255 255 / .65), 0 12px 32px rgb(40 30 60 / .10)",
+      bg: "#F6F6F8", surface: "rgb(255 255 255 / .45)", raised: "rgb(255 255 255 / .78)", hover: "rgb(20 20 40 / .05)",
+      line: "rgb(20 20 40 / .08)", "line-2": "rgb(20 20 40 / .14)",
+      fg: "#101218", "fg-2": "#3A3F4C", "fg-3": "#5C6271", "h-fg": "#0B0C10", "quote-line": "rgb(20 20 40 / .18)", tk: "#7C8190",
+      "code-bg": "rgb(255 255 255 / .55)", "seg-track": "rgb(20 20 40 / .05)", "seg-thumb": "#FFFFFF", scrim: "rgb(20 16 40 / .18)",
+      pop: "inset 0 0 0 1px rgb(255 255 255 / .7), 0 24px 60px -12px rgb(40 30 70 / .28)",
+      float: "inset 0 0 0 .5px rgb(255 255 255 / .7), 0 10px 30px -6px rgb(40 30 70 / .22)",
+    },
+    dark: {
+      desk: "var(--backdrop)", bar: "transparent", "ribbon-bg": "transparent",
+      pane: "rgb(14 14 26 / .42)", "main-bg": "rgb(12 12 22 / .66)", "pane-line": "transparent",
+      "panel-sh": "inset 0 0 0 1px rgb(255 255 255 / .10), 0 12px 32px rgb(0 0 0 / .30)",
+      bg: "#12131A", surface: "rgb(255 255 255 / .06)", raised: "rgb(30 30 46 / .78)", hover: "rgb(255 255 255 / .07)",
+      line: "rgb(255 255 255 / .09)", "line-2": "rgb(255 255 255 / .16)",
+      fg: "#EEF0F6", "fg-2": "#C0C4D0", "fg-3": "#9AA0B0", "h-fg": "#FFFFFF", "quote-line": "rgb(255 255 255 / .22)", tk: "#7E8496",
+      "code-bg": "rgb(0 0 0 / .25)", "seg-track": "rgb(255 255 255 / .08)", "seg-thumb": "rgb(255 255 255 / .16)", scrim: "rgb(0 0 0 / .35)",
+      pop: "inset 0 0 0 1px rgb(255 255 255 / .12), 0 24px 60px -12px rgb(0 0 0 / .6)",
+      float: "inset 0 0 0 .5px rgb(255 255 255 / .14), 0 10px 30px -6px rgb(0 0 0 / .5)",
+    },
+    // 深色用「夜」那张壁纸（用户选了自己的图或透出桌面时不换）
+    css: `:root:root[data-mode="dark"][data-backdrop="image"]{--backdrop:var(--img-night) center / cover no-repeat}`,
   },
   {
     id: "zhongduan", name: "终端", author: "HolyMark", version: "1.0.0", description: "冷灰深底、淡网格、等宽界面字，直角细线",

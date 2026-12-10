@@ -9,6 +9,8 @@ import { FontSelect, Select, type Option as SelectOption } from "./Select";
 import type { Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { kbd } from "../lib/platform";
+import { useGlass } from "../features/glass/kit";
+import { LensMark, lensHost, TabLens } from "../features/glass/TabLens";
 
 export const BLOCKS: { value: BlockKind; label: string }[] = [
   { value: "p", label: "正文" }, { value: "h1", label: "标题 1" }, { value: "h2", label: "标题 2" }, { value: "h3", label: "标题 3" },
@@ -121,6 +123,7 @@ function Group({ label, children, className }: { label: string; children: React.
 
 export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCollapsed, onLayout, onPickImage, onCite, onTidy, active, block }: RibbonProps) {
   const [tab, setTab] = useState<"home" | "insert" | "layout">("home");
+  const glass = useGlass();
   const [grid, setGrid] = useState<{ r: number; c: number } | null>(null);
   const [gridOpen, setGridOpen] = useState(false);
   const v = view;
@@ -155,10 +158,11 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
   const isList = block === "ul" || block === "ol" || block === "task";
   return (
     <div ref={box} className={"ribbon" + (collapsed ? " collapsed" : "") + (compact ? " compact" : "")}>
-      <div className="rtabs" role="tablist">
+      <div className="rtabs" role="tablist" {...lensHost(glass)}>
+        <TabLens value={tab} />
         {([["home", "开始"], ["insert", "插入"], ["layout", "本文显示"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={"rtab" + (tab === k ? " on" : "")}
-            onClick={() => { setTab(k); setCollapsed(false); }} onDoubleClick={() => setCollapsed(!collapsed)}>{l}{k === "layout" && hasLayout && <i className="rdot" title="这一篇有单独的显示设置" />}</button>
+            onClick={() => { setTab(k); setCollapsed(false); }} onDoubleClick={() => setCollapsed(!collapsed)}>{tab === k && <LensMark />}{l}{k === "layout" && hasLayout && <i className="rdot" title="这一篇有单独的显示设置" />}</button>
         ))}
         <button className="ib collapse" title={tipOf("toggle_ribbon", collapsed ? "展开功能区" : "折叠功能区")} aria-label="折叠功能区" onClick={() => setCollapsed(!collapsed)}><Icon name="up" /></button>
       </div>

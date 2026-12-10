@@ -7,6 +7,7 @@
  * - images 只收 data: 内嵌的 png / jpeg / webp（随应用附带的主题可以用打包进来的地址）；
  * - options 是主题自己的设置项（单选、开关），选的值写在根元素的 data-o-<id> 上，主题的额外 CSS 按它改变量；
  * - backdrop 声明这套主题的底是一张图或者透出桌面（窗口半透明），应用会补上「背景」选项；
+ * - kit 声明这套主题换的不只是颜色，而是整套界面控件（目前只有 "glass"：液态玻璃，见 src/features/glass/）；
  * - 额外 CSS 去掉 @import 和指向外部的 url()，只留 data: 内嵌的字体和图片；
  * - 也能直接导入一个 .css 文件（Typora 那种写法）：顶上注释里写 @name / @author / @mode，
  *   `:root { --bg: … }` 里的变量提成 token，其余规则原样当额外 CSS。
@@ -41,7 +42,15 @@ export interface ThemePack {
   backdrop?: Backdrop;
   /** 额外 CSS（两种外观都生效；要分开写用 :root[data-mode="dark"] 开头的选择器） */
   css?: string;
+  /**
+   * 界面套件：换上这套主题时连控件一起换。"glass" = 液态玻璃（按钮、分段、开关、滑块、菜单、对话框都换成 WebGL 画的玻璃）。
+   * 不写就是 HolyMark 自己的控件，主题只换 token。写在根元素的 data-kit 上。
+   */
+  kit?: Kit;
 }
+
+export type Kit = "glass";
+export const KITS: readonly Kit[] = ["glass"];
 
 /**
  * 主题选项：单选（choices）、开关（toggle，值是 "on" / "off"）或滑块（range，值是数字的字符串）。
@@ -269,6 +278,7 @@ export function normalizeTheme(raw: unknown, trusted = false): ThemePack | strin
     css: typeof r.css === "string" && r.css.trim() ? sanitizeCss(r.css) : undefined,
   };
   p.backdrop = cleanBackdrop(r.backdrop, p.images);
+  if (KITS.includes(r.kit as Kit)) p.kit = r.kit as Kit;
   // 去掉 undefined，存进 localStorage 时干净一点
   for (const k of Object.keys(p) as (keyof ThemePack)[]) if (p[k] === undefined) delete p[k];
   return p;

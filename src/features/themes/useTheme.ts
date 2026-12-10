@@ -2,6 +2,7 @@
  * 把设置里选的主题和外观落到页面上：
  * - 根元素 data-theme（实际起作用的外观，跟随系统时不写）、data-mode（实际是浅色还是深色）、data-skin（主题 id）；
  * - data-o-<选项 id>：主题选项的当前值，主题的额外 CSS 按它改变量；
+ * - data-kit（主题声明的界面套件，比如 glass：液态玻璃；套件里的组件和样式都按它切换）；
  * - data-backdrop（window / image / custom）、data-native（真的透出桌面）、data-material（主题换了材质）；
  * - 一张主题样式表（document.adoptedStyleSheets，不支持的老系统退回 <style id="hm-theme">）：主题的 token、样式、图片和额外 CSS；
  *   主题不支持当前外观时清空，用默认配色。不用 <style> 标签是因为桌面版的 CSP 带 nonce，运行时插入的 <style> 会被拦下；
@@ -15,6 +16,7 @@ import { accentOf, BACKDROP_OPT, DEFAULT_THEME, forcedMode, modesOf, optionsOf, 
 import { customBackdrop, NATIVE_GLASS, setWindowGlass, useCustomBackdrop } from "./backdrop";
 import { BUILTIN } from "./builtin";
 import { useThemes } from "./store";
+import { setKit } from "../glass/kit";
 
 const DARK_MQ = "(prefers-color-scheme: dark)";
 
@@ -107,6 +109,9 @@ export function paintTheme(look: Look, theme: Settings["theme"], accent: Setting
   r.dataset.mode = mode;
   const on = supports(pack, mode);
   if (pack.id === DEFAULT_THEME || !on) delete r.dataset.skin; else r.dataset.skin = pack.id;
+  const kit = on ? pack.kit : undefined;
+  if (kit) r.dataset.kit = kit; else delete r.dataset.kit;
+  setKit(kit ?? null);
 
   // 主题选项：先清掉上一套主题留下的，再写这一套的
   for (const a of Array.from(r.attributes)) if (a.name.startsWith("data-o-") && !(a.name.slice(7) in opts)) r.removeAttribute(a.name);

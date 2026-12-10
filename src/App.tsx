@@ -65,6 +65,7 @@ import type { MenuEntry } from "./components/Menu";
 import { useTipTriggers } from "./features/academy/triggers";
 import { DEMO_BAR } from "./features/academy/content";
 import { academy, useAcademyState } from "./features/academy/progress";
+import { GlassKit } from "./features/glass/GlassKit";
 
 export default function App() {
   /* ---------- 核心共享状态 ---------- */
@@ -670,6 +671,7 @@ export default function App() {
       <Presence>{toast && <div className={"toast " + toast.kind} role="status">{toast.kind !== "info" && <i aria-hidden="true" />}{toast.msg}{toast.actions.map((a) => <button key={a.label} className="lnk" onClick={() => { a.run(); setToast(null); }}>{a.label}</button>)}</div>}</Presence>
       {ac.node}
       <TooltipLayer />
+      <GlassKit />
     </div>
   );
 }
