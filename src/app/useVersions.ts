@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import type { EditorHandle } from "../editor/Editor";
 import type { Backend, VersionMeta } from "../lib/backend";
-import { alignBlocks, changedLines } from "../lib/markdown";
+import { alignBlocks, changedLines, normalizeEol } from "../lib/markdown";
 import { alignWithRanges, removeRow, restoreRow } from "../lib/restoreBlock";
 import { versionTitle } from "../components/SidePanel";
 import type { DlgKind, LiveDoc, SayFn } from "./appUtils";
@@ -98,14 +98,14 @@ export function useVersions({ be, path, text, dlg, setDlg, live, ed, view, setTe
     const seq = ++openSeq.current;
     const i = versions.findIndex((x) => x.id === id);
     const v = versions[i];
-    const content = await be.readVersion(path, id);
+    const content = normalizeEol(await be.readVersion(path, id));
     if (seq !== openSeq.current) return;
     if (fresh === id) setFresh(null);
     // 所选版本和现在一模一样（比如最新的那个版本）：对比现在只会是「0 处不同」，自动改成和上一版比
     const same = content === live.current.text;
     if (same && !pick && versions[i + 1]) against = "prev";
     if (against === "prev" && versions[i + 1]) {
-      const prev = await be.readVersion(path, versions[i + 1].id);
+      const prev = normalizeEol(await be.readVersion(path, versions[i + 1].id));
       if (seq === openSeq.current) setCmp({ v, against, same, oldText: prev, newText: content });
     } else setCmp({ v, against: "current", same, oldText: content, newText: live.current.text });
   }
@@ -141,7 +141,7 @@ export function useVersions({ be, path, text, dlg, setDlg, live, ed, view, setTe
     if (!be || !cmp) return;
     await flush();
     await be.saveVersion(path, live.current.text, "auto", undefined, "恢复前自动保存");
-    const content = await be.readVersion(path, cmp.v.id);
+    const content = normalizeEol(await be.readVersion(path, cmp.v.id));
     const before = live.current.text;
     ed.current?.replace(content);
     window.setTimeout(() => ed.current?.flash(changedLines(before, content)), 50);
@@ -165,7 +165,7 @@ export function useVersions({ be, path, text, dlg, setDlg, live, ed, view, setTe
 
   const [lastVersionText, setLastVersionText] = useState("");
   useEffect(() => {
-    if (dlg === "save" && be && versions[0]) be.readVersion(path, versions[0].id).then(setLastVersionText);
+    if (dlg === "save" && be && versions[0]) be.readVersion(path, versions[0].id).then((t) => setLastVersionText(normalizeEol(t)));
   }, [dlg, be, versions, path]);
   const saveChanges = useMemo(() => (dlg === "save" ? alignBlocks(lastVersionText, text).filter((r) => r.ops).length : 0), [dlg, lastVersionText, text]);
 

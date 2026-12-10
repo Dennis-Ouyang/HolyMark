@@ -7,6 +7,7 @@ import type { EditorView } from "@codemirror/view";
 import type { Backend, VersionMeta } from "../lib/backend";
 import { setChangeBase } from "../editor/changeMarks";
 import { fmtTime } from "../components/SidePanel";
+import { normalizeEol } from "../lib/markdown";
 
 export function useChangeMarks({ be, path, enabled, versions, opened, view, openVersion }: {
   be: Backend | null; path: string; enabled: boolean; versions: VersionMeta[];
@@ -25,7 +26,7 @@ export function useChangeMarks({ be, path, enabled, versions, opened, view, open
     if (saved && be) {
       const { day, hm } = fmtTime(saved.at);
       be.readVersion(path, saved.id)
-        .then((t) => { if (!dead) send({ text: t, label: `上次存档（${day} ${hm}）`, open: () => openVersion(saved.id) }); })
+        .then((t) => { if (!dead) send({ text: normalizeEol(t), label: `上次存档（${day} ${hm}）`, open: () => openVersion(saved.id) }); })
         .catch(fallback);
     } else fallback();
     return () => { dead = true; };

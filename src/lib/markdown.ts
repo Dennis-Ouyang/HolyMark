@@ -1,5 +1,13 @@
 /** Markdown 相关的纯函数：切块、纯文本、字数、批注、大纲。与 Rust 端的切块规则保持一致。 */
 
+/**
+ * 换行统一成 \n。编辑器内部只用 \n，读进来的文件（Windows 上常见 \r\n）先统一，
+ * 否则按文字算出的位置（批注、大纲）和编辑器里的位置对不上。
+ */
+export function normalizeEol(text: string): string {
+  return text.includes("\r") ? text.replace(/\r\n?/g, "\n") : text;
+}
+
 /** 按空行切块；``` 代码块和 $$ 公式块内部的空行不切。每块带着它后面的空行，拼接可还原原文。 */
 export function splitBlocks(text: string): string[] {
   const blocks: string[] = [];

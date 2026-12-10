@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import type { EditorHandle } from "../editor/Editor";
 import { Backend, isTauri, VersionMeta } from "../lib/backend";
-import { changedLines, Note, setDocLayout } from "../lib/markdown";
+import { changedLines, normalizeEol, Note, setDocLayout } from "../lib/markdown";
 import { fontStack, Settings } from "../lib/settings";
 import { BibEntry, citeOne } from "../lib/bib";
 import { blockInsertSpec } from "../editor/commands";
@@ -60,8 +60,10 @@ export function useDocument(a: UseDocumentArgs) {
         const v = await be.saveVersion(l.path, l.base, "auto").catch(() => null);
         if (v) { const at = l.path; be.listVersions(at).then((vs) => { if (live.current.path === at) setVersions(vs); }).catch(() => {}); }
       }
-      await be.writeText(l.path, l.text);
-      l.lastWritten = l.text;
+      // 写盘期间还可能继续打字：只把真正写下去的那份记成已写盘，没写下去的留给下一次
+      const t = l.text;
+      await be.writeText(l.path, t);
+      l.lastWritten = t;
       setSaveState("saved");
       onStatsSave(l.path, l.text);
     }
@@ -73,7 +75,7 @@ export function useDocument(a: UseDocumentArgs) {
     setViewing("");
     if (live.current.path) onCaptureSpot(live.current.path);
     await flush();
-    const content = await be.readText(p);
+    const content = normalizeEol(await be.readText(p));
     await commitCheckpoint().catch(() => {});
     live.current = { path: p, text: content, base: content, opened: content, lastWritten: content, lastVersionAt: Date.now(), needBase: true };
     setPath(p); setText(content); clearCompare(); setFresh(null);
@@ -106,7 +108,9 @@ export function useDocument(a: UseDocumentArgs) {
       await flush();
       const v = await be.saveVersion(l.path, l.text, "auto").catch(() => null);
       l.lastVersionAt = Date.now();
-      if (v) setVersions(await be.listVersions(l.path));
+      if (!v) return;
+      const vs = await be.listVersions(l.path);
+      if (live.current.path === l.path) setVersions(vs); // 等待期间换了文件，就不刷新面板
     }, 30_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +121,9 @@ export function useDocument(a: UseDocumentArgs) {
     if (!be) return;
     return be.onExternalChange(async (p) => {
       if (p !== live.current.path) return;
-      const content = await be.readText(p);
+      const content = normalizeEol(await be.readText(p));
+      // 读盘期间换了文件：这次修改和现在打开的文稿无关
+      if (p !== live.current.path) return;
       const l = live.current;
       if (content === l.text) return;
       const before = l.text;
@@ -125,6 +131,7 @@ export function useDocument(a: UseDocumentArgs) {
       // 再按块三方合并（基线是上次写盘的内容）。改的是不同块就直接合并，同一处两边都保留
       const unsaved = l.text !== l.lastWritten;
       if (unsaved) await be.saveVersion(p, l.text, "auto").catch(() => null);
+      if (live.current !== l) return;
       const { text: merged, conflicts } = unsaved ? merge3(l.lastWritten, l.text, content) : { text: content, conflicts: 0 };
       l.text = merged; l.lastWritten = content; l.base = content;
       ed.current?.replace(merged);
@@ -136,6 +143,7 @@ export function useDocument(a: UseDocumentArgs) {
         else say("已合并外部修改和你刚编辑的内容", "success");
       }
       const vs = await be.listVersions(p);
+      if (live.current.path !== p) return;
       setVersions(vs);
       setFresh(vs[0]?.id ?? null);
     });

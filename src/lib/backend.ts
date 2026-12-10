@@ -176,9 +176,10 @@ async function tauriBackend(): Promise<Backend> {
     listVersions: (path) => invoke("list_versions", { path }),
     readVersion: (path, id) => invoke("read_version", { path, id }),
     onExternalChange(cb) {
-      let un: (() => void) | null = null;
-      listen<{ path: string }>("external-change", (e) => cb(e.payload.path)).then((u) => (un = u));
-      return () => un?.();
+      // listen 还没就绪就退订时，等它就绪后马上退掉，免得留下重复的监听
+      let un: (() => void) | null = null, dead = false;
+      listen<{ path: string }>("external-change", (e) => cb(e.payload.path)).then((u) => (dead ? u() : (un = u)));
+      return () => { dead = true; un?.(); };
     },
     onBibChange(cb) {
       let un: (() => void) | null = null;
