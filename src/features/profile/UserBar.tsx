@@ -99,7 +99,7 @@ const ITEMS: [UserMenuAction, string, string][] = [
 ];
 
 function UserMenu({ anchor, name, theme, onTheme, themeLock, withPunct, onAction, onClose }: {
-  anchor: React.RefObject<HTMLButtonElement>; name: string; theme: Settings["theme"]; onTheme: (t: Settings["theme"]) => void; themeLock?: string;
+  anchor: React.RefObject<HTMLButtonElement | null>; name: string; theme: Settings["theme"]; onTheme: (t: Settings["theme"]) => void; themeLock?: string;
   withPunct: boolean; onAction: (a: UserMenuAction) => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -162,7 +162,7 @@ function UserMenu({ anchor, name, theme, onTheme, themeLock, withPunct, onAction
 }
 
 /** 设置 → 通用 → 个人资料：头像和昵称 */
-export function ProfileRows({ name, onName, Row }: { name: string; onName: (n: string) => void; Row: (p: { label: string; hint?: string; children: React.ReactNode }) => JSX.Element }) {
+export function ProfileRows({ name, onName, Row }: { name: string; onName: (n: string) => void; Row: (p: { label: string; hint?: string; children: React.ReactNode }) => React.JSX.Element }) {
   const file = useRef<HTMLInputElement>(null);
   const src = useAvatar();
   const pick = async (f: File | undefined) => {

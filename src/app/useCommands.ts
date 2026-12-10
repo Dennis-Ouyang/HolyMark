@@ -46,7 +46,7 @@ export interface UseCommandsArgs {
   openPanel: () => void;
   openSettings: (pane?: Pane) => void;
   openExport: () => void;
-  ed: React.RefObject<EditorHandle>;
+  ed: React.RefObject<EditorHandle | null>;
   view: () => EditorView | null;
   hs: Heading[];
   jump: (pos: number, rec?: boolean) => void;

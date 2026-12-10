@@ -23,6 +23,6 @@ export function Presence({ children, ms = 140 }: { children: ReactNode; ms?: num
   const node = shown ? children : last.current;
   if (node === null) return null;
   // 结构始终一样（同一个 div 包着同一个子树），这样进出场之间 React 不会重建里面的组件
-  const leave = shown ? {} : { inert: "", "aria-hidden": true };
+  const leave = shown ? {} : { inert: true, "aria-hidden": true };
   return <div className={"presence" + (shown ? "" : " leaving")} {...leave}>{node}</div>;
 }

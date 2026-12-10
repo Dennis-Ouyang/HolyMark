@@ -25,8 +25,8 @@ export interface UseDocumentArgs {
   setScrollHeading: (i: number) => void;
   setDlg: React.Dispatch<React.SetStateAction<DlgKind>>;
   live: React.MutableRefObject<LiveDoc>;
-  ed: React.RefObject<EditorHandle>;
-  scroller: React.RefObject<HTMLDivElement>;
+  ed: React.RefObject<EditorHandle | null>;
+  scroller: React.RefObject<HTMLDivElement | null>;
   view: () => EditorView | null;
   layout: Record<string, string>;
   bibMap: Map<string, BibEntry>;
@@ -48,7 +48,7 @@ export interface UseDocumentArgs {
 export function useDocument(a: UseDocumentArgs) {
   const { be, s, path, setPath, setText, setViewing, setScrollHeading, setDlg, live, ed, scroller, view, layout, bibMap, resolveImage, readingOn, cmpActive, setVersions, setFresh, clearCompare, commitCheckpoint, commitAllStaged, onOpenSpot, onCaptureSpot, onStatsOpen, onStatsSave, say } = a;
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
-  const saveTimer = useRef<number>();
+  const saveTimer = useRef<number | undefined>(undefined);
 
   async function flush() {
     window.clearTimeout(saveTimer.current);

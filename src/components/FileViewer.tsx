@@ -190,7 +190,7 @@ function PageJump({ page, total, onGo }: { page: number; total: number; onGo: (n
   );
 }
 
-function PdfPage({ doc, n, w, h, scale, root }: { doc: any; n: number; w: number; h: number; scale: number; root: React.RefObject<HTMLDivElement> }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+function PdfPage({ doc, n, w, h, scale, root }: { doc: any; n: number; w: number; h: number; scale: number; root: React.RefObject<HTMLDivElement | null> }) { // eslint-disable-line @typescript-eslint/no-explicit-any
   const ref = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(n <= 2);
   useEffect(() => {

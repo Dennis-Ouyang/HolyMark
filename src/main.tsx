@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import "./styles/app.css";
 import "./styles/features.css";
 import "./styles/academy.css";
+import "./features/glass/glass.css";
 import App from "./App";
 import { isWindows } from "./lib/platform";
 import { loadSettings } from "./lib/settings";

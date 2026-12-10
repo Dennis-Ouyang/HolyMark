@@ -22,7 +22,7 @@ import { findTheme, installTheme, isBuiltin, removeTheme, restoreTheme, useTheme
 import { NATIVE_GLASS, setCustomBackdrop, shrinkImage, useCustomBackdrop } from "./backdrop";
 import { choosePatch, lockText, lookOf, modeOf, useSystemDark } from "./useTheme";
 
-type RowT = (p: { label: string; hint?: string; children: React.ReactNode }) => JSX.Element;
+type RowT = (p: { label: string; hint?: string; children: React.ReactNode }) => React.JSX.Element;
 interface Props { s: Settings; onChange: (p: Partial<Settings>) => void; Row: RowT }
 
 const MODE_NAME: Record<Mode, string> = { light: "浅色", dark: "深色" };

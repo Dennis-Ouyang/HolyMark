@@ -1,4 +1,7 @@
 /* HolyMark：Linear 式的冷灰与靛蓝，暗色与亮色两套 token。界面用系统字体，正文字体由设置决定。 */
+/* 层的先后：hm-base 是元素级的重置，放在最底层；theme / components / utilities 给液态玻璃组件库（Tailwind 工具类）用。
+   不分层的样式永远压过分层的，所以 button、input 的重置放进 hm-base，组件库的 px-5、bg-white/60 才能生效；界面里其余的类规则照旧不分层。 */
+@layer hm-base, theme, base, components, utilities;
 :root {
   color-scheme: light;
   --bg:#FFFFFF; --surface:#FAFAFC; --raised:#FFFFFF; --hover:#F0F0F4;
@@ -74,10 +77,12 @@ body { background: var(--bg); color: var(--fg); font: 13px/1.5 var(--f-ui); -web
 /* 只有正文、输入框、对照视图的正文可以选中文字，其余界面像原生应用一样不可选 */
 .cm-content, input, textarea, [contenteditable="true"], .cell { -webkit-user-select: text; user-select: text; cursor: text; }
 img, a { -webkit-user-drag: none; }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
-/* 禁用态（F10）：平的浅灰底加弱化文字、不带阴影，不整体降透明度 */
-button:disabled:not(.loading) { cursor: default; color: var(--fg-3); }
-input, textarea, select { font: inherit; color: inherit; }
+@layer hm-base {
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  /* 禁用态（F10）：平的浅灰底加弱化文字、不带阴影，不整体降透明度 */
+  button:disabled:not(.loading) { cursor: default; color: var(--fg-3); }
+  input, textarea, select { font: inherit; color: inherit; }
+}
 :focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; border-radius: calc(4px * var(--rs, 1)); }
 kbd { font: 500 11px var(--f-ui); padding: 1px 5px; border-radius: calc(4px * var(--rs, 1)); border: 1px solid var(--line-2); background: var(--raised); color: var(--fg-2); }
 [hidden] { display: none !important; }

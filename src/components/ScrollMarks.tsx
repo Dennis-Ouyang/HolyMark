@@ -12,7 +12,7 @@ interface Mark { kind: Kind; t: number }
 
 export function ScrollMarks({ view, scroller, headings, notes, tick }: {
   view: () => EditorView | null;
-  scroller: React.RefObject<HTMLDivElement>;
+  scroller: React.RefObject<HTMLDivElement | null>;
   headings: Heading[];
   notes: Note[];
   /** 变了就重新量一次（正文、版本基准） */

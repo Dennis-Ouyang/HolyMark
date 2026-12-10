@@ -18,7 +18,7 @@ export interface UseInsertAndDropArgs {
   path: string;
   s: Settings;
   view: () => EditorView | null;
-  scroller: React.RefObject<HTMLDivElement>;
+  scroller: React.RefObject<HTMLDivElement | null>;
   insertAtCursor: (t: string, block?: boolean) => void;
   openExternalFile: (p: string, fromLink?: boolean) => Promise<void>;
   say: SayFn;

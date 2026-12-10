@@ -75,7 +75,7 @@ export function UpdateDot({ hidden }: { hidden?: boolean }) {
 }
 
 const W = 340;
-function UpdatePop({ s, anchor, above }: { s: UpdateState; anchor: React.RefObject<HTMLButtonElement>; above?: boolean }) {
+function UpdatePop({ s, anchor, above }: { s: UpdateState; anchor: React.RefObject<HTMLButtonElement | null>; above?: boolean }) {
   const u = updater();
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number }>({ left: 0, top: 0 });

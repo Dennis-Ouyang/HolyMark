@@ -1,0 +1,11 @@
+/*
+ * 液态玻璃组件库（src/vendor/liquid-glass）要用的 Tailwind v4。
+ * - 只引主题变量和工具类，不引 preflight：HolyMark 自己的重置在 app.css 的 hm-base 层；
+ * - 只扫组件库和玻璃套件两个目录，HolyMark 自己的类名（.hidden、.flex 之类）不会被生成成工具类；
+ * - dark: 跟着根元素的 data-mode 走，不看系统。
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../../vendor/liquid-glass";
+@source "./";
+@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));

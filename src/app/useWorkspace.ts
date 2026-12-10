@@ -40,7 +40,7 @@ export interface UseWorkspaceArgs {
   dlg: DlgKind;
   setDlg: React.Dispatch<React.SetStateAction<DlgKind>>;
   live: React.MutableRefObject<LiveDoc>;
-  ed: React.RefObject<EditorHandle>;
+  ed: React.RefObject<EditorHandle | null>;
   view: () => EditorView | null;
   flush: () => Promise<void>;
   openFile: (p: string, opts?: { reading?: boolean; target?: boolean; readingDefault?: boolean }) => Promise<void>;

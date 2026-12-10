@@ -30,7 +30,7 @@ export interface UseVersionsArgs {
   dlg: DlgKind;
   setDlg: React.Dispatch<React.SetStateAction<DlgKind>>;
   live: React.MutableRefObject<LiveDoc>;
-  ed: React.RefObject<EditorHandle>;
+  ed: React.RefObject<EditorHandle | null>;
   view: () => EditorView | null;
   setText: (t: string) => void;
   flush: () => Promise<void>;
