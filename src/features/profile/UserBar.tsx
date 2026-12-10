@@ -44,6 +44,8 @@ interface Props {
   name: string;
   theme: Settings["theme"];
   onTheme: (t: Settings["theme"]) => void;
+  /** 当前主题固定了外观（只有一种外观，或选项固定了）：外观切换变灰，悬停说明原因 */
+  themeLock?: string;
   /** 今天的字数算不算标点（跟设置走） */
   withPunct: boolean;
   onAction: (a: UserMenuAction) => void;
@@ -53,7 +55,7 @@ interface Props {
   sideVisible: boolean;
 }
 
-export function UserBar({ name, theme, onTheme, withPunct, onAction, onAcademy, onSettings, sideVisible }: Props) {
+export function UserBar({ name, theme, onTheme, themeLock, withPunct, onAction, onAcademy, onSettings, sideVisible }: Props) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const nm = useRef<HTMLSpanElement>(null);
@@ -81,7 +83,7 @@ export function UserBar({ name, theme, onTheme, withPunct, onAction, onAcademy, 
         <button className="ib" title="HolyMark 学院" aria-label="HolyMark 学院" onClick={onAcademy}><Icon name="school" /></button>
         <button className="ib" title={tipOf("settings", "设置")} aria-label="设置" onClick={onSettings}><Icon name="gear" /></button>
       </div>
-      <Presence ms={110}>{open && <UserMenu anchor={btn} name={name} theme={theme} onTheme={onTheme} withPunct={withPunct}
+      <Presence ms={110}>{open && <UserMenu anchor={btn} name={name} theme={theme} onTheme={onTheme} themeLock={themeLock} withPunct={withPunct}
         onAction={(a) => { setOpen(false); onAction(a); }} onClose={() => setOpen(false)} />}</Presence>
     </div>
   );
@@ -96,8 +98,8 @@ const ITEMS: [UserMenuAction, string, string][] = [
   ["about", "info", "关于 HolyMark"],
 ];
 
-function UserMenu({ anchor, name, theme, onTheme, withPunct, onAction, onClose }: {
-  anchor: React.RefObject<HTMLButtonElement>; name: string; theme: Settings["theme"]; onTheme: (t: Settings["theme"]) => void;
+function UserMenu({ anchor, name, theme, onTheme, themeLock, withPunct, onAction, onClose }: {
+  anchor: React.RefObject<HTMLButtonElement>; name: string; theme: Settings["theme"]; onTheme: (t: Settings["theme"]) => void; themeLock?: string;
   withPunct: boolean; onAction: (a: UserMenuAction) => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -144,9 +146,9 @@ function UserMenu({ anchor, name, theme, onTheme, withPunct, onAction, onClose }
           <small>今天写了 <span className="num">{sign(today)}</span> 字</small>
         </div>
       </div>
-      <div className="um-theme">
+      <div className="um-theme" title={themeLock}>
         <span><Icon name="sunMoon" size={14} />外观</span>
-        <Segmented label="外观" value={theme} options={THEMES} icons={THEME_ICONS} onChange={onTheme} />
+        <Segmented label="外观" value={theme} options={THEMES} icons={THEME_ICONS} disabled={!!themeLock} onChange={onTheme} />
       </div>
       <div className="um-list">
         {ITEMS.map(([id, icon, label]) => (

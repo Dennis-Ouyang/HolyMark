@@ -15,12 +15,12 @@ import { Segmented } from "../../components/Segmented";
 import { notify } from "../../editor/notice";
 import { getBackend } from "../../lib/backend";
 import { ACCENTS, type AccentName, type Settings } from "../../lib/settings";
-import { BACKDROP_OPT, modesOf, newerVersion, optionsOf, parseThemeFile, previewLayers, supports, swatchOf, type Layers, type MarketEntry, type Mode, type Swatch, type ThemePack } from "../../lib/themes";
+import { BACKDROP_OPT, modesOf, newerVersion, optionsOf, parseThemeFile, previewLayers, supports, swatchOf, type Layers, type MarketEntry, type Mode, type Swatch, type ThemeOption, type ThemePack } from "../../lib/themes";
 import { THEMES, THEME_ICONS } from "../profile/UserBar";
 import { fetchTheme, loadMarket, THEME_DOCS, type MarketResult } from "./market";
 import { findTheme, installTheme, isBuiltin, removeTheme, restoreTheme, useThemes } from "./store";
 import { NATIVE_GLASS, setCustomBackdrop, shrinkImage, useCustomBackdrop } from "./backdrop";
-import { choosePatch, lookOf, modeOf, useSystemDark } from "./useTheme";
+import { choosePatch, lockText, lookOf, modeOf, useSystemDark } from "./useTheme";
 
 type RowT = (p: { label: string; hint?: string; children: React.ReactNode }) => JSX.Element;
 interface Props { s: Settings; onChange: (p: Partial<Settings>) => void; Row: RowT }
@@ -36,7 +36,6 @@ export function ThemePane({ s, onChange, Row }: Props) {
   const mode = modeOf(s.theme, sysDark);
   const cur = themes.find((t) => t.id === s.themeId) ?? themes[0];
   const look = lookOf(cur, s, sysDark);
-  const forcer = look.forced ? optionsOf(cur, NATIVE_GLASS).find((o) => o.mode?.[look.opts[o.id]]) : undefined;
   /** 正在看哪套主题的设置，和弹出它的那个按钮 */
   const [setting, setSetting] = useState<{ id: string; btn: HTMLElement } | null>(null);
   const setPack = setting ? themes.find((t) => t.id === setting.id) : undefined;
@@ -102,12 +101,10 @@ export function ThemePane({ s, onChange, Row }: Props) {
     } finally { setBusy(""); }
   };
 
-  const choiceName = (id: string) => forcer?.choices?.find((c) => c[0] === look.opts[id])?.[1] ?? "";
-  const modeHint = forcer ? `「${cur.name}」的${forcer.label}选了「${choiceName(forcer.id)}」，外观固定为${MODE_NAME[look.mode]}；想跟着这里走，把${forcer.label}改成「跟随外观」`
-    : !supports(cur, mode) ? `「${cur.name}」只有${MODE_NAME[modesOf(cur)[0]]}外观，${MODE_NAME[mode]}时用默认配色` : undefined;
+  const modeHint = lockText(look);
 
   return <>
-    <Row label="外观" hint={modeHint}><Segmented label="外观" value={s.theme} options={THEMES} icons={THEME_ICONS} disabled={!!forcer} onChange={(v) => onChange({ theme: v })} /></Row>
+    <Row label="外观" hint={modeHint}><Segmented label="外观" value={s.theme} options={THEMES} icons={THEME_ICONS} disabled={!!look.lock} onChange={(v) => onChange({ theme: v })} /></Row>
     <Row label="主题色" hint="按钮、选中和光标的颜色">
       <div className="swatches" role="radiogroup" aria-label="主题色">
         {own && <button role="radio" aria-checked={s.accent === "theme"} aria-label="主题自带" title={`主题自带（${cur.name}）`} className={"sw" + (s.accent === "theme" ? " on" : "")}
@@ -140,13 +137,14 @@ export function ThemePane({ s, onChange, Row }: Props) {
         const open = setting?.id === t.id;
         return <div key={t.id} className={"thc" + (on ? " on" : "") + (open ? " open" : "")}>
           <div className="thface">
-            <Preview sw={swatchOf(t, m, fallbackAccent(m))} lay={previewLayers(t, m)} on={on} />
+            <Preview sw={swatchOf(t, m, fallbackAccent(m))} lay={previewLayers(t, m)} on={on}>
             <div className="thmask">
               <button className={"thbtn" + (on ? " cur" : "")} aria-pressed={on} aria-label={on ? `「${t.name}」正在使用` : `应用「${t.name}」`} title={on ? "正在使用" : "应用"}
                 onClick={() => { if (!on) choose(t); }}><Icon name="check" size={18} /></button>
-              {optionsOf(t, NATIVE_GLASS).length > 0 && <button className="thbtn" aria-haspopup="dialog" aria-expanded={open} aria-label={`「${t.name}」的设置`} title="设置"
+              {optionsOf(t, NATIVE_GLASS).length > 0 && <button className="thbtn" aria-haspopup="dialog" aria-expanded={open} aria-label={`「${t.name}」的主题设置`} title="主题设置"
                 onClick={(e) => { const btn = e.currentTarget; setSetting(open ? null : { id: t.id, btn }); }}><Icon name="adjust" size={18} /></button>}
             </div>
+            </Preview>
             {!isBuiltin(t.id) && <button className="ib thdel" aria-label={`卸载「${t.name}」`} title="卸载" onClick={() => remove(t)}><Icon name="trash" size={14} /></button>}
           </div>
           <ThemeMeta name={t.name} modes={modesOf(t)} sub={t.description || (t.author ? `作者：${t.author}` : "")} />
@@ -246,19 +244,30 @@ function ThemeSettings({ pack, anchor, s, sysDark, current, Row, onChange, onApp
   }, [anchor, onClose]);
 
   return (
-    <div ref={box} className={"pop thset" + (pos?.up ? " up" : "")} role="dialog" aria-label={`「${pack.name}」的设置`}
+    <div ref={box} className={"pop thset" + (pos?.up ? " up" : "")} role="dialog" aria-label={`「${pack.name}」的主题设置`}
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: `${pos?.ox ?? 0}px ${pos?.up ? "100%" : "0"}` }}>
-      <div className="thset-h"><b>「{pack.name}」的设置</b>{!current && <small>还没换上，改好后点「应用」</small>}</div>
+      <div className="thset-h">主题设置</div>
       {opts.map((o) => <Row key={o.id} label={o.label} hint={o.hint}>
         {o.type === "toggle"
           ? <button className={"switch" + (look.opts[o.id] === "on" ? " on" : "")} role="switch" aria-checked={look.opts[o.id] === "on"} aria-label={o.label}
             onClick={() => setOpt(o.id, look.opts[o.id] === "on" ? "off" : "on")} />
+          : o.type === "range" ? <RangeField o={o} value={look.opts[o.id]} onChange={(v) => setOpt(o.id, v)} />
           : <Segmented label={o.label} value={look.opts[o.id]} options={o.choices ?? []} full onChange={(v) => setOpt(o.id, v)} />}
       </Row>)}
       {look.opts[BACKDROP_OPT] === "custom" && <MyImage Row={Row} />}
       {!current && <div className="thset-f"><button className="btn sm acc" onClick={() => { onApply(); onClose(); }}><Icon name="check" size={14} /><span className="lbl">应用</span></button></div>}
     </div>
   );
+}
+
+/** 滑块：拖动时实时生效；右边显示当前值。已走过的一段用主题色（--p 是百分比） */
+function RangeField({ o, value, onChange }: { o: ThemeOption; value: string; onChange: (v: string) => void }) {
+  const min = o.min ?? 0, max = o.max ?? 100, v = parseFloat(value);
+  return <div className="hm-range">
+    <input type="range" min={min} max={max} step={o.step ?? 1} value={v} aria-label={o.label} aria-valuetext={`${v}${o.unit ?? ""}`}
+      style={{ "--p": `${((v - min) / (max - min)) * 100}%` } as React.CSSProperties} onChange={(e) => onChange(e.target.value)} />
+    <span className="num">{v}{o.unit ?? ""}</span>
+  </div>;
 }
 
 /** 背景选了「我的图片」时的一行：选图、换图、去掉（去掉可以撤销） */
@@ -286,12 +295,14 @@ function MyImage({ Row }: { Row: RowT }) {
 }
 
 /** 主题的界面小样：左边侧栏、右边一段标题和正文，右下角一个主题色按钮。带材质的主题把桌面、侧栏、正文区的纹理也画上 */
-function Preview({ sw, lay, on }: { sw: Swatch; lay?: Layers | null; on?: boolean }) {
+function Preview({ sw, lay, on, children }: { sw: Swatch; lay?: Layers | null; on?: boolean; children?: React.ReactNode }) {
   const v = { "--b": sw.bg, "--s": sw.surface, "--l": sw.line, "--f": sw.fg, "--f2": sw.fg2, "--f3": sw.fg3, "--h": sw.h, "--a": sw.accent,
     ...(lay ? { "--dk": lay.desk, "--pn": lay.pane, "--mn": lay.main } : {}) } as React.CSSProperties;
-  return <span className={"thv" + (lay ? " tex" : "") + (lay?.sheet ? " sheet" : "")} style={v} aria-hidden="true">
-    <span className="v-side"><i /><i className="a" /><i /><i /></span>
-    <span className="v-main"><i className="v-h" /><i className="v-t" /><i className="v-t" /><i className="v-t s" /><i className="v-btn" /></span>
-    {on && <span className="v-on"><Icon name="check" size={12} /></span>}
+  // 悬停遮罩（children）放在小样里面，和小样共用同一个圆角裁切，边缘不会漏出底下的浅色
+  return <span className={"thv" + (lay ? " tex" : "") + (lay?.sheet ? " sheet" : "")} style={v}>
+    <span className="v-side" aria-hidden="true"><i /><i className="a" /><i /><i /></span>
+    <span className="v-main" aria-hidden="true"><i className="v-h" /><i className="v-t" /><i className="v-t" /><i className="v-t s" /><i className="v-btn" /></span>
+    {on && <span className="v-on" aria-hidden="true"><Icon name="check" size={12} /></span>}
+    {children}
   </span>;
 }

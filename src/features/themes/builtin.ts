@@ -64,23 +64,23 @@ export const BUILTIN: ThemePack[] = [
     images: { xuan, "xuan-dark": xuanDark },
     style: { "f-ui": SERIF, "f-head": SERIF, "f-body": SERIF, "head-w": "600", "head-ls": ".1em", rs: ".45", "icon-stroke": "1.5" },
     light: {
-      desk: "var(--img-xuan) 0 0 / 512px #EEE8DA", pane: "var(--desk)", "main-bg": "var(--desk)", "pane-line": "rgb(90 70 40 / .16)",
+      desk: "linear-gradient(rgb(242 237 226 / .42), rgb(242 237 226 / .42)), var(--img-xuan) 0 0 / 512px #EEE8DA", pane: "var(--desk)", "main-bg": "var(--desk)", "pane-line": "rgb(90 70 40 / .16)",
       bg: "#F2EDE2", surface: "#ECE6D8", raised: "#F8F4EA", hover: "rgb(90 70 40 / .07)", line: "rgb(90 70 40 / .15)", "line-2": "rgb(90 70 40 / .25)",
       fg: "#28231C", "fg-2": "#5E554A", "fg-3": "#857B6D", "h-fg": "#1E1A15", link: "#2F5D62", "quote-line": "rgb(163 73 61 / .35)", "code-bg": "rgb(90 70 40 / .06)", tk: "#A89D8A",
       "note-bg": "rgb(163 73 61 / .10)", "seg-track": "rgb(90 70 40 / .08)", "seg-thumb": "#F8F4EA",
     },
     dark: {
-      desk: "var(--img-xuan-dark) 0 0 / 512px #28231D", pane: "var(--desk)", "main-bg": "var(--desk)", "pane-line": "rgb(240 225 200 / .10)",
+      desk: "linear-gradient(rgb(40 35 29 / .38), rgb(40 35 29 / .38)), var(--img-xuan-dark) 0 0 / 512px #28231D", pane: "var(--desk)", "main-bg": "var(--desk)", "pane-line": "rgb(240 225 200 / .10)",
       bg: "#26211B", surface: "#2A251F", raised: "#322C25", hover: "rgb(240 225 200 / .06)", line: "rgb(240 225 200 / .09)", "line-2": "rgb(240 225 200 / .16)",
       fg: "#E8E0D2", "fg-2": "#B5AA98", "fg-3": "#8C8271", "h-fg": "#F2EADC", link: "#8FC0C2", "quote-line": "rgb(208 122 106 / .4)", "code-bg": "rgb(240 225 200 / .05)", tk: "#706657",
       "note-bg": "rgb(208 122 106 / .16)", "seg-track": "rgb(0 0 0 / .2)", "seg-thumb": "#3A332B",
     },
     options: [
-      { id: "texture", label: "纸纹", type: "choice", choices: [["full", "明显"], ["soft", "淡"], ["none", "无"]], default: "full" },
+      { id: "texture", label: "纸纹", type: "choice", choices: [["full", "标准"], ["soft", "淡"], ["none", "无"]], default: "full" },
       { id: "uifont", label: "界面字体", hint: "正文字体在「设置 → 编辑器」里", type: "choice", choices: [["serif", "宋体"], ["sans", "黑体"]], default: "serif" },
     ],
-    css: `:root:root:root[data-mode="light"][data-o-texture="soft"]{--desk:linear-gradient(rgb(240 235 223 / .55), rgb(240 235 223 / .55)), var(--img-xuan) 0 0 / 512px #EEE8DA}
-:root:root:root[data-mode="dark"][data-o-texture="soft"]{--desk:linear-gradient(rgb(40 35 29 / .55), rgb(40 35 29 / .55)), var(--img-xuan-dark) 0 0 / 512px #28231D}
+    css: `:root:root:root[data-mode="light"][data-o-texture="soft"]{--desk:linear-gradient(rgb(242 237 226 / .7), rgb(242 237 226 / .7)), var(--img-xuan) 0 0 / 512px #EEE8DA}
+:root:root:root[data-mode="dark"][data-o-texture="soft"]{--desk:linear-gradient(rgb(40 35 29 / .66), rgb(40 35 29 / .66)), var(--img-xuan-dark) 0 0 / 512px #28231D}
 :root:root:root[data-mode="light"][data-o-texture="none"]{--desk:#EEE8DA}
 :root:root:root[data-mode="dark"][data-o-texture="none"]{--desk:#28231D}
 :root[data-o-uifont="sans"]{--f-ui:${SANS}}`,
@@ -92,28 +92,30 @@ export const BUILTIN: ThemePack[] = [
     backdrop: { window: true, image: "dusk", custom: true },
     style: { rs: "1.25" },
     light: {
-      desk: "linear-gradient(rgb(246 247 250 / var(--g-desk, .52)), rgb(246 247 250 / var(--g-desk, .52))), var(--backdrop)",
-      pane: "rgb(255 255 255 / var(--g-pane, .32))", "main-bg": "rgb(255 255 255 / var(--g-main, .38))", "pane-line": "rgb(30 40 70 / .10)",
+      desk: "linear-gradient(rgb(246 247 250 / var(--g-desk, .48)), rgb(246 247 250 / var(--g-desk, .48))), var(--backdrop)",
+      pane: "rgb(255 255 255 / var(--g-pane, .29))", "main-bg": "rgb(255 255 255 / var(--g-main, .34))", "pane-line": "rgb(30 40 70 / .10)",
       bg: "#F4F6FA", surface: "#EEF1F6", raised: "#FFFFFF", hover: "rgb(30 40 70 / .06)", line: "rgb(30 40 70 / .11)", "line-2": "rgb(30 40 70 / .18)",
       fg: "#1C212C", "fg-2": "#454C5E", "fg-3": "#636A7E", "h-fg": "#151A24", link: "#3D5689", "quote-line": "rgb(30 40 70 / .2)", "code-bg": "rgb(30 40 70 / .05)", tk: "#8A90A0",
       "note-bg": "rgb(78 106 158 / .16)", "seg-track": "rgb(30 40 70 / .07)", "seg-thumb": "#FFFFFF",
     },
     dark: {
-      desk: "linear-gradient(rgb(16 18 24 / var(--g-desk, .52)), rgb(16 18 24 / var(--g-desk, .52))), var(--backdrop)",
-      pane: "rgb(10 12 16 / var(--g-pane, .32))", "main-bg": "rgb(10 12 16 / var(--g-main, .38))", "pane-line": "rgb(255 255 255 / .08)",
+      desk: "linear-gradient(rgb(16 18 24 / var(--g-desk, .48)), rgb(16 18 24 / var(--g-desk, .48))), var(--backdrop)",
+      pane: "rgb(10 12 16 / var(--g-pane, .29))", "main-bg": "rgb(10 12 16 / var(--g-main, .34))", "pane-line": "rgb(255 255 255 / .08)",
       bg: "#1A1D24", surface: "#1F232B", raised: "#262A33", hover: "rgb(255 255 255 / .07)", line: "rgb(255 255 255 / .09)", "line-2": "rgb(255 255 255 / .15)",
       fg: "#ECEEF2", "fg-2": "#B8BEC9", "fg-3": "#9CA3B1", "h-fg": "#F5F6F8", link: "#A9BEE6", "quote-line": "rgb(255 255 255 / .18)", "code-bg": "rgb(255 255 255 / .05)", tk: "#7D8494",
       "note-bg": "rgb(141 166 214 / .2)", "seg-track": "rgb(0 0 0 / .25)", "seg-thumb": "rgb(255 255 255 / .14)",
     },
     options: [
-      { id: "glass", label: "玻璃", hint: "深色玻璃配浅色字，浅色玻璃配深色字", type: "choice", choices: [["dark", "深色"], ["light", "浅色"], ["auto", "跟随外观"]], default: "dark", mode: { dark: "dark", light: "light" } },
-      { id: "density", label: "浓淡", hint: "越浓，后面的东西越看不清，字越清楚", type: "choice", choices: [["thin", "通透"], ["mid", "适中"], ["thick", "浓"]], default: "mid" },
+      { id: "glass", label: "玻璃", hint: "跟随系统：白天浅色，晚上深色", type: "choice", choices: [["system", "跟随系统"], ["dark", "深色"], ["light", "浅色"]], default: "system", mode: { system: "system", dark: "dark", light: "light" } },
+      { id: "clear", label: "通透", hint: "越通透，后面的东西越清楚；太通透时字会不好认", type: "range", min: 0, max: 90, step: 5, unit: "%", default: "60" },
       { id: "panels", label: "面板", hint: "整体：一整块玻璃；分块：两侧栏和正文区各自浮起", type: "choice", choices: [["whole", "整体"], ["split", "分块"]], default: "whole" },
     ],
-    // 玻璃色的不透明度（--g-desk 通透 .4 / 适中 .52 / 浓 .66，正文区再叠一层 .38）：按「后面是纯白或纯黑」的最坏情况取，
-    // 正文的对比度分别是 4.8 / 6.3 / 8.7 比 1，都过 4.5:1；平常的桌面没这么极端，看着更清楚
-    css: `:root[data-o-density="thin"]{--g-desk:.4}
-:root[data-o-density="thick"]{--g-desk:.66}
+    // 玻璃色的不透明度由「通透」滑块（--o-clear，0–90）换算：桌面一层 (1 − 通透) × .8，侧栏、正文区各再叠桌面那层的 .6、.7 倍。
+    // 深色玻璃上的正文对比度（实算）：垫主题壁纸这类中等明度的背景时，通透 60% 约 10:1、90% 约 7:1；
+    // 后面是大片纯白时，60% 约 2.8:1，拉到 40% 及以下才过 4.5:1。默认 60% 以通透为先，背景很亮时往回拉。
+    // 透出桌面时系统的毛玻璃自己已经带了一层底色，玻璃色再打六折，免得叠起来太闷。
+    css: `:root{--g-desk:calc((1 - var(--o-clear, 60) / 100) * .8 * var(--g-k, 1));--g-pane:calc(var(--g-desk) * .6);--g-main:calc(var(--g-desk) * .7)}
+:root[data-native]{--g-k:.6}
 :root[data-o-panels="split"]{--gap:10px;--r-panel:14px}
 :root:root:root[data-o-panels="split"]{--pane-line:transparent;--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .12), 0 10px 30px rgb(0 0 0 / .2)}
 :root:root:root[data-mode="light"][data-o-panels="split"]{--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .6), 0 10px 30px rgb(30 40 70 / .1)}`,

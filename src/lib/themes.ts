@@ -43,17 +43,22 @@ export interface ThemePack {
   css?: string;
 }
 
-/** 主题选项：单选（choices）或开关（toggle，值是 "on" / "off"） */
+/**
+ * 主题选项：单选（choices）、开关（toggle，值是 "on" / "off"）或滑块（range，值是数字的字符串）。
+ * 值写在根元素的 data-o-<id> 上；滑块的值另外写成 CSS 变量 --o-<id>（纯数字），主题 CSS 里用 calc() 换算。
+ */
 export interface ThemeOption {
   id: string;
   label: string;
   hint?: string;
-  type: "choice" | "toggle";
+  type: "choice" | "toggle" | "range";
   /** 单选的选项：[值, 显示的名字] */
   choices?: [string, string][];
+  /** 滑块的范围、步长和单位（单位只用来显示，比如 "%"） */
+  min?: number; max?: number; step?: number; unit?: string;
   default: string;
-  /** 选了某个值时固定用哪种外观（比如「深色玻璃」→ dark）；没写的值跟着「外观」设置走 */
-  mode?: Record<string, Mode>;
+  /** 选了某个值时固定用哪种外观（比如「深色玻璃」→ dark，「跟随系统」→ system）；没写的值跟着「外观」设置走 */
+  mode?: Record<string, Mode | "system">;
 }
 
 export interface Backdrop {
@@ -177,17 +182,30 @@ function cleanOptions(t: unknown): ThemeOption[] | undefined {
     const hint = typeof r.hint === "string" && r.hint.trim() ? r.hint.trim().slice(0, 60) : undefined;
     if (r.type === "toggle") {
       out.push({ id, label, ...(hint ? { hint } : {}), type: "toggle", default: r.default === "on" || r.default === true ? "on" : "off" });
+    } else if (r.type === "range") {
+      const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(-10000, Math.min(10000, v)) : d);
+      const min = num(r.min, 0), max = num(r.max, 100), step = num(r.step, 1);
+      if (!(max > min) || !(step > 0)) continue;
+      const unit = typeof r.unit === "string" && r.unit.trim() ? r.unit.trim().slice(0, 4) : undefined;
+      const def = snapRange(num(typeof r.default === "string" ? parseFloat(r.default) : r.default, min), min, max, step);
+      out.push({ id, label, ...(hint ? { hint } : {}), type: "range", min, max, step, ...(unit ? { unit } : {}), default: String(def) });
     } else {
       const choices = Array.isArray(r.choices) ? (r.choices as unknown[]).filter((c): c is [string, string] => Array.isArray(c) && c.length === 2 && typeof c[0] === "string" && OPT_VAL.test(c[0]) && typeof c[1] === "string" && !!c[1].trim()).slice(0, 5).map(([v, l]) => [v, l.trim().slice(0, 8)] as [string, string]) : [];
       if (choices.length < 2) continue;
       const def = typeof r.default === "string" && choices.some((c) => c[0] === r.default) ? r.default : choices[0][0];
-      const mode: Record<string, Mode> = {};
-      if (r.mode && typeof r.mode === "object") for (const [v, m] of Object.entries(r.mode as Record<string, unknown>)) if ((m === "light" || m === "dark") && choices.some((c) => c[0] === v)) mode[v] = m;
+      const mode: Record<string, Mode | "system"> = {};
+      if (r.mode && typeof r.mode === "object") for (const [v, m] of Object.entries(r.mode as Record<string, unknown>)) if ((m === "light" || m === "dark" || m === "system") && choices.some((c) => c[0] === v)) mode[v] = m;
       out.push({ id, label, ...(hint ? { hint } : {}), type: "choice", choices, default: def, ...(Object.keys(mode).length ? { mode } : {}) });
     }
     seen.add(id);
   }
   return out.length ? out : undefined;
+}
+
+/** 滑块的值：夹在范围里、对齐到步长，去掉浮点误差 */
+export function snapRange(v: number, min: number, max: number, step: number): number {
+  const n = Math.round((Math.max(min, Math.min(max, v)) - min) / step) * step + min;
+  return Math.round(Math.min(max, n) * 1e6) / 1e6;
 }
 
 function cleanBackdrop(t: unknown, images: Record<string, string> | undefined): Backdrop | undefined {
@@ -348,11 +366,15 @@ export function optionsOf(p: ThemePack | undefined, native: boolean): ThemeOptio
   return out.concat(p.options ?? []);
 }
 
-/** 选项固定的外观（比如选了「深色玻璃」）；没有就返回 null，跟着「外观」设置走。主题不支持那种外观时也返回 null */
-export function forcedMode(p: ThemePack | undefined, values: Record<string, string>, native: boolean): Mode | null {
+/**
+ * 选项固定的外观（比如选了「深色玻璃」；「跟随系统」按 sysDark 定）；没有就返回 null，跟着「外观」设置走。
+ * 主题不支持那种外观时也返回 null。
+ */
+export function forcedMode(p: ThemePack | undefined, values: Record<string, string>, native: boolean, sysDark = false): Mode | null {
   if (!p) return null;
   for (const o of optionsOf(p, native)) {
-    const m = o.mode?.[values[o.id]];
+    const v = o.mode?.[values[o.id]];
+    const m: Mode | undefined = v === "system" ? (sysDark ? "dark" : "light") : v;
     if (m && supports(p, m)) return m;
   }
   return null;
@@ -363,6 +385,11 @@ export function optionValues(p: ThemePack | undefined, saved: Record<string, str
   const out: Record<string, string> = {};
   for (const o of optionsOf(p, native)) {
     const v = saved?.[o.id];
+    if (o.type === "range") {
+      const n = v === undefined ? NaN : parseFloat(v);
+      out[o.id] = Number.isFinite(n) ? String(snapRange(n, o.min!, o.max!, o.step!)) : o.default;
+      continue;
+    }
     const ok = o.type === "toggle" ? v === "on" || v === "off" : !!o.choices?.some((c) => c[0] === v);
     out[o.id] = ok ? v! : o.default;
   }

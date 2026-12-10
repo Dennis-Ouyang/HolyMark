@@ -30,7 +30,7 @@ import { useWritingStats } from "./features/useWritingStats";
 import { useSymbols } from "./features/useSymbols";
 import { UpdateChip } from "./features/updater/UpdateUI";
 import { FEEDBACK_URL, UserBar } from "./features/profile/UserBar";
-import { useApplyTheme } from "./features/themes/useTheme";
+import { lockText, useApplyTheme } from "./features/themes/useTheme";
 import { supports } from "./lib/themes";
 import { checkNow, lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
 import { releaseUrl } from "./features/updater/updater";
@@ -571,7 +571,7 @@ export default function App() {
               onStartRename={ws.setRenaming} onDelete={(n) => ws.trash(n)} onMove={(n, d) => ws.moveTo(n, d)}
               onMenu={(e, node) => { if (root) ws.setTreeMenu({ x: e.clientX, y: e.clientY, node }); }} />
           </div>
-          <UserBar name={s.noteAuthor} theme={s.theme} onTheme={(t) => update({ theme: t })} withPunct={s.countPunct} sideVisible={sideVisible}
+          <UserBar name={s.noteAuthor} theme={s.theme} onTheme={(t) => update({ theme: t })} themeLock={lockText(look)} withPunct={s.countPunct} sideVisible={sideVisible}
             onAcademy={() => ac.open("home")} onSettings={() => openSettings()}
             onAction={(a) => {
               if (a === "profile") openSettings("general");

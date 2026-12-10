@@ -11,7 +11,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { applyAccent, type Settings } from "../../lib/settings";
-import { accentOf, BACKDROP_OPT, DEFAULT_THEME, forcedMode, modesOf, optionValues, supports, themeCss, type Mode, type ThemePack } from "../../lib/themes";
+import { accentOf, BACKDROP_OPT, DEFAULT_THEME, forcedMode, modesOf, optionsOf, optionValues, supports, themeCss, type Mode, type ThemePack } from "../../lib/themes";
 import { customBackdrop, NATIVE_GLASS, setWindowGlass, useCustomBackdrop } from "./backdrop";
 import { BUILTIN } from "./builtin";
 import { useThemes } from "./store";
@@ -38,12 +38,32 @@ export function useCurrentTheme(id: string): ThemePack {
   return all.find((t) => t.id === id) ?? BUILTIN[0];
 }
 
-/** 一套主题此刻的样子：实际外观、选项的值、是否被选项固定了外观 */
-export interface Look { pack: ThemePack; mode: Mode; opts: Record<string, string>; forced: boolean }
+/**
+ * 一套主题此刻的样子：实际外观、选项的值、外观是否被固定以及为什么固定——
+ * "single"：主题只有浅色或只有深色；"option"：选项固定了外观（深色玻璃、跟随系统……）。固定时「外观」设置不起作用，设置里那一行变灰。
+ */
+export interface Look { pack: ThemePack; mode: Mode; opts: Record<string, string>; forced: boolean; lock: "single" | "option" | null }
 export function lookOf(pack: ThemePack, s: Pick<Settings, "theme" | "themeOpts">, sysDark: boolean): Look {
   const opts = optionValues(pack, s.themeOpts?.[pack.id], NATIVE_GLASS);
-  const f = forcedMode(pack, opts, NATIVE_GLASS);
-  return { pack, mode: f ?? modeOf(s.theme, sysDark), opts, forced: !!f };
+  const ms = modesOf(pack);
+  if (ms.length === 1) return { pack, mode: ms[0], opts, forced: true, lock: "single" };
+  const f = forcedMode(pack, opts, NATIVE_GLASS, sysDark);
+  return { pack, mode: f ?? modeOf(s.theme, sysDark), opts, forced: !!f, lock: f ? "option" : null };
+}
+
+const MODE_NAME: Record<Mode, string> = { light: "浅色", dark: "深色" };
+/** 外观被固定时给人看的原因（设置里「外观」一行的说明、个人菜单里外观切换的悬停提示）；没固定返回 undefined */
+export function lockText(look: Look): string | undefined {
+  const { pack, mode, opts, lock } = look;
+  if (lock === "single") return `「${pack.name}」只有${MODE_NAME[mode]}外观`;
+  if (lock !== "option") return undefined;
+  for (const o of optionsOf(pack, NATIVE_GLASS)) {
+    const m = o.mode?.[opts[o.id]];
+    if (!m) continue;
+    const name = o.choices?.find((c) => c[0] === opts[o.id])?.[1] ?? "";
+    return m === "system" ? `「${pack.name}」的${o.label}选了「${name}」，外观跟着系统走` : `「${pack.name}」的${o.label}选了「${name}」，外观固定为${MODE_NAME[mode]}`;
+  }
+  return undefined;
 }
 
 /** 背景那一层的写法（var(--backdrop)）：透出桌面时透明，否则是主题的壁纸或用户的图片 */
@@ -91,6 +111,10 @@ export function paintTheme(look: Look, theme: Settings["theme"], accent: Setting
   // 主题选项：先清掉上一套主题留下的，再写这一套的
   for (const a of Array.from(r.attributes)) if (a.name.startsWith("data-o-") && !(a.name.slice(7) in opts)) r.removeAttribute(a.name);
   for (const [k, v] of Object.entries(opts)) if (r.getAttribute("data-o-" + k) !== v) r.setAttribute("data-o-" + k, v);
+  // 滑块的值另外写成纯数字的 CSS 变量 --o-<id>，主题 CSS 里用 calc() 换算（行内样式走 CSSOM，不受 CSP 影响）
+  const ranges = new Set(optionsOf(pack, NATIVE_GLASS).filter((o) => o.type === "range").map((o) => o.id));
+  for (const prop of Array.from(r.style)) if (prop.startsWith("--o-") && !ranges.has(prop.slice(4))) r.style.removeProperty(prop);
+  for (const id of ranges) r.style.setProperty("--o-" + id, opts[id]);
 
   const b = on ? pack.backdrop : undefined;
   const kind = b ? opts[BACKDROP_OPT] ?? (b.image ? "image" : "custom") : "";
@@ -132,7 +156,9 @@ export function useApplyTheme(s: Pick<Settings, "theme" | "themeId" | "accent" |
   useLayoutEffect(() => {
     if (key === last.current) return;
     last.current = key;
-    const now = pack.id + look.mode + JSON.stringify(look.opts);
+    // 拖滑块时值一直在变，不能每一下都整页淡入淡出：滑块的值不算在「用户换了样子」里
+    const ranges = new Set(optionsOf(pack, NATIVE_GLASS).filter((o) => o.type === "range").map((o) => o.id));
+    const now = pack.id + look.mode + JSON.stringify(Object.entries(look.opts).filter(([k]) => !ranges.has(k)));
     const userChange = !!seen.current && seen.current !== now;
     seen.current = now;
     const apply = () => paintTheme(look, s.theme, s.accent);

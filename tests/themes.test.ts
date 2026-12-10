@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "fs";
 import { accentOf, entryOf, forcedMode, modesOf, newerVersion, normalizeTheme, optionsOf, optionValues, parseIndex, parseThemeCss, parseThemeFile, parseThemeJson, previewLayers, sanitizeCss, slug, swatchOf, themeCss, type ThemePack } from "../src/lib/themes";
 import { BUILTIN } from "../src/features/themes/builtin";
-import { choosePatch } from "../src/features/themes/useTheme";
+import { choosePatch, lockText, lookOf } from "../src/features/themes/useTheme";
 import { DEFAULTS } from "../src/lib/settings";
 
 describe("主题包校验", () => {
@@ -132,10 +132,28 @@ describe("材质、图片、选项", () => {
     expect(previewLayers(p, "light")).toEqual({ desk: `url("${png}") 0 0 / 128px #eee`, pane: undefined, main: "#fff", sheet: true });
     expect(previewLayers(normalizeTheme({ id: "c", name: "C", light: { bg: "#fff" } }) as ThemePack, "light")).toBeNull();
   });
-  it("雾面：默认是深色玻璃，外观固定为深色；选「跟随外观」就跟着设置走", () => {
+  it("雾面：默认玻璃跟随系统，白天浅色、晚上深色；选了深色就固定深色", () => {
     const w = BUILTIN.find((t) => t.id === "wumian")!;
-    expect(forcedMode(w, optionValues(w, undefined, true), true)).toBe("dark");
-    expect(forcedMode(w, optionValues(w, { glass: "auto" }, true), true)).toBeNull();
+    const v = optionValues(w, undefined, true);
+    expect(forcedMode(w, v, true, false)).toBe("light");
+    expect(forcedMode(w, v, true, true)).toBe("dark");
+    expect(forcedMode(w, { ...v, glass: "dark" }, true, false)).toBe("dark");
+  });
+  it("滑块选项：范围、步长、默认值都校验；存着的值夹回范围并对齐步长", () => {
+    const t = normalizeTheme({ id: "r", name: "R", options: [
+      { id: "clear", label: "通透", type: "range", min: 0, max: 90, step: 5, unit: "%", default: "63" },
+      { id: "bad", label: "坏的", type: "range", min: 10, max: 10 },
+    ] }) as ThemePack;
+    expect(t.options).toEqual([{ id: "clear", label: "通透", type: "range", min: 0, max: 90, step: 5, unit: "%", default: "65" }]);
+    expect(optionValues(t, { clear: "120" }, false)).toEqual({ clear: "90" });
+    expect(optionValues(t, { clear: "12" }, false)).toEqual({ clear: "10" });
+    expect(optionValues(t, { clear: "abc" }, false)).toEqual({ clear: "65" });
+  });
+  it("只有一种外观的主题：外观固定，不管「外观」设置是什么", () => {
+    const yedu = BUILTIN.find((t) => t.id === "yedu")!;
+    const look = lookOf(yedu, { theme: "light", themeOpts: {} }, false);
+    expect(look).toMatchObject({ mode: "dark", forced: true, lock: "single" });
+    expect(lockText(look)).toBe("「夜读」只有深色外观");
   });
 });
 
