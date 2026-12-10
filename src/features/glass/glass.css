@@ -31,7 +31,8 @@
   --lg-pop-sh: 0 0 0 .5px rgb(0 0 0 / .08), 0 12px 32px -8px rgb(40 30 70 / .22);
   --lg-dlg-sh: 0 0 0 .5px rgb(0 0 0 / .08), 0 28px 70px -16px rgb(40 30 70 / .32);
   --lg-dlg: rgb(255 255 255 / .86);    /* 大对话框的底：比浮层再实一点，后面的正文不透上来 */
-  --lg-pop: rgb(255 255 255 / .9);     /* 菜单、浮窗的底：常常压在正文上，字不能透上来 */
+  --lg-pop: rgb(255 255 255 / .9);
+  --lg-pop-in: rgb(255 255 255 / .97); /* 面板里面的浮层：模糊可能失效，见下文「压在面板里的浮层」 */     /* 菜单、浮窗的底：常常压在正文上，字不能透上来 */
 }
 :root[data-kit="glass"][data-mode="dark"] {
   --lg-ink: rgb(255 255 255 / .9);
@@ -47,6 +48,7 @@
   --lg-dlg-sh: 0 0 0 .5px rgb(255 255 255 / .1), 0 28px 70px -16px rgb(0 0 0 / .65);
   --lg-dlg: rgb(30 30 44 / .86);
   --lg-pop: rgb(34 34 48 / .92);
+  --lg-pop-in: rgb(34 34 48 / .97);
 }
 /* 玻璃的颜色：两种外观都是很薄的一层白（AutoGlass 里 tint：浅色 12%、深色 6%），主要透出后面的壁纸。
    深色下盖灰、盖黑都会让壁纸发闷 */
@@ -203,6 +205,10 @@
 :root[data-kit="glass"] .hm-editor .cm-search .cm-button:hover { background: var(--lg-ctl-h); }
 :root[data-kit="glass"] .hm-editor .cm-search button[name=close] { top: 13px; right: 12px; border-radius: 999px; }
 :root[data-kit="glass"] .hm-editor .cm-search button[name=close]:hover { background: var(--lg-ctl-h); }
+/* 压在面板里的浮层（格式栏、斜杠菜单、批注气泡、查找条、表格工具条……）：三块面板自己有 backdrop-filter，
+   Chromium（Windows 的 WebView2）里它成了里面元素的「背景根」，浮层的模糊取不到正文，字会清清楚楚地透上来。
+   所以面板里的浮层底色几乎不透明，模糊失效时也不露字；挂在 body 上的菜单、对话框仍是 90% 加模糊 */
+:root[data-kit="glass"] :is(.main, .side, .panel) :is(.hm-fbar, .ftb, .menu, .select-pop, .pop, .hm-float, .hm-linktip, .hm-fntip, .hm-citetip, .hm-mathtip, .hm-fpeek, .ins, .hm-notebub, .cm-tooltip.hm-slash, .cm-tooltip-autocomplete, .cm-search) { background: var(--lg-pop-in); }
 :root[data-kit="glass"] .toast { border-radius: 999px; padding: 10px 18px; border: 0; background: var(--lg-pop); box-shadow: var(--lg-pop-sh); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
 :root[data-kit="glass"] :is(.menu-item, .opt, .um-item, .ins-row, .srow, .pi, .s-list > *) { border-radius: 9px; }
 :root[data-kit="glass"] :is(.menu-item.hi:not(:disabled), .opt.hi, .ins-row.sel, .srow.sel, .pi.sel) { background: var(--lg-ctl-h); color: var(--fg); }
