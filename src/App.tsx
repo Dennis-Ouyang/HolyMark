@@ -31,6 +31,7 @@ import { useSymbols } from "./features/useSymbols";
 import { UpdateChip } from "./features/updater/UpdateUI";
 import { FEEDBACK_URL, UserBar } from "./features/profile/UserBar";
 import { useApplyTheme } from "./features/themes/useTheme";
+import { supports } from "./lib/themes";
 import { checkNow, lastVersionChange, updater, useAutoUpdate } from "./features/updater/useUpdater";
 import { releaseUrl } from "./features/updater/updater";
 import { useReading } from "./features/useReading";
@@ -183,8 +184,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dlg]);
 
-  // 主题和外观（features/themes）：颜色 token、额外 CSS、主题色
-  useApplyTheme(s);
+  // 主题和外观（features/themes）：颜色与材质 token、样式、选项、额外 CSS、主题色
+  const look = useApplyTheme(s);
+  /** 主题推荐的标题、正文字体：只在用户没改过字体（还是默认的系统字体）、这一篇也没单独设字体时用 */
+  const themeFont = (role: "f-head" | "f-body") => (look.pack.style?.[role] && supports(look.pack, look.mode) ? `var(--${role})` : "");
 
   useEffect(() => { getBackend().then(setBe); }, []);
   useEffect(() => { be?.listFonts().then(setFonts).catch(() => setFonts([])); }, [be]);
@@ -282,8 +285,8 @@ export default function App() {
   const previewKey = `${s.syntax}|${bib.length}|${bibSig}`;
 
   const editorStyle = {
-    "--ed-h": editorFont(layout["heading-font"] || s.headingFont, "heading"),
-    "--ed-b": editorFont(layout["body-font"] || s.bodyFont, "body"),
+    "--ed-h": (!layout["heading-font"] && s.headingFont === DEFAULTS.headingFont && themeFont("f-head")) || editorFont(layout["heading-font"] || s.headingFont, "heading"),
+    "--ed-b": (!layout["body-font"] && s.bodyFont === DEFAULTS.bodyFont && themeFont("f-body")) || editorFont(layout["body-font"] || s.bodyFont, "body"),
     "--ed-size": `${+layout["font-size"] || s.fontSize}px`,
     "--ed-lh": String(+layout["line-height"] || s.lineHeight),
     "--measure": `${+layout["measure"] || s.measure}em`,

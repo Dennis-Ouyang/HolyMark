@@ -7,6 +7,8 @@ export interface Settings {
   theme: "system" | "light" | "dark";
   /** 主题（配色方案，见 lib/themes.ts）：随应用附带的或装在本机的主题 id */
   themeId: string;
+  /** 各主题自己的选项：{ 主题 id: { 选项 id: 值 } }，只记改过的 */
+  themeOpts: Record<string, Record<string, string>>;
   /** 主题色（按钮、选中、光标的颜色）；"theme" 表示用主题自带的 */
   accent: AccentName | "theme";
   headingFont: string;
@@ -111,6 +113,7 @@ export const DEFAULTS: Settings = {
   sideWidth: 248,
   panelWidth: 300,
   autoUpdate: true,
+  themeOpts: {},
   v: 3,
 };
 
@@ -164,6 +167,7 @@ export function loadSettings(): Settings {
   // 嵌套的设置：新加的规则用默认值
   out.tidy = { ...TIDY_DEFAULTS, ...(saved.tidy || {}) };
   if (!out.shortcuts || typeof out.shortcuts !== "object") out.shortcuts = {};
+  if (!out.themeOpts || typeof out.themeOpts !== "object" || Array.isArray(out.themeOpts)) out.themeOpts = {};
   if (!(out.accent in ACCENTS) && out.accent !== "theme") out.accent = "indigo";
   if (typeof out.themeId !== "string" || !out.themeId) out.themeId = "default";
   return out;

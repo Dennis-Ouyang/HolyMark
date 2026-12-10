@@ -15,7 +15,7 @@ function load(): ThemePack[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
     if (!Array.isArray(raw)) return [];
-    return raw.map(normalizeTheme).filter((t): t is ThemePack => typeof t !== "string" && !BUILTIN_IDS.has(t.id));
+    return raw.map((x) => normalizeTheme(x)).filter((t): t is ThemePack => typeof t !== "string" && !BUILTIN_IDS.has(t.id));
   } catch { return []; }
 }
 function commit(next: ThemePack[]) {

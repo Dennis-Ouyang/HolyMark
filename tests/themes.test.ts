@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "fs";
-import { accentOf, entryOf, modesOf, newerVersion, normalizeTheme, parseIndex, parseThemeCss, parseThemeFile, parseThemeJson, sanitizeCss, slug, swatchOf, themeCss, type ThemePack } from "../src/lib/themes";
+import { accentOf, entryOf, forcedMode, modesOf, newerVersion, normalizeTheme, optionsOf, optionValues, parseIndex, parseThemeCss, parseThemeFile, parseThemeJson, previewLayers, sanitizeCss, slug, swatchOf, themeCss, type ThemePack } from "../src/lib/themes";
 import { BUILTIN } from "../src/features/themes/builtin";
 import { choosePatch } from "../src/features/themes/useTheme";
 import { DEFAULTS } from "../src/lib/settings";
@@ -83,6 +83,62 @@ describe("生成样式和预览", () => {
   });
 });
 
+describe("材质、图片、选项", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  const raw = {
+    id: "m", name: "M",
+    style: { "f-ui": "serif", rs: 0.5, blur: "blur(20px) saturate(1.2)", gap: "url(x)", evil: "1" },
+    images: { tex: png, far: "https://evil.example/a.png", local: "/assets/a.webp", "Bad Name": png },
+    light: { desk: "var(--img-tex) 0 0 / 256px #eee", page: "#fff", bg: "#fafafa" },
+    dark: { desk: "#111", bg: "#000" },
+    backdrop: { window: true, image: "tex", custom: true },
+    options: [
+      { id: "glass", label: "玻璃", type: "choice", choices: [["dark", "深色"], ["light", "浅色"], ["auto", "跟随外观"]], default: "dark", mode: { dark: "dark", light: "light", auto: "sepia" } },
+      { id: "grid", label: "网格", type: "toggle", default: true },
+      { id: "backdrop", label: "冒名", type: "toggle", default: "on" },
+      { id: "one", label: "只有一项", type: "choice", choices: [["a", "A"]], default: "a" },
+    ],
+  };
+  const p = normalizeTheme(raw) as ThemePack;
+  it("样式只收白名单里的键，模糊只收滤镜函数", () => {
+    expect(p.style).toEqual({ "f-ui": "serif", rs: "0.5", blur: "blur(20px) saturate(1.2)" });
+    expect(normalizeTheme({ ...raw, style: { blur: "url(#f)" } }) as ThemePack).not.toHaveProperty("style.blur");
+  });
+  it("图片只收内嵌的 data:；打包地址只有附带主题能用", () => {
+    expect(p.images).toEqual({ tex: png });
+    expect((normalizeTheme(raw, true) as ThemePack).images).toEqual({ tex: png, local: "/assets/a.webp" });
+  });
+  it("选项：坏的、和「背景」重名的、只有一项的都不要；外观映射只留 light / dark", () => {
+    expect(p.options?.map((o) => o.id)).toEqual(["glass", "grid"]);
+    expect(p.options?.[0].mode).toEqual({ dark: "dark", light: "light" });
+    expect(p.options?.[1].default).toBe("on");
+  });
+  it("能透出桌面时才有「透出桌面」；默认值是第一项", () => {
+    expect(optionsOf(p, true)[0]).toMatchObject({ id: "backdrop", default: "window" });
+    expect(optionsOf(p, false)[0].choices?.map((c) => c[0])).toEqual(["image", "custom"]);
+  });
+  it("选项值：存着的不在选项里就用默认；选项能固定外观", () => {
+    const v = optionValues(p, { glass: "light", grid: "maybe", backdrop: "window" }, false);
+    expect(v).toEqual({ backdrop: "image", glass: "light", grid: "on" });
+    expect(forcedMode(p, v, false)).toBe("light");
+    expect(forcedMode(p, { ...v, glass: "auto" }, false)).toBeNull();
+  });
+  it("生成的样式：样式和图片在 html:root，颜色和材质在 :root:root:root", () => {
+    const css = themeCss(p, "light");
+    expect(css).toContain(`html:root{--f-ui:serif;--rs:0.5;--blur:blur(20px) saturate(1.2);--img-tex:url("${png}");}`);
+    expect(css).toContain(":root:root:root{--desk:var(--img-tex) 0 0 / 256px #eee;--page:#fff;--bg:#fafafa;}");
+  });
+  it("预览卡片：图片换成真实地址，纹理尺寸减半；没有材质的主题不画", () => {
+    expect(previewLayers(p, "light")).toEqual({ desk: `url("${png}") 0 0 / 128px #eee`, pane: undefined, main: "#fff", sheet: true });
+    expect(previewLayers(normalizeTheme({ id: "c", name: "C", light: { bg: "#fff" } }) as ThemePack, "light")).toBeNull();
+  });
+  it("雾面：默认是深色玻璃，外观固定为深色；选「跟随外观」就跟着设置走", () => {
+    const w = BUILTIN.find((t) => t.id === "wumian")!;
+    expect(forcedMode(w, optionValues(w, undefined, true), true)).toBe("dark");
+    expect(forcedMode(w, optionValues(w, { glass: "auto" }, true), true)).toBeNull();
+  });
+});
+
 describe("换上主题", () => {
   const dark = BUILTIN[0];
   it("只有深色的主题把外观切过去，并换上主题自带的主题色", () => {
@@ -97,7 +153,8 @@ describe("换上主题", () => {
 
 describe("附带主题和主题市场", () => {
   it("附带的主题都能通过校验，id 不重复", () => {
-    for (const t of BUILTIN.slice(1)) expect(normalizeTheme(t)).toEqual(t);
+    // 附带的主题是可信的：纹理图片用打包后的地址，不必内嵌成 data:
+    for (const t of BUILTIN.slice(1)) expect(normalizeTheme(t, true)).toEqual(t);
     expect(new Set(BUILTIN.map((t) => t.id)).size).toBe(BUILTIN.length);
   });
   it("public/themes/index.json 和主题文件对得上（改了主题文件要跑 npx vite-node scripts/theme-index.ts）", () => {

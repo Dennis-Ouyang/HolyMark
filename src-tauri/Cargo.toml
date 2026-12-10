@@ -1,6 +1,6 @@
 [package]
 name = "holymark"
-version = "0.15.2"
+version = "0.16.0"
 description = "HolyMark：面向长篇中文写作的本地 Markdown 编辑器"
 edition = "2021"
 
@@ -12,7 +12,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset"] }
+tauri = { version = "2", features = ["protocol-asset", "macos-private-api"] }
 tauri-plugin-dialog = "2"
 # 应用内检查更新和自动更新（从 GitHub Releases 取，用自己的更新签名校验），装好后重新启动
 tauri-plugin-updater = "2"

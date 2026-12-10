@@ -1,8 +1,12 @@
 /**
  * 主题包（纯函数，不碰 DOM）：解析、校验、生成要插进页面的样式。
  *
- * 一套主题 = 浅色、深色两组颜色 token（可以只给一组）+ 可选的主题色 + 可选的额外 CSS。
- * - token 只认白名单里的名字（界面和正文用到的那些颜色），值不能带 url()、花括号、分号；
+ * 一套主题 = 浅色、深色两组颜色与材质 token（可以只给一组）+ 两种外观共用的样式（字体、圆角、间距）
+ * + 纹理图片 + 主题自己的选项 + 可选的主题色 + 可选的额外 CSS。界面结构和交互不归主题管，主题只换这些变量。
+ * - token 只认白名单里的名字，值不能带 url()、花括号、分号；要用图片就写 var(--img-名字)，图片放在 images 里；
+ * - images 只收 data: 内嵌的 png / jpeg / webp（随应用附带的主题可以用打包进来的地址）；
+ * - options 是主题自己的设置项（单选、开关），选的值写在根元素的 data-o-<id> 上，主题的额外 CSS 按它改变量；
+ * - backdrop 声明这套主题的底是一张图或者透出桌面（窗口半透明），应用会补上「背景」选项；
  * - 额外 CSS 去掉 @import 和指向外部的 url()，只留 data: 内嵌的字体和图片；
  * - 也能直接导入一个 .css 文件（Typora 那种写法）：顶上注释里写 @name / @author / @mode，
  *   `:root { --bg: … }` 里的变量提成 token，其余规则原样当额外 CSS。
@@ -27,9 +31,42 @@ export interface ThemePack {
   dark?: Tokens;
   /** 主题色：预设名，或自带的 [主色, 文字色] 浅深各一对 */
   accent?: AccentName | { light: AccentPair; dark: AccentPair };
+  /** 两种外观共用的样式：字体、圆角、间距、图标线宽（见 STYLE_KEYS） */
+  style?: Tokens;
+  /** 纹理图片：名字 → 地址。token 里用 var(--img-名字) 引用 */
+  images?: Record<string, string>;
+  /** 主题自己的设置项，显示在「设置 → 主题」里 */
+  options?: ThemeOption[];
+  /** 底是一张图还是透出桌面；有它时应用会补上「背景」选项 */
+  backdrop?: Backdrop;
   /** 额外 CSS（两种外观都生效；要分开写用 :root[data-mode="dark"] 开头的选择器） */
   css?: string;
 }
+
+/** 主题选项：单选（choices）或开关（toggle，值是 "on" / "off"） */
+export interface ThemeOption {
+  id: string;
+  label: string;
+  hint?: string;
+  type: "choice" | "toggle";
+  /** 单选的选项：[值, 显示的名字] */
+  choices?: [string, string][];
+  default: string;
+  /** 选了某个值时固定用哪种外观（比如「深色玻璃」→ dark）；没写的值跟着「外观」设置走 */
+  mode?: Record<string, Mode>;
+}
+
+export interface Backdrop {
+  /** 能不能透出桌面（窗口半透明加系统的模糊材质）；只在 macOS、Windows 的桌面版里生效 */
+  window?: boolean;
+  /** 默认的背景图，images 里的名字 */
+  image?: string;
+  /** 允许用户换成自己的图片 */
+  custom?: boolean;
+}
+
+/** 应用替有 backdrop 的主题补上的选项，id 是保留的 */
+export const BACKDROP_OPT = "backdrop";
 
 /** 主题能改的颜色（不带 --）。和 app.css、features.css 顶上的 token 一一对应 */
 export const TOKENS = [
@@ -42,8 +79,26 @@ export const TOKENS = [
   "paper-cream", "paper-gray",
   // 正文专用：正文文字、标题颜色、引用竖线、链接
   "body-fg", "h-fg", "quote-line", "link",
+  // 材质：窗口底（桌面）、两侧栏、正文区、标题栏和状态栏、功能区、纸页，以及它们的分隔线和阴影
+  "desk", "pane", "pane-line", "main-bg", "bar", "ribbon-bg", "page", "page-line", "page-sh", "panel-sh",
 ] as const;
 const TOKEN_SET = new Set<string>(TOKENS);
+
+/**
+ * 两种外观共用的样式（不带 --）：
+ * - f-ui / f-head / f-body：界面、标题、正文字体（标题和正文字体只是推荐，用户在设置里选过的优先）；
+ * - head-w / head-ls：正文标题的字重和字距；
+ * - rs：圆角倍数（1 = 默认，0.3 很方，1.5 很圆）；r-panel / r-page：面板、纸页的圆角；
+ * - gap：两侧栏、正文区之间的缝（0 = 连成一整块）；page-pad / page-top：纸页左右多出的边、离顶部的距离；
+ * - blur：面板的背景模糊（backdrop-filter 的写法，比如 blur(24px) saturate(1.3)）；icon-stroke：图标线宽。
+ */
+export const STYLE_KEYS = ["f-ui", "f-head", "f-body", "head-w", "head-ls", "rs", "r-panel", "r-page", "gap", "page-pad", "page-top", "blur", "icon-stroke"] as const;
+const STYLE_SET = new Set<string>(STYLE_KEYS);
+const BLUR_RE = /^(none|((blur|saturate|brightness|contrast)\(\s*[\d.]+(px|%)?\s*\)\s*)+)$/;
+const OPT_ID = /^[a-z][a-z0-9-]{0,23}$/;
+const OPT_VAL = /^[a-z0-9][a-z0-9-]{0,23}$/;
+const IMG_RE = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i;
+const MAX_IMG = 1.5 * 1024 * 1024;
 
 /** 默认主题（app.css）里预览卡片要用到的几项，用来给只改了一部分颜色的主题补齐预览 */
 export const BASE: Record<Mode, Tokens> = {
@@ -85,6 +140,66 @@ function cleanTokens(t: unknown): Tokens | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+function cleanStyle(t: unknown): Tokens | undefined {
+  if (!t || typeof t !== "object" || Array.isArray(t)) return undefined;
+  const out: Tokens = {};
+  for (const [k0, v] of Object.entries(t as Record<string, unknown>)) {
+    const k = k0.replace(/^--/, "");
+    const val = cleanValue(typeof v === "number" ? String(v) : v);
+    if (!STYLE_SET.has(k) || !val) continue;
+    if (k === "blur" && !BLUR_RE.test(val)) continue;
+    out[k] = val;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** 纹理图片：只收 data: 内嵌的 png / jpeg / webp，每张不超过 1.5 MB */
+function cleanImages(t: unknown, trusted = false): Record<string, string> | undefined {
+  if (!t || typeof t !== "object" || Array.isArray(t)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(t as Record<string, unknown>)) {
+    if (!OPT_ID.test(k) || typeof v !== "string") continue;
+    if (IMG_RE.test(v) && v.length <= MAX_IMG * 1.37) out[k] = v;
+    else if (trusted && /^(\/|\.\/|blob:|https?:\/\/(localhost|tauri\.localhost|asset\.localhost))[^"'()\s]*$/.test(v)) out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function cleanOptions(t: unknown): ThemeOption[] | undefined {
+  if (!Array.isArray(t)) return undefined;
+  const out: ThemeOption[] = [];
+  const seen = new Set<string>([BACKDROP_OPT]);
+  for (const o of t.slice(0, 8)) {
+    if (!o || typeof o !== "object") continue;
+    const r = o as Record<string, unknown>;
+    const id = typeof r.id === "string" ? r.id : "", label = typeof r.label === "string" ? r.label.trim().slice(0, 16) : "";
+    if (!OPT_ID.test(id) || seen.has(id) || !label) continue;
+    const hint = typeof r.hint === "string" && r.hint.trim() ? r.hint.trim().slice(0, 60) : undefined;
+    if (r.type === "toggle") {
+      out.push({ id, label, ...(hint ? { hint } : {}), type: "toggle", default: r.default === "on" || r.default === true ? "on" : "off" });
+    } else {
+      const choices = Array.isArray(r.choices) ? (r.choices as unknown[]).filter((c): c is [string, string] => Array.isArray(c) && c.length === 2 && typeof c[0] === "string" && OPT_VAL.test(c[0]) && typeof c[1] === "string" && !!c[1].trim()).slice(0, 5).map(([v, l]) => [v, l.trim().slice(0, 8)] as [string, string]) : [];
+      if (choices.length < 2) continue;
+      const def = typeof r.default === "string" && choices.some((c) => c[0] === r.default) ? r.default : choices[0][0];
+      const mode: Record<string, Mode> = {};
+      if (r.mode && typeof r.mode === "object") for (const [v, m] of Object.entries(r.mode as Record<string, unknown>)) if ((m === "light" || m === "dark") && choices.some((c) => c[0] === v)) mode[v] = m;
+      out.push({ id, label, ...(hint ? { hint } : {}), type: "choice", choices, default: def, ...(Object.keys(mode).length ? { mode } : {}) });
+    }
+    seen.add(id);
+  }
+  return out.length ? out : undefined;
+}
+
+function cleanBackdrop(t: unknown, images: Record<string, string> | undefined): Backdrop | undefined {
+  if (!t || typeof t !== "object" || Array.isArray(t)) return undefined;
+  const r = t as Record<string, unknown>;
+  const b: Backdrop = {};
+  if (r.window === true) b.window = true;
+  if (typeof r.image === "string" && images?.[r.image]) b.image = r.image;
+  if (r.custom === true) b.custom = true;
+  return b.window || b.image || b.custom ? b : undefined;
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
 function cleanAccent(a: unknown): ThemePack["accent"] {
   if (typeof a === "string") return a in ACCENTS ? (a as AccentName) : undefined;
@@ -120,7 +235,7 @@ export function slug(name: string): string {
 }
 
 /** 校验并整理一个主题包（JSON 对象）。出错时返回一句给人看的原因 */
-export function normalizeTheme(raw: unknown): ThemePack | string {
+export function normalizeTheme(raw: unknown, trusted = false): ThemePack | string {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "这不是一个主题文件";
   const r = raw as Record<string, unknown>;
   const name = typeof r.name === "string" ? r.name.trim().slice(0, 40) : "";
@@ -132,8 +247,10 @@ export function normalizeTheme(raw: unknown): ThemePack | string {
     id, name,
     author: str("author", 40), version: str("version", 20), description: str("description", 120),
     light: cleanTokens(r.light), dark: cleanTokens(r.dark), accent: cleanAccent(r.accent),
+    style: cleanStyle(r.style), images: cleanImages(r.images, trusted), options: cleanOptions(r.options),
     css: typeof r.css === "string" && r.css.trim() ? sanitizeCss(r.css) : undefined,
   };
+  p.backdrop = cleanBackdrop(r.backdrop, p.images);
   // 去掉 undefined，存进 localStorage 时干净一点
   for (const k of Object.keys(p) as (keyof ThemePack)[]) if (p[k] === undefined) delete p[k];
   return p;
@@ -209,7 +326,47 @@ export function themeCss(p: ThemePack | undefined, mode: Mode): string {
   if (!p || !supports(p, mode)) return "";
   const t = p[mode] ?? {};
   const decl = Object.entries(t).map(([k, v]) => `--${k}:${v};`).join("");
-  return (decl ? `:root:root:root{${decl}}\n` : "") + (p.css ? p.css + "\n" : "");
+  // 样式和图片用 html:root（比 :root 高一点），主题的额外 CSS 里用 :root[data-o-…] 就能按选项改掉它们
+  const style = Object.entries(p.style ?? {}).map(([k, v]) => `--${k}:${v};`).join("")
+    + Object.entries(p.images ?? {}).map(([k, v]) => `--img-${k}:url("${v}");`).join("");
+  return (style ? `html:root{${style}}\n` : "") + (decl ? `:root:root:root{${decl}}\n` : "") + (p.css ? p.css + "\n" : "");
+}
+
+/** 主题的全部选项：有 backdrop 时在前面补上「背景」；native 表示这台电脑能透出桌面 */
+export function optionsOf(p: ThemePack | undefined, native: boolean): ThemeOption[] {
+  if (!p) return [];
+  const out: ThemeOption[] = [];
+  const b = p.backdrop;
+  if (b) {
+    const ch: [string, string][] = [];
+    if (b.window && native) ch.push(["window", "透出桌面"]);
+    if (b.image) ch.push(["image", "主题壁纸"]);
+    if (b.custom) ch.push(["custom", "我的图片"]);
+    const hint = ch[0][0] === "window" ? "透出桌面时，窗口后面的内容隔着毛玻璃隐约可见" : "垫在玻璃后面的图，先模糊再透上来";
+    if (ch.length > 1) out.push({ id: BACKDROP_OPT, label: "背景", hint, type: "choice", choices: ch, default: ch[0][0] });
+  }
+  return out.concat(p.options ?? []);
+}
+
+/** 选项固定的外观（比如选了「深色玻璃」）；没有就返回 null，跟着「外观」设置走。主题不支持那种外观时也返回 null */
+export function forcedMode(p: ThemePack | undefined, values: Record<string, string>, native: boolean): Mode | null {
+  if (!p) return null;
+  for (const o of optionsOf(p, native)) {
+    const m = o.mode?.[values[o.id]];
+    if (m && supports(p, m)) return m;
+  }
+  return null;
+}
+
+/** 选项的当前值：存着的值不在选项里（比如主题更新后删了）就用默认值 */
+export function optionValues(p: ThemePack | undefined, saved: Record<string, string> | undefined, native: boolean): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const o of optionsOf(p, native)) {
+    const v = saved?.[o.id];
+    const ok = o.type === "toggle" ? v === "on" || v === "off" : !!o.choices?.some((c) => c[0] === v);
+    out[o.id] = ok ? v! : o.default;
+  }
+  return out;
 }
 
 /** 预览卡片用的颜色：主题自己的，缺的用默认主题补 */
@@ -220,6 +377,27 @@ export function swatchOf(p: ThemePack | undefined, mode: Mode, fallbackAccent: s
     bg: t.bg, surface: t.surface, line: t.line, fg: t.fg, fg2: t["fg-2"], fg3: t["fg-3"], h: t["h-fg"] || t.fg,
     accent: accentOf(p, mode)?.[0] ?? fallbackAccent,
   };
+}
+
+/**
+ * 预览卡片上的材质：桌面、侧栏、正文区三层的 background 写法。主题图片换成真实地址，var(--backdrop) 换成主题壁纸，
+ * var(--desk) 当作透明（那一层直接露出卡片底下的桌面）。没有材质的主题返回 null，卡片只用颜色。
+ */
+export interface Layers { desk?: string; pane?: string; main?: string; sheet?: boolean }
+export function previewLayers(p: ThemePack | undefined, mode: Mode): Layers | null {
+  if (!p || !supports(p, mode)) return null;
+  const t = p[mode] ?? {};
+  if (!t.desk && !t.pane && !t.page && !t["main-bg"]) return null;
+  const img = (k: string) => p.images?.[k];
+  const bd = p.backdrop?.image && img(p.backdrop.image);
+  const fix = (v?: string) => v && v
+    .replace(/var\(--img-([a-z0-9-]+)\)/g, (_, k) => (img(k) ? `url("${img(k)}")` : "none"))
+    .replace(/var\(--backdrop\)/g, bd ? `url("${bd}") center / cover` : "transparent")
+    .replace(/var\(--desk\)/g, "transparent")
+    // 卡片比窗口小得多，纹理的平铺尺寸减半，看上去比例才对
+    .replace(/\/ (\d+)px/g, (_, n) => `/ ${Math.round(+n / 2)}px`);
+  const page = t.page && t.page !== "none" ? t.page : undefined;
+  return { desk: fix(t.desk), pane: fix(t.pane), main: fix(page ?? t["main-bg"]), sheet: !!page };
 }
 
 /** 比较版本号 1.2.10 > 1.2.9；写得不规范的按 0 算 */

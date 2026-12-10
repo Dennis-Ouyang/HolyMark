@@ -1,6 +1,6 @@
 # 制作 HolyMark 主题
 
-HolyMark 的主题只管颜色和少量正文样式：界面和正文的底色、文字、细线、标题颜色，以及一点额外的 CSS。字体、字号、行距、版心宽度仍在「设置 → 编辑器」里由各人自己定；主题也不影响导出的 Word、PDF、HTML。
+HolyMark 的主题是一份配置文件：颜色、材质（纸纹、木纹、毛玻璃）、字体、圆角和间距，可以带纹理图片，也可以给用户几个选项。主题不改变界面的结构：功能区、批注、对话框在所有主题下是同一个样子，只是颜色、材质和字体跟着变。字号、行距、版心宽度仍在「设置 → 编辑器」里由各人自己定；主题也不影响导出的 Word、PDF、HTML。
 
 在「设置 → 主题」里点一下主题卡片就换上。主题有两种写法，选顺手的一种：
 
@@ -27,14 +27,102 @@ HolyMark 的主题只管颜色和少量正文样式：界面和正文的底色�
 
 | 字段 | 说明 |
 |---|---|
-| `id` | 小写字母、数字和连字符，最长 48 个字符。不写就用名称生成。不能叫 `default`，也不能和随应用附带的主题（`xuanzhi`、`sumo`）重名 |
+| `id` | 小写字母、数字和连字符，最长 48 个字符。不写就用名称生成。不能叫 `default`，也不能和随应用附带的主题（`suqian`、`yedu`、`xuanzhi`、`wumian`、`zhongduan`、`sumo`）重名 |
 | `name` | 必填，最长 40 个字 |
 | `author` `version` `description` | 选填。主题市场靠 `version` 判断有没有更新（`1.2.10` 比 `1.2.9` 新） |
 | `light` / `dark` | 两组颜色，可以只给一组：只有深色的主题，换上时外观会自动切到深色；之后切回浅色时用默认配色 |
 | `accent` | 主题色。写预设名（`indigo` `blue` `teal` `green` `amber` `red` `rose` `purple` `graphite`），或者浅色、深色各一对 `[主色, 文字色]`。自带主题色时，「主题色」一行会多出一个「主题自带」，用户仍可以换成别的 |
 | `css` | 额外的 CSS，两种外观都生效。只想在深色时生效，选择器前面加 `:root[data-mode="dark"]` |
+| `style` | 样式：字体、圆角、间距、图标线宽，不分浅深，见下文 |
+| `images` | 纹理图片，`{ "名字": "data:image/webp;base64,…" }`，在颜色和材质里用 `var(--img-名字)` 引用 |
+| `options` | 给用户的选项，显示在「设置 → 主题」里，见下文 |
+| `backdrop` | 玻璃主题的背景，见下文 |
 
 没写的颜色沿用默认主题，所以只改几项也可以。
+
+## 材质、样式和图片
+
+一个纸张主题的例子：
+
+```json
+{
+  "id": "kraft",
+  "name": "牛皮纸",
+  "images": { "kraft": "data:image/webp;base64,UklGR…" },
+  "style": { "f-body": "\"Songti SC\", serif", "rs": ".6", "page-pad": "48px", "page-top": "28px", "r-page": "3px" },
+  "light": {
+    "desk": "var(--img-kraft) 0 0 / 256px #D9C9A8",
+    "main-bg": "var(--desk)",
+    "page": "#FBF8F1",
+    "page-sh": "0 1px 2px rgb(60 40 10 / .08), 0 12px 32px rgb(60 40 10 / .12)",
+    "pane": "#E8DDC6", "pane-line": "#D2C2A2",
+    "bg": "#FBF8F1", "fg": "#2E2618"
+  }
+}
+```
+
+**材质**写在 `light` / `dark` 里，值是 CSS 的 background 写法（颜色、渐变、`var(--img-名字)` 加位置和尺寸都行）：
+
+| 变量 | 是什么 |
+|---|---|
+| `desk` | 窗口最底下那层，桌面 |
+| `pane` `pane-line` | 左右侧栏的底和分隔线 |
+| `main-bg` | 正文区的底（写 `var(--desk)` 就和桌面连成一片） |
+| `bar` | 标题栏和状态栏 |
+| `ribbon-bg` | 功能区 |
+| `page` `page-line` `page-sh` | 纸页：正文垫在一张纸上时，纸的底、边线和阴影 |
+| `panel-sh` | 面板各自浮起时（`gap` 大于 0）的阴影 |
+
+侧栏、正文区的纹理按窗口对齐，和桌面连在一起看不出接缝；纸页跟着正文滚动。
+
+**样式**写在 `style` 里，不分浅深：
+
+| 变量 | 是什么 |
+|---|---|
+| `f-ui` `f-head` `f-body` | 界面、标题、正文的字体。正文和标题字体只在用户没改过「设置 → 编辑器」里的字体时生效 |
+| `head-w` `head-ls` | 标题的字重和字距 |
+| `rs` | 圆角倍数，`1` 是默认，`.4` 更方、`1.3` 更圆 |
+| `r-panel` `r-page` | 浮起的面板、纸页的圆角 |
+| `gap` | 面板之间的缝，大于 0 时三栏各自浮起 |
+| `page-pad` `page-top` | 纸页左右多出的内边距、离顶部的距离 |
+| `blur` | 面板的背景模糊，只能写 `blur()` `saturate()` `brightness()` `contrast()` |
+| `icon-stroke` | 图标线宽，默认 `1.75` |
+
+**图片**只收 `data:` 内嵌的 png、jpeg、webp，每张不超过 1.5 MB。平铺用的纹理要四边无缝，做得浓一些也没关系，在主题里叠一层半透明的纸色就能压淡：`linear-gradient(rgb(255 254 251 / .3), rgb(255 254 251 / .3)), var(--img-paper) 0 0 / 256px #FFFEFB`。正文背后的纹理要淡到不干扰读字。
+
+## 选项
+
+```json
+"options": [
+  { "id": "sheet", "label": "版面", "hint": "纸页：正文垫在一张纸上", "type": "choice", "choices": [["paper", "纸页"], ["flat", "平铺"]], "default": "paper" },
+  { "id": "grid", "label": "网格", "type": "toggle", "default": "on" }
+]
+```
+
+- `type` 是 `choice`（2–5 项选一项，显示成分段控件）或 `toggle`（开关，值是 `on` / `off`）；最多 8 个选项，名称不超过 8 个字比较好看。
+- 选中的值写在根元素的 `data-o-<id>` 上，在 `css` 里按它改变量：
+
+  ```css
+  :root[data-o-sheet="flat"] { --page-pad: 0px; --page-top: 0px }
+  :root:root:root[data-o-sheet="flat"] { --page: none; --page-sh: none }
+  ```
+
+  颜色和材质变量是用 `:root:root:root` 写进去的，按选项改它们时选择器也要写三个 `:root`；样式和图片变量用一个 `:root[data-o-…]` 就够。
+- 选项可以固定外观：`"mode": { "dark": "dark", "light": "light" }` 表示选了 `dark` 这一项就固定用深色。这时「外观」一行变灰，并写明原因。
+
+## 玻璃主题（背景）
+
+```json
+"backdrop": { "window": true, "image": "dusk", "custom": true }
+```
+
+声明了 `backdrop` 的主题会多一项「背景」：
+
+- `window`：透出桌面。只有 macOS、Windows 的桌面版有：窗口变透明，系统在后面铺一层毛玻璃（macOS 的 HUD 材质、Windows 的亚克力）；
+- `image`：主题自带的壁纸，填 `images` 里的名字；
+- `custom`：用户自己选的图片，只存在那台电脑上。
+
+主题里用 `var(--backdrop)` 引用这一层，把半透明的玻璃色叠在上面：`"desk": "linear-gradient(rgb(16 18 24 / .52), rgb(16 18 24 / .52)), var(--backdrop)"`。垫图时整层会模糊一次，看上去就是毛玻璃。玻璃色的不透明度请按「后面是纯白或纯黑」的最坏情况算，正文对比度不低于 4.5:1。
 
 ## CSS 写法
 
@@ -84,7 +172,7 @@ HolyMark 的主题只管颜色和少量正文样式：界面和正文的底色�
 | `scrim` | 对话框后面的遮罩 |
 | `paper-cream` `paper-gray` | 「纸张底色」的米白、护眼灰 |
 
-值可以是颜色、`rgba()`、`color-mix()`、阴影；不能带 `url()`、分号和花括号。
+值可以是颜色、`rgba()`、`color-mix()`、渐变、阴影；不能带 `url()`、分号和花括号（图片请放进 `images`，用 `var(--img-名字)` 引用）。
 
 ## 额外 CSS 里常用的类名
 
@@ -97,7 +185,7 @@ HolyMark 的主题只管颜色和少量正文样式：界面和正文的底色�
 | `.hm-editor .cm-content` | 整个正文 |
 | `.side` `.panel` `.titlebar` `.statusbar` | 左栏、右栏、标题栏、状态栏 |
 
-根元素上有三个属性可以用来写选择器：`data-mode`（实际是 `light` 还是 `dark`）、`data-skin`（当前主题的 id）、`data-theme`（用户选的外观，跟随系统时没有）。
+根元素上有这些属性可以用来写选择器：`data-mode`（实际是 `light` 还是 `dark`）、`data-skin`（当前主题的 id）、`data-theme`（用户选的外观，跟随系统时没有）、`data-o-<id>`（选项的值）、`data-backdrop`（背景：`window` / `image` / `custom`）。
 
 出于安全考虑，额外 CSS 里的 `@import` 和指向网络、本机文件的 `url()` 会被去掉；字体和图片请用 `data:` 内嵌。CSS 最大 256 KB。
 

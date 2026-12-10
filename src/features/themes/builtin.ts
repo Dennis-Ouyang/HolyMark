@@ -1,24 +1,140 @@
 /**
  * 随应用附带、不能卸载的主题。主题市场里的其余主题在 public/themes/，装了以后存在本机（store.ts）。
  * 颜色的取法：底色和文字在同一个色相里拉开明度，次要文字逐级降灰；主题色浅色、深色各一对（主色、文字色）。
+ *
+ * 纸纹上常叠一层半透明的纸色：纹理图本身做得浓一些，主题里按需要压淡，不用为每种浓淡各生成一张图。
+ * 带材质的几套（素笺、夜读、宣纸、雾面、终端）和第三方主题用的是同一种写法：颜色与材质 token、样式、纹理图片、选项、额外 CSS，
+ * 界面代码里没有为哪一套写特例。纹理图片在 textures/，由 scripts/theme-textures.py 生成，可以无缝平铺。
  */
 import type { ThemePack } from "../../lib/themes";
+import linen from "./textures/linen.webp";
+import paper from "./textures/paper.webp";
+import paperDark from "./textures/paper-dark.webp";
+import walnut from "./textures/walnut.webp";
+import xuan from "./textures/xuan.webp";
+import xuanDark from "./textures/xuan-dark.webp";
+import dusk from "./textures/dusk.webp";
+
+const SANS = `-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",sans-serif`;
+const SERIF = `"Source Han Serif SC","Noto Serif CJK SC","Noto Serif SC","Songti SC","STSong","SimSun",serif`;
+const MONO = `"JetBrains Mono","SF Mono",Menlo,"Cascadia Mono",Consolas,"PingFang SC","Microsoft YaHei UI",monospace`;
+
+/** 纸页 / 平铺：两套纸张主题共用的选项 */
+const SHEET = { id: "sheet", label: "版面", hint: "纸页：正文垫在一张纸上；平铺：正文区整块是纸", type: "choice" as const, choices: [["paper", "纸页"], ["flat", "平铺"]] as [string, string][], default: "paper" };
 
 export const BUILTIN: ThemePack[] = [
   { id: "default", name: "HolyMark", author: "HolyMark", description: "冷灰与靛蓝，安静、不抢正文" },
   {
-    id: "xuanzhi", name: "宣纸", author: "HolyMark", version: "1.0.0", description: "暖白纸色配赭石，深色是灯下的旧纸",
-    accent: { light: ["#A0612F", "#82491F"], dark: ["#D49A62", "#EBC9A2"] },
+    id: "suqian", name: "素笺", author: "HolyMark", version: "1.0.0", description: "亚麻桌面上一张有纸纹的稿纸，宋体正文",
+    accent: { light: ["#3F5F86", "#34506F"], dark: ["#7E9CC4", "#B5C8E2"] },
+    images: { linen, paper },
+    style: { "f-head": SERIF, "f-body": SERIF, "head-w": "700", "head-ls": ".02em", "r-page": "3px", "page-pad": "48px", "page-top": "28px" },
     light: {
-      bg: "#FBF8F1", surface: "#F4EFE4", raised: "#FFFDF8", hover: "#EDE7DA", line: "#E6DECD", "line-2": "#D9CFBA",
-      fg: "#2B2620", "fg-2": "#6B6152", "fg-3": "#9A8F7E", "h-fg": "#3A2E22", "quote-line": "#D9C9A8", "code-bg": "#F3EDE0", tk: "#B3A68F",
-      "seg-track": "#EEE7D8", "seg-thumb": "#FFFDF8",
+      desk: "var(--img-linen) 0 0 / 256px #ECE9E2", "main-bg": "var(--desk)", pane: "#F3F1EC", "pane-line": "#DDD8CD", "ribbon-bg": "rgb(246 244 239 / .9)",
+      page: "linear-gradient(rgb(255 254 251 / .3), rgb(255 254 251 / .3)), var(--img-paper) 0 0 / 256px #FFFEFB", "page-sh": "0 0 0 1px rgb(60 50 30 / .06), 0 1px 2px rgb(60 50 30 / .06), 0 12px 32px rgb(60 50 30 / .10)",
+      bg: "#F6F4EF", surface: "#F3F1EC", raised: "#FFFFFF", hover: "#EAE6DD", line: "#E2DED4", "line-2": "#D3CDBF",
+      fg: "#2B2925", "fg-2": "#625D53", "fg-3": "#8E887C", "h-fg": "#22201C", link: "#3F5F86", "quote-line": "#D3CDBF", "code-bg": "#F4F1EA", tk: "#B0A99A",
+      "note-bg": "rgb(63 95 134 / .11)", "seg-track": "#ECE8DF", "seg-thumb": "#FFFFFF",
+    },
+    options: [SHEET, { id: "desk", label: "桌面", type: "choice", choices: [["linen", "亚麻"], ["plain", "素色"]], default: "linen" }],
+    css: `:root[data-o-sheet="flat"]{--page-pad:0px;--page-top:0px}
+:root:root:root[data-o-sheet="flat"]{--page:none;--page-sh:none;--main-bg:linear-gradient(rgb(255 254 251 / .3), rgb(255 254 251 / .3)), var(--img-paper) 0 0 / 256px #FFFEFB}
+:root:root:root[data-o-desk="plain"]{--desk:#ECE9E2}`,
+  },
+  {
+    id: "yedu", name: "夜读", author: "HolyMark", version: "1.0.0", description: "胡桃木桌面上一张暖灰的纸，字是米色，夜里不刺眼",
+    accent: { light: ["#A87A3C", "#8A6230"], dark: ["#C49A5A", "#D9B77E"] },
+    images: { walnut, "paper-dark": paperDark },
+    style: { "f-head": SERIF, "f-body": SERIF, "head-w": "700", "head-ls": ".02em", "r-page": "3px", "page-pad": "48px", "page-top": "28px" },
+    dark: {
+      desk: "var(--img-walnut) 0 0 / 512px #1B1713", "main-bg": "var(--desk)", pane: "#1F1A16", "pane-line": "#2E2620", "ribbon-bg": "rgb(31 26 22 / .94)",
+      page: "linear-gradient(rgb(40 34 28 / .55), rgb(40 34 28 / .55)), var(--img-paper-dark) 0 0 / 256px #28221C", "page-sh": "0 0 0 1px rgb(0 0 0 / .35), 0 16px 44px rgb(0 0 0 / .5)",
+      bg: "#221D18", surface: "#1F1A16", raised: "#302922", hover: "#352D25", line: "#3A3129", "line-2": "#4A3F33",
+      fg: "#E3D9C8", "fg-2": "#B0A48F", "fg-3": "#8A7E69", "h-fg": "#EFE6D6", link: "#D2B07A", "quote-line": "#5A4B38", "code-bg": "#2E2721", tk: "#7A6D5A",
+      "note-bg": "rgb(196 154 90 / .18)", "seg-track": "#1C1814", "seg-thumb": "#3A3229",
+    },
+    options: [SHEET, { id: "desk", label: "桌面", type: "choice", choices: [["walnut", "胡桃木"], ["plain", "素色"]], default: "walnut" }],
+    css: `:root[data-o-sheet="flat"]{--page-pad:0px;--page-top:0px}
+:root:root:root[data-o-sheet="flat"]{--page:none;--page-sh:none;--main-bg:linear-gradient(rgb(40 34 28 / .55), rgb(40 34 28 / .55)), var(--img-paper-dark) 0 0 / 256px #28221C}
+:root:root:root[data-o-desk="plain"]{--desk:#1B1713}`,
+  },
+  {
+    id: "xuanzhi", name: "宣纸", author: "HolyMark", version: "2.0.0", description: "整个窗口铺在宣纸上，界面字也用宋体，朱色只点在选中处",
+    accent: { light: ["#A3493D", "#8E3B30"], dark: ["#D07A6A", "#E9B0A4"] },
+    images: { xuan, "xuan-dark": xuanDark },
+    style: { "f-ui": SERIF, "f-head": SERIF, "f-body": SERIF, "head-w": "600", "head-ls": ".1em", rs: ".45", "icon-stroke": "1.5" },
+    light: {
+      desk: "var(--img-xuan) 0 0 / 512px #EEE8DA", pane: "var(--desk)", "main-bg": "var(--desk)", "pane-line": "rgb(90 70 40 / .16)",
+      bg: "#F2EDE2", surface: "#ECE6D8", raised: "#F8F4EA", hover: "rgb(90 70 40 / .07)", line: "rgb(90 70 40 / .15)", "line-2": "rgb(90 70 40 / .25)",
+      fg: "#28231C", "fg-2": "#5E554A", "fg-3": "#857B6D", "h-fg": "#1E1A15", link: "#2F5D62", "quote-line": "rgb(163 73 61 / .35)", "code-bg": "rgb(90 70 40 / .06)", tk: "#A89D8A",
+      "note-bg": "rgb(163 73 61 / .10)", "seg-track": "rgb(90 70 40 / .08)", "seg-thumb": "#F8F4EA",
     },
     dark: {
-      bg: "#1A1713", surface: "#1F1B16", raised: "#26211B", hover: "#2C2620", line: "#322B23", "line-2": "#3E362C",
-      fg: "#E8E1D3", "fg-2": "#B3A895", "fg-3": "#7D7364", "h-fg": "#F0E6D2", "quote-line": "#4A3F31", "code-bg": "#1D1915", tk: "#6E6455",
-      "seg-track": "#1E1A15", "seg-thumb": "#3A3229",
+      desk: "var(--img-xuan-dark) 0 0 / 512px #28231D", pane: "var(--desk)", "main-bg": "var(--desk)", "pane-line": "rgb(240 225 200 / .10)",
+      bg: "#26211B", surface: "#2A251F", raised: "#322C25", hover: "rgb(240 225 200 / .06)", line: "rgb(240 225 200 / .09)", "line-2": "rgb(240 225 200 / .16)",
+      fg: "#E8E0D2", "fg-2": "#B5AA98", "fg-3": "#8C8271", "h-fg": "#F2EADC", link: "#8FC0C2", "quote-line": "rgb(208 122 106 / .4)", "code-bg": "rgb(240 225 200 / .05)", tk: "#706657",
+      "note-bg": "rgb(208 122 106 / .16)", "seg-track": "rgb(0 0 0 / .2)", "seg-thumb": "#3A332B",
     },
+    options: [
+      { id: "texture", label: "纸纹", type: "choice", choices: [["full", "明显"], ["soft", "淡"], ["none", "无"]], default: "full" },
+      { id: "uifont", label: "界面字体", hint: "正文字体在「设置 → 编辑器」里", type: "choice", choices: [["serif", "宋体"], ["sans", "黑体"]], default: "serif" },
+    ],
+    css: `:root:root:root[data-mode="light"][data-o-texture="soft"]{--desk:linear-gradient(rgb(240 235 223 / .55), rgb(240 235 223 / .55)), var(--img-xuan) 0 0 / 512px #EEE8DA}
+:root:root:root[data-mode="dark"][data-o-texture="soft"]{--desk:linear-gradient(rgb(40 35 29 / .55), rgb(40 35 29 / .55)), var(--img-xuan-dark) 0 0 / 512px #28231D}
+:root:root:root[data-mode="light"][data-o-texture="none"]{--desk:#EEE8DA}
+:root:root:root[data-mode="dark"][data-o-texture="none"]{--desk:#28231D}
+:root[data-o-uifont="sans"]{--f-ui:${SANS}}`,
+  },
+  {
+    id: "wumian", name: "雾面", author: "HolyMark", version: "1.0.0", description: "整个窗口是一块磨砂玻璃，可以透出桌面，也可以垫一张图",
+    accent: { light: ["#4E6A9E", "#3D5689"], dark: ["#8DA6D6", "#B9CAEB"] },
+    images: { dusk },
+    backdrop: { window: true, image: "dusk", custom: true },
+    style: { rs: "1.25" },
+    light: {
+      desk: "linear-gradient(rgb(246 247 250 / var(--g-desk, .52)), rgb(246 247 250 / var(--g-desk, .52))), var(--backdrop)",
+      pane: "rgb(255 255 255 / var(--g-pane, .32))", "main-bg": "rgb(255 255 255 / var(--g-main, .38))", "pane-line": "rgb(30 40 70 / .10)",
+      bg: "#F4F6FA", surface: "#EEF1F6", raised: "#FFFFFF", hover: "rgb(30 40 70 / .06)", line: "rgb(30 40 70 / .11)", "line-2": "rgb(30 40 70 / .18)",
+      fg: "#1C212C", "fg-2": "#454C5E", "fg-3": "#636A7E", "h-fg": "#151A24", link: "#3D5689", "quote-line": "rgb(30 40 70 / .2)", "code-bg": "rgb(30 40 70 / .05)", tk: "#8A90A0",
+      "note-bg": "rgb(78 106 158 / .16)", "seg-track": "rgb(30 40 70 / .07)", "seg-thumb": "#FFFFFF",
+    },
+    dark: {
+      desk: "linear-gradient(rgb(16 18 24 / var(--g-desk, .52)), rgb(16 18 24 / var(--g-desk, .52))), var(--backdrop)",
+      pane: "rgb(10 12 16 / var(--g-pane, .32))", "main-bg": "rgb(10 12 16 / var(--g-main, .38))", "pane-line": "rgb(255 255 255 / .08)",
+      bg: "#1A1D24", surface: "#1F232B", raised: "#262A33", hover: "rgb(255 255 255 / .07)", line: "rgb(255 255 255 / .09)", "line-2": "rgb(255 255 255 / .15)",
+      fg: "#ECEEF2", "fg-2": "#B8BEC9", "fg-3": "#9CA3B1", "h-fg": "#F5F6F8", link: "#A9BEE6", "quote-line": "rgb(255 255 255 / .18)", "code-bg": "rgb(255 255 255 / .05)", tk: "#7D8494",
+      "note-bg": "rgb(141 166 214 / .2)", "seg-track": "rgb(0 0 0 / .25)", "seg-thumb": "rgb(255 255 255 / .14)",
+    },
+    options: [
+      { id: "glass", label: "玻璃", hint: "深色玻璃配浅色字，浅色玻璃配深色字", type: "choice", choices: [["dark", "深色"], ["light", "浅色"], ["auto", "跟随外观"]], default: "dark", mode: { dark: "dark", light: "light" } },
+      { id: "density", label: "浓淡", hint: "越浓，后面的东西越看不清，字越清楚", type: "choice", choices: [["thin", "通透"], ["mid", "适中"], ["thick", "浓"]], default: "mid" },
+      { id: "panels", label: "面板", hint: "整体：一整块玻璃；分块：两侧栏和正文区各自浮起", type: "choice", choices: [["whole", "整体"], ["split", "分块"]], default: "whole" },
+    ],
+    // 玻璃色的不透明度（--g-desk 通透 .4 / 适中 .52 / 浓 .66，正文区再叠一层 .38）：按「后面是纯白或纯黑」的最坏情况取，
+    // 正文的对比度分别是 4.8 / 6.3 / 8.7 比 1，都过 4.5:1；平常的桌面没这么极端，看着更清楚
+    css: `:root[data-o-density="thin"]{--g-desk:.4}
+:root[data-o-density="thick"]{--g-desk:.66}
+:root[data-o-panels="split"]{--gap:10px;--r-panel:14px}
+:root:root:root[data-o-panels="split"]{--pane-line:transparent;--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .12), 0 10px 30px rgb(0 0 0 / .2)}
+:root:root:root[data-mode="light"][data-o-panels="split"]{--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .6), 0 10px 30px rgb(30 40 70 / .1)}`,
+  },
+  {
+    id: "zhongduan", name: "终端", author: "HolyMark", version: "1.0.0", description: "冷灰深底、淡网格、等宽界面字，直角细线",
+    accent: { light: ["#3D7F78", "#2F6660"], dark: ["#6AA7A0", "#8CC4BD"] },
+    style: { "f-ui": MONO, "f-head": MONO, "head-w": "600", "head-ls": "0", rs: ".35", "icon-stroke": "1.5" },
+    dark: {
+      desk: "linear-gradient(rgb(140 170 200 / .045) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(140 170 200 / .045) 1px, transparent 1px) 0 0 / 24px 24px, #111418",
+      "main-bg": "var(--desk)", pane: "#13171B", "pane-line": "#22282F", bar: "#13171B", "ribbon-bg": "#13171B",
+      bg: "#14181D", surface: "#13171B", raised: "#1A1F25", hover: "#1E242B", line: "#252C34", "line-2": "#323B45",
+      fg: "#C9D0D7", "fg-2": "#8E98A3", "fg-3": "#6B7580", "h-fg": "#DDE3E8", link: "#7FB5AE", "quote-line": "#323B45", "code-bg": "#0F1215", tk: "#4C5661",
+      "note-bg": "rgb(106 167 160 / .16)", "seg-track": "#0F1215", "seg-thumb": "#262E37",
+    },
+    options: [
+      { id: "grid", label: "网格", type: "toggle", default: "on" },
+      { id: "uifont", label: "界面字体", type: "choice", choices: [["mono", "等宽"], ["sans", "黑体"]], default: "mono" },
+    ],
+    css: `:root:root:root[data-o-grid="off"]{--desk:#111418}
+:root[data-o-uifont="sans"]{--f-ui:${SANS};--f-head:${SANS}}`,
   },
   {
     id: "sumo", name: "素墨", author: "HolyMark", version: "1.0.0", description: "只有黑白灰，对比更强，适合校对",

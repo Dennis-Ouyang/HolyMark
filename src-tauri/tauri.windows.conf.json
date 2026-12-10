@@ -11,7 +11,8 @@
         "decorations": false,
         "shadow": true,
         "label": "main",
-        "dragDropEnabled": true
+        "dragDropEnabled": true,
+        "transparent": true
       }
     ]
   }

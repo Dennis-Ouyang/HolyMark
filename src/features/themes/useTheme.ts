@@ -1,13 +1,17 @@
 /**
  * 把设置里选的主题和外观落到页面上：
- * - 根元素 data-theme（用户选的外观，跟随系统时不写）、data-mode（实际是浅色还是深色，给主题的额外 CSS 用）、data-skin（主题 id）；
- * - 一个 <style id="hm-theme">：主题的颜色 token 和额外 CSS；主题不支持当前外观时清空，用默认配色；
+ * - 根元素 data-theme（实际起作用的外观，跟随系统时不写）、data-mode（实际是浅色还是深色）、data-skin（主题 id）；
+ * - data-o-<选项 id>：主题选项的当前值，主题的额外 CSS 按它改变量；
+ * - data-backdrop（window / image / custom）、data-native（真的透出桌面）、data-material（主题换了材质）；
+ * - 一个 <style id="hm-theme">：主题的 token、样式、图片和额外 CSS；主题不支持当前外观时清空，用默认配色；
  * - 主题色写成根元素的行内变量（applyAccent），选「主题自带」时用主题给的那一对。
+ * 外观平时听「外观」设置；主题选项可以把它固定住（比如雾面的「深色玻璃」）。
  * 用户换主题、换外观时整页淡入淡出一次（View Transitions，180ms）；不支持或要求减弱动态效果时直接换。
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { applyAccent, type Settings } from "../../lib/settings";
-import { accentOf, DEFAULT_THEME, modesOf, supports, themeCss, type Mode, type ThemePack } from "../../lib/themes";
+import { accentOf, BACKDROP_OPT, DEFAULT_THEME, forcedMode, modesOf, optionValues, supports, themeCss, type Mode, type ThemePack } from "../../lib/themes";
+import { customBackdrop, NATIVE_GLASS, setWindowGlass, useCustomBackdrop } from "./backdrop";
 import { BUILTIN } from "./builtin";
 import { useThemes } from "./store";
 
@@ -24,7 +28,7 @@ export function useSystemDark(): boolean {
   return dark;
 }
 
-/** 现在实际是哪种外观 */
+/** 「外观」设置对应的外观 */
 export const modeOf = (theme: Settings["theme"], sysDark: boolean): Mode => (theme === "dark" || (theme === "system" && sysDark) ? "dark" : "light");
 
 /** 当前主题（找不到就是默认主题，比如装的主题被卸载了） */
@@ -33,18 +37,52 @@ export function useCurrentTheme(id: string): ThemePack {
   return all.find((t) => t.id === id) ?? BUILTIN[0];
 }
 
+/** 一套主题此刻的样子：实际外观、选项的值、是否被选项固定了外观 */
+export interface Look { pack: ThemePack; mode: Mode; opts: Record<string, string>; forced: boolean }
+export function lookOf(pack: ThemePack, s: Pick<Settings, "theme" | "themeOpts">, sysDark: boolean): Look {
+  const opts = optionValues(pack, s.themeOpts?.[pack.id], NATIVE_GLASS);
+  const f = forcedMode(pack, opts, NATIVE_GLASS);
+  return { pack, mode: f ?? modeOf(s.theme, sysDark), opts, forced: !!f };
+}
+
+/** 背景那一层的写法（var(--backdrop)）：透出桌面时透明，否则是主题的壁纸或用户的图片 */
+function backdropCss(pack: ThemePack, kind: string): string {
+  const img = pack.backdrop?.image;
+  const cover = " center / cover no-repeat";
+  if (kind === "window") return "transparent";
+  const mine = kind === "custom" ? customBackdrop() : null;
+  if (mine) return `url("${mine}")` + cover;
+  return img ? `var(--img-${img})` + cover : "transparent";
+}
+
 /** 立刻把主题画到页面上（启动时在 React 渲染之前先调一次，免得先闪一下默认配色） */
-export function paintTheme(pack: ThemePack, mode: Mode, theme: Settings["theme"], accent: Settings["accent"]) {
+export function paintTheme(look: Look, theme: Settings["theme"], accent: Settings["accent"]) {
+  const { pack, mode, opts, forced } = look;
   const r = document.documentElement;
-  if (theme === "system") delete r.dataset.theme; else r.dataset.theme = theme;
+  const dt = forced ? mode : theme;
+  if (dt === "system") delete r.dataset.theme; else r.dataset.theme = dt;
   r.dataset.mode = mode;
   const on = supports(pack, mode);
   if (pack.id === DEFAULT_THEME || !on) delete r.dataset.skin; else r.dataset.skin = pack.id;
+
+  // 主题选项：先清掉上一套主题留下的，再写这一套的
+  for (const a of Array.from(r.attributes)) if (a.name.startsWith("data-o-") && !(a.name.slice(7) in opts)) r.removeAttribute(a.name);
+  for (const [k, v] of Object.entries(opts)) if (r.getAttribute("data-o-" + k) !== v) r.setAttribute("data-o-" + k, v);
+
+  const b = on ? pack.backdrop : undefined;
+  const kind = b ? opts[BACKDROP_OPT] ?? (b.image ? "image" : "custom") : "";
+  if (kind) r.dataset.backdrop = kind; else delete r.dataset.backdrop;
+  const native = kind === "window" && NATIVE_GLASS;
+  if (native) r.dataset.native = "1"; else delete r.dataset.native;
+  const t = on ? pack[mode] : undefined;
+  if (on && (pack.style || pack.images || t?.desk || t?.page || t?.pane)) r.dataset.material = "1"; else delete r.dataset.material;
+
   let el = document.getElementById("hm-theme") as HTMLStyleElement | null;
   if (!el) { el = document.createElement("style"); el.id = "hm-theme"; document.head.appendChild(el); }
-  const css = themeCss(pack, mode);
+  const css = themeCss(pack, mode) + (b ? `html:root{--backdrop:${backdropCss(pack, kind)};}\n` : "");
   if (el.textContent !== css) el.textContent = css;
   applyAccent(accent, mode === "dark", on ? accentOf(pack, mode) : null);
+  setWindowGlass(native, mode);
 }
 
 /** 换上一套主题要改的设置：只有一种外观的主题把外观切过去；主题自带主题色时一起换上 */
@@ -60,25 +98,27 @@ export function choosePatch(p: ThemePack, s: Settings, mode: Mode): Partial<Sett
 
 type VT = { startViewTransition?: (cb: () => void) => unknown };
 
-export function useApplyTheme(s: Pick<Settings, "theme" | "themeId" | "accent">) {
+export function useApplyTheme(s: Pick<Settings, "theme" | "themeId" | "accent" | "themeOpts">): Look & { sysDark: boolean } {
   const pack = useCurrentTheme(s.themeId);
   const sysDark = useSystemDark();
-  const mode = modeOf(s.theme, sysDark);
-  const key = [pack.id, mode, s.theme, s.accent, JSON.stringify(pack)].join("\n");
+  const mine = useCustomBackdrop();
+  const look = lookOf(pack, s, sysDark);
+  const key = [pack.id, look.mode, s.theme, s.accent, JSON.stringify(look.opts), mine?.length ?? 0, JSON.stringify(pack)].join("\n");
   const last = useRef("");
-  /** 上一次的「主题 + 外观」：只有它变了才做淡入淡出，第一次打开不做 */
-  const look = useRef("");
+  /** 上一次的「主题 + 外观 + 选项」：只有它变了才做淡入淡出，第一次打开不做 */
+  const seen = useRef("");
 
   useLayoutEffect(() => {
     if (key === last.current) return;
     last.current = key;
-    const userChange = !!look.current && look.current !== pack.id + mode;
-    look.current = pack.id + mode;
-    const apply = () => paintTheme(pack, mode, s.theme, s.accent);
+    const now = pack.id + look.mode + JSON.stringify(look.opts);
+    const userChange = !!seen.current && seen.current !== now;
+    seen.current = now;
+    const apply = () => paintTheme(look, s.theme, s.accent);
     const doc = document as Document & VT;
     if (userChange && doc.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(apply);
     else apply();
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { pack, mode, sysDark };
+  return { ...look, sysDark };
 }
