@@ -257,13 +257,13 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .rb-wrap { position: relative; }
 /* 段落样式库：每一项按它自己的样子画出来 */
 .rgrp.styles .row { gap: 4px; }
-.chip { height: 44px; width: 58px; border-radius: calc(7px * var(--rs, 1)); border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; color: var(--fg); overflow: hidden; transition: border-color 120ms, background 120ms, box-shadow 120ms; }
+.chip { height: 44px; width: 52px; border-radius: calc(7px * var(--rs, 1)); border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; color: var(--fg); overflow: hidden; transition: border-color 120ms, background 120ms, box-shadow 120ms; }
 .chip:hover { border-color: var(--line-2); background: var(--hover); }
 .chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft); }
 .chip span { white-space: nowrap; line-height: 1.2; }
 .chip.p span { font-size: 13px; }
-.chip.h1 span { font-size: 16px; font-weight: 700; }
-.chip.h2 span { font-size: 14.5px; font-weight: 700; }
+.chip.h1 span { font-size: 15px; font-weight: 700; }
+.chip.h2 span { font-size: 14px; font-weight: 700; }
 .chip.h3 span { font-size: 13px; font-weight: 700; }
 .chip.quote span { font-size: 13px; color: var(--fg-2); padding-left: 7px; box-shadow: inset 2px 0 0 var(--line-2); }
 .rfield { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-3); margin: 0 4px; white-space: nowrap; }
@@ -613,6 +613,7 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 :root[data-material] .rscroll { background: none; }
 :root[data-material] .rbody-wrap.ml .rbody { -webkit-mask-image: linear-gradient(90deg, transparent 16px, #000 44px); mask-image: linear-gradient(90deg, transparent 16px, #000 44px); }
 :root[data-material] .rbody-wrap.mr .rbody { -webkit-mask-image: linear-gradient(270deg, transparent 16px, #000 44px); mask-image: linear-gradient(270deg, transparent 16px, #000 44px); }
+:root[data-material] .rbody-wrap.ml.mr .rbody { -webkit-mask-image: linear-gradient(90deg, transparent 16px, #000 44px, #000 calc(100% - 44px), transparent calc(100% - 16px)); mask-image: linear-gradient(90deg, transparent 16px, #000 44px, #000 calc(100% - 44px), transparent calc(100% - 16px)); }
 :root[data-material] .rbody-wrap.ml.mr .rbody { -webkit-mask-image: linear-gradient(90deg, transparent 16px, #000 44px, #000 calc(100% - 44px), transparent calc(100% - 16px)); mask-image: linear-gradient(90deg, transparent 16px, #000 44px, #000 calc(100% - 44px), transparent calc(100% - 16px)); }
 /* 栏收起后宽度是 0，但 1px 的边线还会留在窗口边上：等收起动画（240ms）走完再把边线去掉，展开时立刻恢复 */
 .app.no-side:not(.narrow) .side, .app.focus:not(.narrow) .side { border-right-color: transparent; transition: opacity 300ms, border-color 0s 240ms; }
