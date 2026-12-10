@@ -2,12 +2,13 @@
 import { FONT_PRESETS, Settings } from "../lib/settings";
 import type { TidyRules } from "../lib/tidy";
 import { Segmented } from "./Segmented";
+import { Toggle } from "./Toggle";
 
 export function SRow({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return <div className="prow"><div className="pl">{label}{hint && <small>{hint}</small>}</div><div className="pc">{children}</div></div>;
 }
 export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
-  return <label className="inline"><button className={"switch" + (on ? " on" : "")} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} /><span>{label}</span></label>;
+  return <label className="inline"><Toggle on={on} label={label} onChange={onChange} /><span>{label}</span></label>;
 }
 
 /** 设置 → 编辑器里的阅读和书写环境（N13）。字体组合放在「标题字体」上方，作为快捷入口 */

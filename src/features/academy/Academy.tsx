@@ -16,6 +16,7 @@ import { AcademyHero, LessonArt } from "./LessonArt";
 import { StepFig } from "./StepArt";
 import { Practice } from "./LessonPractice";
 import { academy, useAcademyState } from "./progress";
+import { Toggle } from "../../components/Toggle";
 
 export type AcademyPage = "home" | number | AppendixId;
 
@@ -152,7 +153,7 @@ export function Academy(p: AcademyProps) {
           <button className="ac-row" onClick={p.onDemo} disabled={p.inDemo}>{p.inDemo ? ACADEMY.demoOn : ACADEMY.demo}</button>
           <div className="ac-row ac-sw" title={ACADEMY.tipsSwitchNote}>
             <span>{ACADEMY.tipsSwitch}<small>{ACADEMY.tipsSwitchNote}</small></span>
-            <button className={"switch" + (st.tipsOn ? " on" : "")} role="switch" aria-checked={st.tipsOn} aria-label={ACADEMY.tipsSwitch} onClick={() => academy.setTipsOn(!st.tipsOn)} />
+            <Toggle on={st.tipsOn} label={ACADEMY.tipsSwitch} onChange={(v) => academy.setTipsOn(v)} />
           </div>
           <button className="ac-row" onClick={p.onResetTips}>{ACADEMY.resetTips}</button>
         </div>

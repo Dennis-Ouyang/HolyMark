@@ -27,6 +27,11 @@
   --lg-flat: rgb(0 0 0 / .07);
   --lg-ring: #3291FF;
 }
+/* 清透玻璃的底色：组件库默认看「宿主下面最近的不透明底色」决定白玻璃还是黑玻璃，
+   对话框下面是半透明的黑色遮罩，会被当成深色页面。浅色外观一律白玻璃（组件库认的 --glass-tint），深色外观照它自己的判断 */
+:root[data-kit="glass"][data-mode="light"] [data-glass-host] { --glass-tint: #ffffff; }
+/* 深色外观：纯黑的玻璃压在深色壁纸上发沉，换成带一点亮度的石墨色 */
+:root[data-kit="glass"][data-mode="dark"] [data-glass-host] { --glass-tint: #3b3b4f; }
 :root[data-kit="glass"][data-mode="dark"] {
   --lg-fill: rgb(255 255 255 / .1);
   --lg-edge: rgb(255 255 255 / .15);
@@ -47,7 +52,7 @@
 
 /* —— 图标按钮：32px 的圆 —— */
 :root[data-kit="glass"] .ib { height: 32px; min-width: 32px; padding: 0 12px; border-radius: 999px; color: var(--fg); }
-:root[data-kit="glass"] .ib:not(:has(> span, > b)) { padding: 0; width: 32px; }
+:root[data-kit="glass"] .ib:not(:has(> span, > b)):not([data-glass-text]) { padding: 0; width: 32px; }
 :root[data-kit="glass"] .ib.on { color: var(--accent-fg); }
 :root[data-kit="glass"] .ib.danger { color: var(--del); }
 :root[data-kit="glass"] .ib.primary, :root[data-kit="glass"] .ib.primary:hover:not(:disabled) { background: var(--accent); border-color: transparent; color: #fff; }
@@ -98,6 +103,15 @@
 :root[data-kit="glass"] [data-glass-moving] .lg-hi { opacity: 0; }
 :root[data-kit="glass"] :is(.rtabs, .tabs)[data-glass-host] { isolation: isolate; }
 
+/* 浮动格式栏：和功能区的组一样，一整条白色的染色玻璃，里面的按钮不带底 */
+:root[data-kit="glass"] :is(.hm-fbar, .ftb) { border-radius: 999px; padding: 4px 6px; gap: 2px; background: var(--lg-group); box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
+:root[data-kit="glass"] :is(.hm-fbar, .ftb) :is(.ib, .rb, button) { border-radius: 999px; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-kit="glass"] :is(.hm-fbar, .ftb) .sep { opacity: .5; }
+
+/* 胶囊、按钮的玻璃比宿主大一圈（边缘的高光、投影、鼓起），宿主不能裁掉它；文字的省略号在里面的子元素上 */
+:root[data-kit="glass"] :is([data-glass-kind="pill"], [data-glass-kind="button"], [data-glass-kind="primary"], [data-glass-kind="danger"], [data-glass-kind="group"], [data-glass-kind="chip"]) { overflow: visible; }
+:root[data-kit="glass"] .numfield input { min-width: 52px; }
+
 /* —— 输入：胶囊 —— */
 :root[data-kit="glass"] .select-btn { height: 32px; padding: 0 10px 0 14px; border-radius: 999px; color: var(--fg); }
 :root[data-kit="glass"] .select-btn.ghost { border-radius: 999px; }
@@ -106,10 +120,11 @@
 :root[data-kit="glass"] .numfield input { border: 0; }
 :root[data-kit="glass"] .numfield button { border-radius: 999px; height: 24px; }
 :root[data-kit="glass"] .numfield button:hover:not(:disabled) { background: var(--lg-flat); }
-:root[data-kit="glass"] :is(.tin, .w-in, .prefs input[type="text"], .prefs input:not([type]), .xdlg input[type="text"], .rfield input, .sheetdlg input, .fr-body input[type="text"], .select-search input) {
+:root[data-kit="glass"] :is(.tin, .fld input, .prefs input[type="text"], .prefs input:not([type]), .frep input:not([type]), .select-search input) {
   height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--lg-edge); background: var(--lg-fill); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--fg);
 }
-:root[data-kit="glass"] textarea { border-radius: 18px; border: 1px solid var(--lg-edge); background: var(--lg-fill); }
+:root[data-kit="glass"] :is(.fld textarea) { border-radius: 18px; border: 1px solid var(--lg-edge); background: var(--lg-fill); }
+:root[data-kit="glass"] .tn.renaming input { border-radius: 999px; padding: 0 10px; }
 
 /* —— 侧栏、右栏、状态栏：普通面板，选中的那一行是一颗静止的玻璃 —— */
 :root[data-kit="glass"] .side-foot { border-top: 0; padding: 8px 12px 12px; }
@@ -132,11 +147,13 @@
 
 /* —— 浮层：菜单、下拉、浮窗、提示条、对话框都是一块磨砂玻璃；里面的高亮项是平的浅色底 ——
    圆角同心：外 20 = 里 14 + 间距 6 */
-:root[data-kit="glass"] :is(.menu, .select-pop, .pop, .hm-float, .usermenu, .updpop, .hm-fbar, .ftb, .hm-tip, .hm-linktip, .hm-fntip, .hm-citetip, .hm-mathtip, .hm-fpeek, .countpop) {
+:root[data-kit="glass"] :is(.menu, .select-pop, .pop, .hm-float, .usermenu, .updpop, .hm-tip, .hm-linktip, .hm-fntip, .hm-citetip, .hm-mathtip, .hm-fpeek, .countpop) {
   background: var(--raised); border-radius: 20px; padding: 6px; box-shadow: var(--float); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
 }
 :root[data-kit="glass"] .hm-tip { border-radius: 999px; padding: 4px 12px; }
-:root[data-kit="glass"] :is(.palette, .sheetdlg, .search) { border-radius: 26px; background: var(--raised); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
+:root[data-kit="glass"] :is(.ins, .hm-notebub) { background: var(--raised); border-radius: 20px; box-shadow: var(--float); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+:root[data-kit="glass"] .balloon { background: var(--raised); color: var(--fg); border-left: 0; border-radius: 14px; padding: 6px 10px; box-shadow: var(--float); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+:root[data-kit="glass"] :is(.palette, .sheetdlg, .search, .frep) { border-radius: 26px; background: var(--raised); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
 :root[data-kit="glass"] :is(.prefs, .xdlg) { border-radius: 30px; background: var(--raised); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
 :root[data-kit="glass"] .toast { border-radius: 999px; padding: 10px 18px; background: var(--raised); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 :root[data-kit="glass"] :is(.menu-item, .opt, .um-item, .ins-row, .srow, .pi, .s-list > *) { border-radius: 14px; }
@@ -150,6 +167,7 @@
 :root[data-kit="glass"] .prefs nav button.on { background: var(--lg-fill); color: var(--fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lg-edge); }
 :root[data-kit="glass"] .prefs nav button.on svg { color: var(--fg); }
 :root[data-kit="glass"] .palette .q, :root[data-kit="glass"] .search .s-top { border-bottom-color: var(--line); }
+:root[data-kit="glass"] .pbh { background: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 :root[data-kit="glass"] .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* —— 滚动条：细、不占地方 —— */
@@ -157,3 +175,10 @@
 :root[data-kit="glass"] ::-webkit-scrollbar-thumb { border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; background-color: rgb(0 0 0 / .18); }
 :root[data-kit="glass"][data-mode="dark"] ::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / .2); }
 :root[data-kit="glass"] ::-webkit-scrollbar-track { background: none; }
+
+/* —— 学院：和主窗口一样，壁纸上两块玻璃面板 —— */
+:root[data-kit="glass"] .academy { background: var(--desk); padding: 0 12px 12px; column-gap: 12px; }
+:root[data-kit="glass"] .ac-top { border-bottom: 0; gap: 8px; padding-right: 0; }
+:root[data-kit="glass"] :is(.ac-nav, .ac-main) { border: 0; border-radius: var(--r-panel); box-shadow: var(--panel-sh); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+:root[data-kit="glass"] .ac-nav { background: var(--pane); }
+:root[data-kit="glass"] .ac-main { background: var(--main-bg); }

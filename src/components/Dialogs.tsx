@@ -14,6 +14,7 @@ import { CATEGORY_TITLE, CommandCategory, commandsIn, keyText, shortcutOf } from
 import { Segmented } from "./Segmented";
 import { EnvSettings, FontPresets, TidySettings } from "./FeatureSettings";
 import { KeyEditor } from "./KeyEditor";
+import { Toggle } from "./Toggle";
 
 function Scrim({ onClose, center, children }: { onClose: () => void; center?: boolean; children: React.ReactNode }) {
   useEffect(() => {
@@ -84,7 +85,7 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
     <NumberField value={String(s[k])} {...attrs} unit={unit} ariaLabel={String(k)} onCommit={(v) => { const n = parseFloat(v); if (!Number.isNaN(n)) onChange({ [k]: n } as Partial<Settings>); }} />
   );
   const sw = (k: "showAllFiles" | "goalOn" | "reopenLast" | "eqNumbers" | "externalReading" | "autoUpdate", label: string) => (
-    <button className={"switch" + (s[k] ? " on" : "")} role="switch" aria-checked={s[k]} aria-label={label} onClick={() => onChange({ [k]: !s[k] } as Partial<Settings>)} />
+    <Toggle on={s[k]} label={label} onChange={(v) => onChange({ [k]: v } as Partial<Settings>)} />
   );
   return (
     <Scrim onClose={onClose} center>

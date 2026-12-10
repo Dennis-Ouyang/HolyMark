@@ -46,11 +46,13 @@ const RULES: [Kind, string][] = [
   // —— 浮层 ——
   ["surface", [
     ".menu", ".select-pop", ".pop", ".hm-float", ".toast", ".hm-tip", ".usermenu", ".updpop",
-    ".prefs", ".palette", ".sheetdlg", ".xdlg", ".search", ".hm-fbar", ".ftb", ".cm-tooltip.hm-slash", ".cm-tooltip-autocomplete",
+    ".prefs", ".palette", ".sheetdlg", ".xdlg", ".search", ".cm-tooltip.hm-slash", ".cm-tooltip-autocomplete",
     ".hm-linktip", ".hm-fntip", ".hm-citetip", ".hm-mathtip", ".hm-fpeek", ".balloon", ".hm-coach", ".countpop",
+    ".frep", ".ins", ".hm-notebub",
   ].join(",")],
   // —— 成组的操作 ——
-  ["group", ".rgrp:not(.stack):not(.styles) > .row, .hm-ttools, .hm-itools, .fv-tools, .lb-nav"],
+  // 浮动格式栏、表格和图片的工具条也是一组：整条一块玻璃
+  ["group", ".rgrp:not(.stack):not(.styles) > .row, .hm-fbar, .ftb, .hm-ttools, .hm-itools, .fv-tools, .lb-nav"],
   // —— 选中的那一项 ——
   ["pill", ".tree .tn.active, .oi.cur, .prefs nav button.on"],
   ["chip", ".chip.on"],
@@ -96,6 +98,9 @@ export function AutoGlass() {
         const outer = el.parentElement?.closest("[data-glass-kind]")?.getAttribute("data-glass-kind");
         if (outer && outer !== "surface") continue;
         seen.add(el);
+        // 图标按钮里写了字（「返回写作」这种裸文字），CSS 认不出来，标一下好让它按胶囊排而不是收成圆
+        const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+        if (text !== el.hasAttribute("data-glass-text")) el.toggleAttribute("data-glass-text", text);
         const h = known.get(el);
         if (h && h.kind === k) continue;
         known.set(el, { id: ++seq, el, kind: k });
@@ -108,6 +113,7 @@ export function AutoGlass() {
         known.delete(el);
         el.removeAttribute("data-glass-host");
         el.removeAttribute("data-glass-kind");
+        el.removeAttribute("data-glass-text");
         changed = true;
       }
       if (changed) setHosts([...known.values()]);
@@ -115,6 +121,8 @@ export function AutoGlass() {
     const later = () => { if (!raf) raf = requestAnimationFrame(scan); };
     const mo = new MutationObserver((recs) => {
       for (const r of recs) {
+        // 正文里打字、排版的变动和玻璃无关（正文里不挂玻璃），不为它重扫整页：长文打字时这是每一下按键都会来的
+        if (r.target instanceof Element ? r.target.closest(".cm-content, .cm-gutters") : r.target.parentElement?.closest(".cm-content")) continue;
         // 自己挂上去的画布、写上去的属性不算变化
         if (r.type === "attributes" && r.attributeName !== "class") continue;
         if (r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof HTMLCanvasElement)) {

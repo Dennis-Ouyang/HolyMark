@@ -8,6 +8,7 @@ import { applyMatches, buildRegex, context, FIND_DEFAULTS, findMatches, FindOpti
 import { middleTruncate } from "../lib/fileInfo";
 import { baseName, dirOf, relative } from "../lib/paths";
 import { Icon } from "./Icons";
+import { Check } from "./Toggle";
 
 export interface ReplaceItem { path: string; before: string; after: string; matches: Match[] }
 
@@ -72,7 +73,7 @@ export function FolderReplace({ files, root, read, initial, onApply, onClose }: 
           <Icon name="replace" size={16} />
           <input ref={replIn} value={r} onChange={(e) => setR(e.target.value)} placeholder={o.regex ? "替换为（可以用 $1 引用分组）" : "替换为"} aria-label="替换为" spellCheck={false}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />
-          <label className="fr-skip"><input type="checkbox" checked={o.skipCode} onChange={(e) => setO({ ...o, skipCode: e.target.checked })} />跳过代码和链接地址</label>
+          <label className="fr-skip"><Check checked={o.skipCode} label="跳过代码和链接地址" onChange={(v) => setO({ ...o, skipCode: v })} />跳过代码和链接地址</label>
         </div>
         <div className="fr-body">
           {typeof err === "string" && err && <div className="fr-err" role="alert">正则表达式有误：{err}</div>}
@@ -85,7 +86,7 @@ export function FolderReplace({ files, root, read, initial, onApply, onClose }: 
             return (
               <div key={x.path} className="fr-file">
                 <label className="fr-fh">
-                  <input type="checkbox" checked={n === ks.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < ks.length; }} onChange={(e) => toggle(ks, e.target.checked)} />
+                  <Check checked={n === ks.length} mixed={n > 0 && n < ks.length} label={baseName(x.path)} onChange={(v) => toggle(ks, v)} />
                   <Icon name="doc" size={14} /><b title={x.path}>{middleTruncate(baseName(x.path).replace(/\.(md|markdown)$/i, ""), 32)}</b>
                   <small>{root ? relative(root, dirOf(x.path)).replace(/^\.$/, "") : dirOf(x.path)}</small><span className="num">{n} / {ks.length}</span>
                 </label>
@@ -93,7 +94,7 @@ export function FolderReplace({ files, root, read, initial, onApply, onClose }: 
                   const k = key(x.path, m), c = context(x.text, m);
                   return (
                     <label key={k} className={"fr-hit" + (off.has(k) ? " off" : "")}>
-                      <input type="checkbox" checked={!off.has(k)} onChange={(e) => toggle([k], e.target.checked)} />
+                      <Check checked={!off.has(k)} label={m.text} onChange={(v) => toggle([k], v)} />
                       <span className="fr-line">{c.pre}<del>{m.text}</del>{m.replacement && <ins>{m.replacement}</ins>}{c.post}</span>
                     </label>
                   );

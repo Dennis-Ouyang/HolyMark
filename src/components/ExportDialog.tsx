@@ -21,6 +21,7 @@ import { applyScene, loadProject, saveProject, SCENES } from "../lib/exportPrese
 import { usePresetIO } from "../features/usePresetIO";
 import { htmlCss } from "../lib/htmlExport";
 import type { NoticeAction, NoticeKind } from "../editor/notice";
+import { Toggle } from "./Toggle";
 
 interface Props {
   be: Backend;
@@ -415,8 +416,8 @@ export function ExportDialog({ be, path: path0, root, text: text0, tree, bib, fo
         <div className="orow"><span>文中批注</span><Seg label="文中批注" value={o.notes} options={[["comment", o.fmt === "html" ? "保留（悬停查看）" : "变成 Word 批注"], ["drop", "不导出"]]} onChange={(v) => set({ notes: v })} /></div>
       </div>}
       <div className="og"><h5>其他</h5>
-        <div className="orow"><span>目录</span><label className="pair spread"><span className="dnote">在正文前生成目录</span><button type="button" className={"switch" + (o.toc ? " on" : "")} role="switch" aria-checked={o.toc} aria-label="生成目录" onClick={() => set({ toc: !o.toc })} /></label></div>
-        {o.fmt === "pdf" && <div className="orow"><span>公式编号</span><label className="pair spread"><span className="dnote">单独成行的公式右侧显示 (1) (2)…</span><button type="button" className={"switch" + (o.eqNum ? " on" : "")} role="switch" aria-checked={o.eqNum} aria-label="公式编号" onClick={() => set({ eqNum: !o.eqNum })} /></label></div>}
+        <div className="orow"><span>目录</span><label className="pair spread"><span className="dnote">在正文前生成目录</span><Toggle on={o.toc} label="生成目录" onChange={(v) => set({ toc: v })} /></label></div>
+        {o.fmt === "pdf" && <div className="orow"><span>公式编号</span><label className="pair spread"><span className="dnote">单独成行的公式右侧显示 (1) (2)…</span><Toggle on={o.eqNum} label="公式编号" onChange={(v) => set({ eqNum: v })} /></label></div>}
         <More id="pandoc" label="高级">
         <div className="orow top"><span>Pandoc 参数</span><textarea className="xa" value={o.extra} placeholder="额外的参数，例如 --number-sections" aria-label="额外的 Pandoc 参数" onChange={(e) => set({ extra: e.target.value })} /></div>
         </More>

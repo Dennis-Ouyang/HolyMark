@@ -111,7 +111,6 @@ export function paintTheme(look: Look, theme: Settings["theme"], accent: Setting
   if (pack.id === DEFAULT_THEME || !on) delete r.dataset.skin; else r.dataset.skin = pack.id;
   const kit = on ? pack.kit : undefined;
   if (kit) r.dataset.kit = kit; else delete r.dataset.kit;
-  setKit(kit ?? null);
 
   // 主题选项：先清掉上一套主题留下的，再写这一套的
   for (const a of Array.from(r.attributes)) if (a.name.startsWith("data-o-") && !(a.name.slice(7) in opts)) r.removeAttribute(a.name);
@@ -132,6 +131,7 @@ export function paintTheme(look: Look, theme: Settings["theme"], accent: Setting
   const css = themeCss(pack, mode) + (b ? `html:root{--backdrop:${backdropCss(pack, kind)};}\n` : "");
   writeThemeCss(css);
   applyAccent(accent, mode === "dark", on ? accentOf(pack, mode) : null);
+  setKit(kit ?? null, mode, r.style.getPropertyValue("--accent").trim() || "#5A62DE");
   setWindowGlass(native, mode);
 }
 

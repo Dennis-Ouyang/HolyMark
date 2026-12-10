@@ -5,6 +5,8 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icons";
+import { useGlass } from "../features/glass/kit";
+import { GlassSegmented } from "../features/glass/controls";
 
 interface Props<T extends string | boolean> {
   value: T;
@@ -18,7 +20,12 @@ interface Props<T extends string | boolean> {
   icons?: string[];
 }
 
-export function Segmented<T extends string | boolean>({ value, options, onChange, label, full, disabled, icons }: Props<T>) {
+/** 液态玻璃主题下换成组件库的 GlassTabs（选中的一格是透镜），接口不变 */
+export function Segmented<T extends string | boolean>(p: Props<T>) {
+  return useGlass() ? <GlassSegmented {...p} /> : <NativeSegmented {...p} />;
+}
+
+function NativeSegmented<T extends string | boolean>({ value, options, onChange, label, full, disabled, icons }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const [ready, setReady] = useState(false);

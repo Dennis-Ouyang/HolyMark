@@ -9,6 +9,7 @@ import { kbd } from "../lib/platform";
 import { useGlass } from "../features/glass/kit";
 import { LensMark, lensHost, TabLens } from "../features/glass/TabLens";
 import { hasChildren, hiddenByCollapse, outlineKeys } from "../lib/outlineFold";
+import { Check } from "./Toggle";
 
 export type PanelTab = "outline" | "notes" | "versions";
 const SRC = { saved: "手动保存", external: "外部修改", auto: "自动" } as const;
@@ -293,7 +294,7 @@ function VersionList(p: Props) {
   return <>
     <div className="vbar">
       <span className="vlegend"><i className="saved" />手动保存<i className="external" />外部修改<i className="auto" />自动</span>
-      <label className="vfilter"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />只看手动保存</label>
+      <label className="vfilter"><Check checked={mine} label="只看手动保存" onChange={setMine} />只看手动保存</label>
     </div>
     {p.versions.map((v, i) => {
       if (mine && v.source !== "saved") return null;

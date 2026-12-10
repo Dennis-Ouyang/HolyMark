@@ -21,6 +21,9 @@ import { fetchTheme, loadMarket, THEME_DOCS, type MarketResult } from "./market"
 import { findTheme, installTheme, isBuiltin, removeTheme, restoreTheme, useThemes } from "./store";
 import { NATIVE_GLASS, setCustomBackdrop, shrinkImage, useCustomBackdrop } from "./backdrop";
 import { choosePatch, lockText, lookOf, modeOf, useSystemDark } from "./useTheme";
+import { Toggle } from "../../components/Toggle";
+import { useGlass } from "../glass/kit";
+import { GlassRange } from "../glass/controls";
 
 type RowT = (p: { label: string; hint?: string; children: React.ReactNode }) => React.JSX.Element;
 interface Props { s: Settings; onChange: (p: Partial<Settings>) => void; Row: RowT }
@@ -249,8 +252,7 @@ function ThemeSettings({ pack, anchor, s, sysDark, current, Row, onChange, onApp
       <div className="thset-h">主题设置</div>
       {opts.map((o) => <Row key={o.id} label={o.label} hint={o.hint}>
         {o.type === "toggle"
-          ? <button className={"switch" + (look.opts[o.id] === "on" ? " on" : "")} role="switch" aria-checked={look.opts[o.id] === "on"} aria-label={o.label}
-            onClick={() => setOpt(o.id, look.opts[o.id] === "on" ? "off" : "on")} />
+          ? <Toggle on={look.opts[o.id] === "on"} label={o.label} onChange={(v) => setOpt(o.id, v ? "on" : "off")} />
           : o.type === "range" ? <RangeField o={o} value={look.opts[o.id]} onChange={(v) => setOpt(o.id, v)} />
           : <Segmented label={o.label} value={look.opts[o.id]} options={o.choices ?? []} full onChange={(v) => setOpt(o.id, v)} />}
       </Row>)}
@@ -263,6 +265,8 @@ function ThemeSettings({ pack, anchor, s, sysDark, current, Row, onChange, onApp
 /** 滑块：拖动时实时生效；右边显示当前值。已走过的一段用主题色（--p 是百分比） */
 function RangeField({ o, value, onChange }: { o: ThemeOption; value: string; onChange: (v: string) => void }) {
   const min = o.min ?? 0, max = o.max ?? 100, v = parseFloat(value);
+  const glass = useGlass();
+  if (glass) return <div className="hm-range"><GlassRange value={v} min={min} max={max} step={o.step ?? 1} label={o.label} onChange={(n) => onChange(String(n))} /><span className="num">{v}{o.unit ?? ""}</span></div>;
   return <div className="hm-range">
     <input type="range" min={min} max={max} step={o.step ?? 1} value={v} aria-label={o.label} aria-valuetext={`${v}${o.unit ?? ""}`}
       style={{ "--p": `${((v - min) / (max - min)) * 100}%` } as React.CSSProperties} onChange={(e) => onChange(e.target.value)} />
