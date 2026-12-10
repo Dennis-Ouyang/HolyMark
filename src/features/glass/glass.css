@@ -161,7 +161,7 @@
 :root[data-kit="glass"] .fld textarea { border: 0; border-radius: 12px; background: var(--lg-ctl); }
 :root[data-kit="glass"] .ribbon :is(.select-btn:not(.ghost), .numfield) { height: 26px; }
 /* 两个上下叠着的字体选择：保持原来的 22px，不然会压到下面的组名 */
-:root[data-kit="glass"] .ribbon .rgrp.stack .select-btn { height: 22px; }
+:root[data-kit="glass"] .ribbon .rgrp.stack .select-btn { height: 20px; }
 :root[data-kit="glass"] .tn.renaming input { border-radius: 8px; padding: 0 8px; }
 
 /* ================= 侧栏、右栏、状态栏 =================

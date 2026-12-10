@@ -87,12 +87,28 @@ export function wordCounter() {
 export function stripInline(s: string): string {
   return s
     .replace(/\{==([\s\S]*?)==\}\{>>[\s\S]*?<<\}/g, "$1")
+    // 从批注中间截开的片段（搜索结果的前后文）：去掉剩下的半截批注和标记
+    .replace(/\{>>[\s\S]*?(<<\}|$)/g, "").replace(/^[^{]*?<<\}/, "").replace(/\{==|==\}/g, "")
     .replace(/!\[([^\]]*)\]\([^)]*\)(\{[^}]*\})?/g, "$1")
     .replace(/\[@[\w:-]+\]/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\$[^$\n]+\$/g, "")
     .replace(/(\*\*|__|~~|==|`|\*|\^)/g, "");
 }
+
+/** 批注里读者看不见的部分（{== 、==}{>>…<<} 和单独的 {>>…<<}）在源码里的区间，搜索时跳过落在这里的匹配 */
+export function hiddenNoteSpans(md: string): [number, number][] {
+  const out: [number, number][] = [];
+  const re = /\{==([\s\S]+?)==\}(\{>>[\s\S]*?<<\})|\{>>[\s\S]*?<<\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(md))) {
+    if (m[1] === undefined) { out.push([m.index, m.index + m[0].length]); continue; }
+    out.push([m.index, m.index + 3], [m.index + 3 + m[1].length, m.index + m[0].length]);
+  }
+  return out;
+}
+/** [from, from+len) 是否碰到了 hiddenNoteSpans 给出的区间 */
+export const inHidden = (spans: [number, number][], from: number, len: number) => spans.some(([a, b]) => from < b && from + len > a);
 
 export interface Note { at: number; length: number; quote: string; who: string; date: string; text: string }
 const NOTE_RE = /\{==([\s\S]+?)==\}\{>>([\s\S]*?)<<\}/g;

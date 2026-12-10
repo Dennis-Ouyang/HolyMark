@@ -196,7 +196,7 @@ export function SidePanel(p: Props) {
             {p.canRevert && <button className="vrevert" onClick={p.onRevert}><Icon name="reset" size={13} />还原到刚打开时</button>}
           </div>
           {p.versions.length > 0 && <VersionScrub versions={p.versions} selected={p.selectedVersion} onOpen={p.onOpenVersion} onNow={p.onCloseVersion} />}
-          {p.versions.length ? <VersionList {...p} /> : <Empty icon="history" text="使用 HolyMark 打开的文件，编辑时会定期为你自动保存版本。你也可以随时手动保存。" action={{ label: "保存当前版本", run: p.onSaveVersion }} />}
+          {p.versions.length ? <VersionList {...p} /> : <Empty icon="history" text="编辑时会定期自动保存版本，也可以用上面的按钮随时保存一个。" />}
         </div>
       )}
     </div>

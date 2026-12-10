@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icons";
 import type { PaletteItem } from "./Dialogs";
-import { plainText, type Heading } from "../lib/markdown";
+import { hiddenNoteSpans, inHidden, plainText, type Heading } from "../lib/markdown";
 import { baseName, dirOf, relative } from "../lib/paths";
 import { keyName } from "../lib/platform";
 import { noteCmd, recentCmds, recentDocs, MAX_DOCS } from "../lib/recent";
@@ -42,8 +42,10 @@ const MAX_DOC = 300, MAX_PER_FILE = 50;
 function findAll(src: string, q: string, hs: Heading[] | null, max: number): Hit[] {
   const out: Hit[] = [];
   const lower = src.toLowerCase(), ql = q.toLowerCase();
+  const hidden = src.includes("{>>") ? hiddenNoteSpans(src) : [];
   let headIdx = -1;
   for (let i = lower.indexOf(ql); i >= 0 && out.length < max; i = lower.indexOf(ql, i + ql.length)) {
+    if (hidden.length && inHidden(hidden, i, ql.length)) continue; // 批注的标记和批注内容不在正文里，不算命中
     const ls = src.lastIndexOf("\n", i - 1) + 1;
     let le = src.indexOf("\n", i); if (le < 0) le = src.length;
     const line = src.slice(ls, le);
@@ -239,18 +241,21 @@ function Preview({ src, name, hit, all, q }: { src: string; name: string; hit: H
     return parts.slice(Math.max(0, k - 30), k + 31).map((p) => ({ ...p, cur: hit.pos >= p.from && hit.pos <= p.from + p.text.length }));
   }, [src, hit.pos]);
   const heading = (t: string) => t.match(/^(#{1,6})\s+(.*)$/);
-  const marked = (t: string, isCur: boolean, from: number) => {
+  const marked = (t: string, isCur: boolean, from: number, raw = false) => {
+    const show = raw ? (x: string) => x : plainText;
     // 这一段里所有匹配都标出来，当前这一处标得更重
     const out: React.ReactNode[] = [];
     const plain = t;
     const lower = plain.toLowerCase(), ql = q.toLowerCase();
+    const hidden = plain.includes("{>>") ? hiddenNoteSpans(plain) : [];
     let i = 0, n = 0;
     for (let j = lower.indexOf(ql); j >= 0; j = lower.indexOf(ql, j + ql.length)) {
-      out.push(plainText(plain.slice(i, j)));
+      if (hidden.length && inHidden(hidden, j, ql.length)) continue;
+      out.push(show(plain.slice(i, j)));
       out.push(<mark key={n++} className={isCur && from + j === hit.pos ? "cur" : ""}>{plain.slice(j, j + q.length)}</mark>);
       i = j + q.length;
     }
-    out.push(plainText(plain.slice(i)));
+    out.push(show(plain.slice(i)));
     return out;
   };
   useLayoutEffect(() => {
@@ -264,6 +269,13 @@ function Preview({ src, name, hit, all, q }: { src: string; name: string; hit: H
       <div className="s-pvb">
         <div className="s-pvs" ref={box}>
           {blocks.map((b, i) => {
+            // 代码块、公式块按原样显示（去掉围栏行）：交给 plainText 会被整块略掉，匹配在里面时只剩半截
+            const f = b.text.match(/^(```|\$\$)[^\n]*\n/);
+            if (f) {
+              const close = b.text.lastIndexOf("\n" + f[1]);
+              const inner = b.text.slice(f[0].length, close >= f[0].length - 1 ? close : undefined);
+              return <pre key={i} className="s-code">{marked(inner, b.cur, b.from + f[0].length, true)}</pre>;
+            }
             const h = heading(b.text);
             return h ? <div key={i} className={"s-h l" + h[1].length}>{marked(h[2], b.cur, b.from + h[0].length - h[2].length)}</div>
               : <p key={i}>{marked(b.text, b.cur, b.from)}</p>;

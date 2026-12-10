@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alignBlocks, countWords, docLayout, headings, parseNotes, plainText, setDocLayout, splitBlocks } from "../src/lib/markdown";
+import { alignBlocks, countWords, docLayout, headings, hiddenNoteSpans, inHidden, parseNotes, plainText, setDocLayout, splitBlocks, stripInline } from "../src/lib/markdown";
 import { parseBib, shortAuthor } from "../src/lib/bib";
 
 describe("splitBlocks", () => {
@@ -139,5 +139,23 @@ describe("插入文件链接的写法", async () => {
     expect(linkFor("/稿/资料/开题报告.docx", "/稿/正文/03.md")).toEqual({ text: "[开题报告](../资料/开题报告.docx)", block: true });
     expect(linkFor("/稿/资料/数据.zip", "/稿/正文/03.md")).toEqual({ text: "[数据](../资料/数据.zip)", block: false });
     expect(linkFor("/稿/正文/assets/框架图.png", "/稿/正文/03.md")).toEqual({ text: "![框架图](assets/框架图.png)", block: true });
+  });
+});
+
+describe("批注在搜索里的处理", () => {
+  const md = "招募的 {==24 名受访者==}{>>@王老师 2026-11-18：说清楚。<<}，其中 {>>单独一条<<} 完";
+  it("hiddenNoteSpans 只盖住标记和批注内容，不盖被批注的原文", () => {
+    const sp = hiddenNoteSpans(md);
+    const at = (s: string) => md.indexOf(s);
+    expect(inHidden(sp, at("24"), 2)).toBe(false);
+    expect(inHidden(sp, at("王老师"), 3)).toBe(true);
+    expect(inHidden(sp, at("{=="), 1)).toBe(true);
+    expect(inHidden(sp, at("单独"), 2)).toBe(true);
+    expect(inHidden(sp, at("其中"), 2)).toBe(false);
+  });
+  it("从批注中间截开的前后文不留半截标记", () => {
+    const i = md.indexOf("24");
+    expect(stripInline(md.slice(0, i))).toBe("招募的 ");
+    expect(stripInline(md.slice(i + 2))).toBe(" 名受访者，其中  完");
   });
 });
