@@ -660,7 +660,7 @@ export default function App() {
       {symbols.node}
       {reading.node}
       <Presence>{dlg === "export" && be && <ExportDialog be={be} path={path} root={root} text={text} tree={tree} bib={bib} fonts={fonts} resolveImage={resolveImage} onClose={() => { setDlg(null); if (ws.batch) ws.refreshTree(); ws.setBatch(null); }} say={say} batch={ws.batch ?? undefined} />}</Presence>
-      <Presence>{dlg === "refpick" && <Palette items={flatten(treeOrder.shown).filter((f) => f.path !== path).map((f) => ({ group: "在右侧并排参考", icon: isMarkdown(f.name) ? "doc" : "file", title: root ? relative(root, f.path) : f.name, run: () => refPane.open(f.path) }))}
+      <Presence>{dlg === "refpick" && <Palette items={flatten(treeOrder.shown).filter((f) => f.path !== path).map((f) => ({ group: "在右侧并排参考", icon: isMarkdown(f.name) ? "doc" : "file", title: isMarkdown(f.name) ? f.name.replace(/\.(md|markdown)$/i, "") : f.name, hint: root ? dirOf(relative(root, f.path)) : undefined, alias: root ? relative(root, f.path) : undefined, run: () => refPane.open(f.path) }))}
         search={noSearch} onClose={() => setDlg(null)} placeholder="选一个文件，放在正文右边对照着看" />}</Presence>
       <Presence>{dlg === "cmpfile" && <Palette items={ws.cmpItems} search={noSearch} pinned={ws.cmpPick} onClose={() => setDlg(null)} placeholder="选一篇文稿，和当前文稿左右对比" />}</Presence>
       <Presence>{dlg === "move" && ws.moving && <Palette items={ws.moveItems} search={noSearch} onClose={() => { setDlg(null); ws.setMoving(null); }} placeholder={`把「${ws.moving.name}」移到哪个文件夹`} />}</Presence>

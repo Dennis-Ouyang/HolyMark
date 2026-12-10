@@ -329,16 +329,20 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .hm-editor .cm-panels input, .hm-editor .cm-panels button { font-family: var(--f-ui); }
 /* ⌘F 查找替换栏：和应用里的输入框、按钮同一套样子 */
 .hm-editor .cm-panels-bottom { border-top: 1px solid var(--line); }
-.hm-editor .cm-search { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 40px 8px 14px; font-size: 13px; }
-.hm-editor .cm-search br { flex-basis: 100%; height: 0; content: ""; }
-.hm-editor .cm-search .cm-textfield { height: 28px; width: 220px; margin: 0; padding: 0 9px; border: 1px solid var(--line); border-radius: calc(7px * var(--rs, 1)); background: var(--bg); color: var(--fg); font-size: 13px; outline: none; transition: border-color 120ms; }
+.hm-editor .cm-panel.cm-search { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 8px 40px 8px 14px; font-size: 13px; }
+/* 第二行（替换）：CodeMirror 用 <br> 换行，但 <br> 在弹性布局里是个零宽的项、不会换行，窗口宽时替换框会跑到第一行，
+   窄时又落在第二行开头把替换框推开一个间距。所以藏掉 <br>，用一个占满整行、6px 高的 ::before 排在两行中间当行距（所以容器的行距为 0） */
+.hm-editor .cm-panel.cm-search br { display: none; }
+.hm-editor .cm-panel.cm-search::before { content: ""; order: 2; flex: 0 0 100%; height: 6px; }
+.hm-editor .cm-panel.cm-search input[name=replace], .hm-editor .cm-panel.cm-search input[name=replace] ~ * { order: 3; }
+.hm-editor .cm-search .cm-textfield { height: 28px; width: 200px; margin: 0; padding: 0 9px; border: 1px solid var(--line); border-radius: calc(7px * var(--rs, 1)); background: var(--bg); color: var(--fg); font-size: 13px; outline: none; transition: border-color 120ms; }
 .hm-editor .cm-search .cm-textfield:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
 .hm-editor .cm-search .cm-button { height: 28px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: calc(7px * var(--rs, 1)); background: var(--raised); background-image: none; color: var(--fg); font-size: 13px; cursor: default; transition: background-color 120ms; }
 .hm-editor .cm-search .cm-button:hover { background: var(--hover); }
 .hm-editor .cm-search label { display: inline-flex; align-items: center; gap: 4px; margin: 0; color: var(--fg-2); font-size: 12px; }
 .hm-editor .cm-search input[type=checkbox] { margin: 0; accent-color: var(--accent); }
-.hm-editor .cm-search button[name=close] { position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: calc(6px * var(--rs, 1)); background: transparent; color: var(--fg-3); font-size: 18px; line-height: 1; }
-.hm-editor .cm-search button[name=close]:hover { background: var(--hover); color: var(--fg); }
+.hm-editor .cm-panel.cm-search button[name=close] { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: calc(6px * var(--rs, 1)); background: transparent; color: var(--fg-3); font-size: 18px; line-height: 1; }
+.hm-editor .cm-panel.cm-search button[name=close]:hover { background: var(--hover); color: var(--fg); }
 
 .hm-h { font-family: var(--ed-h); font-weight: var(--head-w, 600); letter-spacing: var(--head-ls, normal); text-align: left !important; color: var(--h-fg, var(--fg)); }
 /* 正文 16px 时：H1 32/35.2、700、字距 -0.8；H2 21/26.25、650、-0.42；H3 16/21.6、600。都用 em，跟着字号走 */
@@ -758,6 +762,7 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .pi.sel { background: var(--accent-soft); color: var(--accent-fg); }
 .pi .tx { min-width: 0; flex: 1; }
 .pi .tx div, .pi .tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi .tx .pdir { margin-left: 8px; font-size: 12px; color: var(--fg-3); }
 .pi .tx small { display: block; font-size: 12px; color: var(--fg-3); }
 .pi .tx small b { color: var(--fg); font-weight: 600; background: var(--hit-bg); border-radius: 2px; }
 .pi .sc { margin-left: auto; display: flex; gap: 3px; }
@@ -818,10 +823,11 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .swname { font-size: 12px; color: var(--fg-3); margin-left: 4px; }
 :root[data-theme="dark"] .sw { background: var(--cd); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sw { background: var(--cd); } }
-/* 编辑器设置的预览：真实字号、行距和版心宽度，太宽时可以横向滚动 */
+/* 编辑器设置的预览：真实字号、行距和版心宽度；比卡片宽时等比缩小，右上角标出比例 */
 /* 预览卡片自己有边框，紧跟的第一行不再画分隔线 */
 .edprev + .prow { border-top: 0; }
 .edprev { position: sticky; top: 60px; z-index: 2; margin: 0 0 14px; border: 1px solid var(--line); border-radius: calc(10px * var(--rs, 1)); background: var(--bg); box-shadow: 0 6px 16px -12px rgba(0,0,0,.3); }
+.epv-k { position: absolute; top: 6px; right: 8px; z-index: 1; font-size: 11px; line-height: 16px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .epv-scroll { overflow-x: auto; padding: 18px 16px 14px; max-height: 220px; overflow-y: auto; }
 .epv-col { position: relative; margin: 0 auto; color: var(--fg); }
 .epv-col::before, .epv-col::after { content: ""; position: absolute; top: -10px; bottom: -6px; border-left: 1px dashed var(--line-2); }

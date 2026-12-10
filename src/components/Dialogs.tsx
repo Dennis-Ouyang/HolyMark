@@ -143,13 +143,24 @@ export function SettingsDialog({ s, fonts, onChange, onClose, onReset, initialPa
   );
 }
 
-/** 编辑器默认值的实时预览：标题和正文放在一起，按设置的字号、行距、版心宽度排出来 */
+/** 编辑器默认值的实时预览：标题和正文放在一起，按设置的字号、行距、版心宽度排出来；
+ *  版心比卡片宽时整体等比缩小（换行位置和真实一样），右上角标出缩放比例，免得一行字被卡片截断 */
 function EditorPreview({ s }: { s: Settings }) {
   const width = s.measure * s.fontSize;
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const ro = new ResizeObserver(() => setRoom(el.clientWidth - 32)); // 减去左右内边距
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const k = room > 0 ? Math.min(1, room / width) : 1;
   return (
     <div className={"edprev" + (s.paraFocus ? " pf" : "")} data-paper={s.paper} aria-label="预览">
-      <div className="epv-scroll">
-        <div className="epv-col" style={{ width, fontSize: s.fontSize, lineHeight: s.lineHeight }}>
+      {k < 1 && <span className="epv-k" title="版心比这里宽，预览按比例缩小显示">{Math.round(k * 100)}%</span>}
+      <div className="epv-scroll" ref={box}>
+        <div className="epv-col" style={{ width, fontSize: s.fontSize, lineHeight: s.lineHeight, zoom: k < 1 ? k : undefined }}>
           <div className="epv-h" style={{ fontFamily: editorFont(s.headingFont, "heading") }}>这是标题的预览。</div>
           <p className="epv-b" style={{ fontFamily: editorFont(s.bodyFont, "body") }}>这是正文部分的预览。你在此设置的是 HolyMark 打开所有文件时的默认值，如果你只想设置单个文件的显示方式，请在功能区「本文显示」中单独设置。</p>
           {s.paraFocus && <p className="epv-b epv-dim" style={{ fontFamily: editorFont(s.bodyFont, "body") }}>开了段落聚焦时，光标不在的段落会像这样变淡。</p>}
@@ -160,7 +171,7 @@ function EditorPreview({ s }: { s: Settings }) {
 }
 
 /* ---------------- ⌘K：搜索与命令 ---------------- */
-export interface PaletteItem { group: string; icon: string; title: string; sub?: string; /** 只用来搜、不显示的别名 */ alias?: string; keys?: string[]; run: () => void }
+export interface PaletteItem { group: string; icon: string; title: string; sub?: string; /** 跟在标题后面的灰色小字（比如文件所在的文件夹） */ hint?: string; /** 只用来搜、不显示的别名 */ alias?: string; keys?: string[]; run: () => void }
 export function Palette({ items, search, onClose, placeholder, pinned }: { items: PaletteItem[]; search: (q: string) => PaletteItem[]; onClose: () => void; placeholder: string; pinned?: PaletteItem }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -189,7 +200,7 @@ export function Palette({ items, search, onClose, placeholder, pinned }: { items
           {list.length ? list.map((c, i) => {
             const head = c.group !== group ? <div className="pg">{(group = c.group)}</div> : null;
             return <div key={i}>{head}<button className={"pi" + (i === sel ? " sel" : "")} onMouseMove={() => setSel(i)} onClick={() => run(i)}>
-              <Icon name={c.icon} /><span className="tx"><div>{c.title}</div>{c.sub && <small>{c.sub}</small>}</span>
+              <Icon name={c.icon} /><span className="tx"><div>{c.title}{c.hint && <span className="pdir">{c.hint}</span>}</div>{c.sub && <small>{c.sub}</small>}</span>
               {c.keys && <span className="sc">{c.keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>}</button></div>;
           }) : <div className="empty">没有找到相关内容</div>}
         </div>

@@ -528,7 +528,7 @@ export function useWorkspace(a: UseWorkspaceArgs) {
   ] : [];
 
   const cmpItems: PaletteItem[] = flatten(tree).filter((f) => /\.(md|markdown)$/i.test(f.name) && f.path !== path)
-    .map((f) => ({ group: "文件夹里的文稿", icon: "doc", title: relative(root, f.path), run: () => compareWith(f.path) }));
+    .map((f) => ({ group: "文件夹里的文稿", icon: "doc", title: f.name.replace(/\.(md|markdown)$/i, ""), hint: dirOf(relative(root, f.path)), alias: relative(root, f.path), run: () => compareWith(f.path) }));
   const cmpPick: PaletteItem = { group: "其他位置", icon: "folder", title: "选择其他位置的文件…", sub: "用系统的文件选择窗口", run: () => { setTimeout(compareOther, 0); } };
 
   return {

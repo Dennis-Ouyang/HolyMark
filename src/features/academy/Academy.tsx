@@ -271,7 +271,7 @@ function AppendixPage({ id, onAction }: { id: AppendixId; onAction: (act: string
       {id === "A" && (
         <table className="ac-table">
           <thead><tr><th>写法</th><th>效果</th></tr></thead>
-          <tbody>{SYNTAX_ROWS.map(([w, e]) => <tr key={w}><td><code className="ac-code">{w}</code></td><td>{e}</td></tr>)}</tbody>
+          <tbody>{SYNTAX_ROWS.map(([w, e]) => <tr key={w}><td><code className="ac-code">{w}</code></td><td><Inline text={e} /></td></tr>)}</tbody>
         </table>
       )}
       {id === "B" && <>

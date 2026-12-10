@@ -103,15 +103,20 @@ class HandleView {
     this.el.addEventListener("mousedown", this.down);
     document.addEventListener("mousemove", this.move, { passive: true });
     window.addEventListener("scroll", this.hide, true);
+    // 用键盘打开阅读模式、学院、对话框时鼠标没动，把手会留在原处盖在新界面上；一按键就先收起，鼠标再动时重新判断
+    document.addEventListener("keydown", this.hideKey, true);
   }
 
   destroy() {
     this.el.remove(); this.line.remove(); this.closeMenu();
     document.removeEventListener("mousemove", this.move);
     window.removeEventListener("scroll", this.hide, true);
+    document.removeEventListener("keydown", this.hideKey, true);
   }
 
-  update(u: ViewUpdate) { if (u.docChanged || u.geometryChanged) this.hide(); }
+  update(u: ViewUpdate) { if (u.docChanged || u.geometryChanged || isReading(u.state)) this.hide(); }
+
+  hideKey = (e: KeyboardEvent) => { if (e.target !== this.el) this.hide(); };
 
   hide = () => { if (this.dragging || this.menu) return; this.el.classList.remove("on"); this.cur = null; };
 

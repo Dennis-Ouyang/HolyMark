@@ -192,7 +192,7 @@
 /* 查找替换条：编辑区底下浮起的一张磨砂卡片（原来的底色是 --surface，在这套主题里是透明的，字会和正文叠在一起） */
 :root[data-kit="glass"] .hm-editor .cm-panels { background: transparent; border: 0; }
 :root[data-kit="glass"] .hm-editor .cm-panels-bottom { padding: 0 0 12px; }
-:root[data-kit="glass"] .hm-editor .cm-search { border-radius: 16px; gap: 6px; padding: 10px 40px 10px 12px; background: var(--lg-pop); box-shadow: var(--lg-pop-sh); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+:root[data-kit="glass"] .hm-editor .cm-search { border-radius: 16px; gap: 0 6px; padding: 10px 40px 10px 12px; background: var(--lg-pop); box-shadow: var(--lg-pop-sh); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
 :root[data-kit="glass"] .hm-editor .cm-search .cm-textfield { width: 196px; height: 30px; border: 0; border-radius: 10px; padding: 0 12px; background: var(--lg-ctl); }
 :root[data-kit="glass"] .hm-editor .cm-search .cm-textfield:focus { box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--accent-line); }
 :root[data-kit="glass"] .hm-editor .cm-search .cm-button { height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--lg-ctl); color: var(--fg); }
