@@ -5,6 +5,7 @@
  * - 设置 → 关于里的「软件更新」一行：当前状态、检查 / 下载 / 重启按钮、自动更新开关。
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../../components/Icons";
 import { Presence } from "../../components/Presence";
 import { chipVisible, parseNotes, type UpdateState } from "./updater";
@@ -52,11 +53,11 @@ export function UpdateChip({ narrow, hidden }: { narrow: boolean; hidden?: boole
         {!narrow && <span>新版本 {s.version}</span>}
       </button>
     )}</Presence>
-    <Presence ms={110}>{show && s.open && <UpdatePop s={s} anchor={btn} />}</Presence>
+    {createPortal(<Presence ms={110}>{show && s.open && <UpdatePop s={s} anchor={btn} />}</Presence>, document.body)}
   </>;
 }
 
-/** 左栏底部的更新按钮：主题色实心圆、白色图标；下载、安装时图标换成白色细环。浮窗从按钮上方长出来 */
+/** 左栏底部的更新按钮（浮窗和标题栏那个一样挂到 body 上，免得被左栏的 overflow 和毛玻璃裁掉）：主题色实心圆、白色图标；下载、安装时图标换成白色细环。浮窗从按钮上方长出来 */
 export function UpdateDot({ hidden }: { hidden?: boolean }) {
   const s = useUpdateState();
   const u = updater();
@@ -70,7 +71,7 @@ export function UpdateDot({ hidden }: { hidden?: boolean }) {
         {busy ? <Ring p={s.phase === "installing" ? null : s.progress} size={14} /> : <Icon name="upArrow" size={14} />}
       </button>
     )}</Presence>
-    <Presence ms={110}>{show && s.open && <UpdatePop s={s} anchor={btn} above />}</Presence>
+    {createPortal(<Presence ms={110}>{show && s.open && <UpdatePop s={s} anchor={btn} above />}</Presence>, document.body)}
   </>;
 }
 

@@ -9,6 +9,7 @@
  * 昵称就是批注署名，会写进文件；头像只存在这台电脑上，只在自己的批注旁边显示。
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../../components/Icons";
 import { Presence } from "../../components/Presence";
 import { Segmented } from "../../components/Segmented";
@@ -83,8 +84,9 @@ export function UserBar({ name, theme, onTheme, themeLock, withPunct, onAction, 
         <button className="ib" title="HolyMark 学院" aria-label="HolyMark 学院" onClick={onAcademy}><Icon name="school" /></button>
         <button className="ib" title={tipOf("settings", "设置")} aria-label="设置" onClick={onSettings}><Icon name="gear" /></button>
       </div>
-      <Presence ms={110}>{open && <UserMenu anchor={btn} name={name} theme={theme} onTheme={onTheme} themeLock={themeLock} withPunct={withPunct}
-        onAction={(a) => { setOpen(false); onAction(a); }} onClose={() => setOpen(false)} />}</Presence>
+      {/* 挂到 body 上：左栏是 overflow: hidden，带毛玻璃的主题里它还会成为 fixed 元素的定位容器，菜单右边会被裁掉 */}
+      {createPortal(<Presence ms={110}>{open && <UserMenu anchor={btn} name={name} theme={theme} onTheme={onTheme} themeLock={themeLock} withPunct={withPunct}
+        onAction={(a) => { setOpen(false); onAction(a); }} onClose={() => setOpen(false)} />}</Presence>, document.body)}
     </div>
   );
 }
