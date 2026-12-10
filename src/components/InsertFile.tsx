@@ -13,6 +13,7 @@ import { BibEntry, shortAuthor } from "../lib/bib";
 import { baseName, dirOf, relative } from "../lib/paths";
 import { CARD_EXT } from "../lib/filePreview";
 import { parseDoi } from "../lib/doi";
+import { clickedOutside } from "../lib/outside";
 
 export type InsertPick = { kind: "file"; path: string } | { kind: "bib"; key: string };
 type Row = { kind: "file"; node: TreeNode; dir: string } | { kind: "bib"; b: BibEntry } | { kind: "doi"; doi: string; target: DoiTarget };
@@ -113,7 +114,7 @@ export function InsertFile({ at, files, docPath, root, bib, recent, onPick, onPi
     setPos({ left, top: Math.round(up ? at.top - 6 - r.height : at.bottom + 6), up });
   }, [at, rows.length]);
   useEffect(() => {
-    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) onClose(); };
+    const down = (e: MouseEvent) => { if (clickedOutside(box.current, e.target)) onClose(); };
     addEventListener("mousedown", down, true);
     return () => removeEventListener("mousedown", down, true);
   }, [onClose]);

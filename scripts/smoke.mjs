@@ -1,6 +1,7 @@
 /**
  * 冒烟测试：打开浏览器预览，逐项点一遍主要功能（演示稿、各个新功能、一份覆盖所有块类型的测试稿、导出、搜索），
  * 浅色、深色各跑一遍，控制台出现任何 error 就判失败。
+ * 除「学院导览」那一步外都按老用户跑：预置学院状态，导览算走过、首次使用提示关掉，免得导览的全屏遮罩挡住点击。
  *
  * 用法：先 `npm run dev`，再
  *   NODE_PATH=$(npm root -g) node scripts/smoke.mjs                          # 默认 http://localhost:1420
@@ -38,6 +39,39 @@ const docText = (page) => page.evaluate(() => window.__hm.view().state.doc.toStr
 step("打开演示文件夹", async (page) => {
   const t = await docText(page);
   if (!t.includes("研究设计")) throw new Error("没有打开第三章");
+});
+
+step("学院导览与首次使用提示：第一次打开自动开始、下一步、Esc 跳过、提示只弹一次", async (page) => {
+  // 换成「第一次用」：清掉学院状态，并让 run() 里预置的「老用户」状态这一轮不生效
+  await page.evaluate(() => { sessionStorage.setItem("hm-smoke-fresh", "1"); localStorage.removeItem("hm-academy"); });
+  await page.reload();
+  await ready(page);
+  await page.waitForSelector(".hm-tour .hm-coach", { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector(".hm-coach .co-cnt")?.textContent === "1 / 4");
+  await page.click(".hm-coach .btn.acc");
+  await page.waitForFunction(() => document.querySelector(".hm-coach .co-cnt")?.textContent === "2 / 4");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector(".hm-tour", { state: "detached" });
+  await page.waitForSelector(".toast:has-text('可在学院重新查看导览')");
+  if (!(await page.evaluate(() => JSON.parse(localStorage.getItem("hm-academy")).toured))) throw new Error("跳过以后没有记下导览已走过");
+  // 首次使用提示：第一次打开字数统计时贴在旁边，关掉以后不再出现
+  await page.click(".statusbar [data-countpop]");
+  await page.waitForSelector(".countpop");
+  await page.waitForSelector(".hm-ftip:has-text('今日净增')");
+  await page.click(".hm-ftip .ib.x");
+  await page.waitForSelector(".hm-ftip", { state: "detached" });
+  await page.click(".statusbar [data-countpop]");
+  await page.waitForSelector(".countpop", { state: "detached" });
+  await page.click(".statusbar [data-countpop]");
+  await page.waitForSelector(".countpop");
+  await page.waitForTimeout(300);
+  if (await page.$(".hm-ftip")) throw new Error("看过的提示又弹出来了");
+  await page.click(".statusbar [data-countpop]");
+  await page.waitForSelector(".countpop", { state: "detached" });
+  // 回到「老用户」，后面的步骤不被导览和提示挡住
+  await page.evaluate(() => sessionStorage.removeItem("hm-smoke-fresh"));
+  await page.reload();
+  await ready(page);
 });
 
 step("⌘K 打开再关上", async (page) => {
@@ -439,10 +473,13 @@ step("N7 斜杠菜单：行首 / 弹出、拼音首字母筛选、回车插入�
   await page.keyboard.type("bg");
   const first = await page.textContent(".hm-slash .ins-row.sel .nm");
   if (first !== "表格") throw new Error("拼音首字母没匹配到表格：" + first);
+  // 表格先换成选行列数的网格（默认 3 × 3），再回车插入
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".hm-slash.grid .gridpick");
   await page.keyboard.press("Enter");
   await page.waitForSelector(".hm-slash", { state: "detached" });
   let t = await docText(page);
-  if (t.includes("/bg") || !/\|[^\n]*\|\n\|\s*-+/.test(t.slice(before.length))) throw new Error("没有插入表格");
+  if (t.includes("/bg") || !/\|[^\n]*\|\n\|\s*-+/.test(t.slice(before.length))) throw new Error("没有插入表格：" + JSON.stringify(t.slice(before.length)));
   // Esc 关闭，保留 /
   await page.evaluate((n) => { const v = window.__hm.view(); v.dispatch({ changes: { from: n, to: v.state.doc.length, insert: "\n\n" }, selection: { anchor: n + 2 } }); v.focus(); }, before.length);
   await page.waitForTimeout(100);
@@ -607,7 +644,7 @@ step("N16 导出预设：导出当前预设（内嵌参考文档、引用样式�
   await page.waitForSelector(".xdlg");
   const pick = async (label) => { await page.click(".xpre .select-btn[aria-label='预设']"); await page.click(`.select-pop [role=option]:has-text('${label}')`); };
   await pick("学位论文");
-  await page.waitForSelector(".toast:has-text('已套用预设')");
+  await page.waitForSelector(".toast:has-text('已套用「学位论文」预设')");
   const dl = page.waitForEvent("download");
   await pick("导出当前预设…");
   const d = await dl;
@@ -833,8 +870,12 @@ async function run(theme) {
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(String(e)));
-  // 四步导览和首次使用提示会盖住要点的按钮：当作已经走过导览、关掉提示（只在第一次打开时写，步骤里刷新页面不覆盖）
-  await page.addInitScript(() => { if (!localStorage.getItem("hm-academy")) localStorage.setItem("hm-academy", JSON.stringify({ read: [], seen: [], tipsOn: false, welcomed: true, toured: true })); });
+  // 四步导览（首次打开文稿 700ms 后自动开始，全屏遮罩挡住点击）和首次使用提示只在「学院导览」那一步里测，
+  // 其余步骤按「老用户」跑：导览走过、提示关掉。那一步用 sessionStorage 打标记，跳过这里的预置。
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("hm-smoke-fresh")) return;
+    localStorage.setItem("hm-academy", JSON.stringify({ read: [], seen: [], tipsOn: false, welcomed: true, toured: true }));
+  });
   await page.goto(base);
   await ready(page);
   let failed = 0;
