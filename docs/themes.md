@@ -119,7 +119,7 @@ HolyMark 的主题是一份配置文件：颜色、材质（纸纹、木纹、�
 
 声明了 `backdrop` 的主题会多一项「背景」：
 
-- `window`：透出桌面。只有 macOS、Windows 的桌面版有：窗口变透明，系统在后面铺一层毛玻璃（macOS 的 HUD 材质、Windows 的亚克力）；
+- `window`：透出桌面。只有 macOS、Windows 的桌面版有：窗口变透明，系统在后面铺一层毛玻璃（macOS 的侧栏材质、Windows 的亚克力）；
 - `image`：主题自带的壁纸，填 `images` 里的名字；
 - `custom`：用户自己选的图片，只存在那台电脑上。
 

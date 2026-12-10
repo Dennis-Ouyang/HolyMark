@@ -113,9 +113,15 @@ export const BUILTIN: ThemePack[] = [
     // 玻璃色的不透明度由「通透」滑块（--o-clear，0–90）换算：桌面一层 (1 − 通透) × .8，侧栏、正文区各再叠桌面那层的 .6、.7 倍。
     // 深色玻璃上的正文对比度（实算）：垫主题壁纸这类中等明度的背景时，通透 60% 约 10:1、90% 约 7:1；
     // 后面是大片纯白时，60% 约 2.8:1，拉到 40% 及以下才过 4.5:1。默认 60% 以通透为先，背景很亮时往回拉。
-    // 透出桌面时系统的毛玻璃自己已经带了一层底色，玻璃色再打六折，免得叠起来太闷。
+    // 透出桌面时系统的毛玻璃自己已经带了底色和足够的对比度，页面只补一层很薄的纯白（深色是纯黑）：
+    // 半透明的中性灰叠在彩色上只会降饱和、压对比，叠得越多越像蒙了一层灰，所以这时不用带蓝的灰，侧栏也不再单独叠一层，
+    // 只有正文区再薄薄地提亮（压暗）一点，让版心和两侧分得开。
     css: `:root{--g-desk:calc((1 - var(--o-clear, 60) / 100) * .8 * var(--g-k, 1));--g-pane:calc(var(--g-desk) * .6);--g-main:calc(var(--g-desk) * .7)}
-:root[data-native]{--g-k:.6}
+:root[data-native]{--g-k:.35}
+:root:root:root[data-native][data-mode="light"]{--desk:rgb(255 255 255 / var(--g-desk));--pane:transparent;--main-bg:rgb(255 255 255 / var(--g-main))}
+:root:root:root[data-native][data-mode="dark"]{--desk:rgb(0 0 0 / var(--g-desk));--pane:transparent;--main-bg:rgb(0 0 0 / var(--g-main))}
+:root:root:root[data-native][data-mode="light"][data-o-panels="split"]{--pane:rgb(255 255 255 / var(--g-main))}
+:root:root:root[data-native][data-mode="dark"][data-o-panels="split"]{--pane:rgb(0 0 0 / var(--g-main))}
 :root[data-o-panels="split"]{--gap:10px;--r-panel:14px}
 :root:root:root[data-o-panels="split"]{--pane-line:transparent;--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .12), 0 10px 30px rgb(0 0 0 / .2)}
 :root:root:root[data-mode="light"][data-o-panels="split"]{--panel-sh:inset 0 0 0 1px rgb(255 255 255 / .6), 0 10px 30px rgb(30 40 70 / .1)}`,
