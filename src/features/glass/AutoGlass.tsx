@@ -17,16 +17,26 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { GlassLayer, type GlassLayerProps } from "../../vendor/liquid-glass/glass-layer";
+import { useKitState } from "./kit";
 
 type Kind = "button";
 
 /**
- * 玻璃的参数。盖得很薄（tint）、投影很轻（shadow）：玻璃浮在彩色壁纸上，看的是它弯折后面的颜色，
- * 组件库的默认值（盖六成、投影全开）放在这里会变成一颗颗白（黑）塑料扣子。
+ * 玻璃的参数，按浅色、深色两套。照着「玻璃里外取色」调出来的：玻璃里面的颜色要和外面的壁纸几乎一样，
+ * 只亮一点点，不能发灰、发脏。
+ * - inner（边缘内侧的暗环）、reflection（顶部反光，实际是把上半截压暗、偏黄）组件库默认很重，
+ *   放在 32px 的小按钮上会盖满整颗，按钮里面就灰了一层，所以压到很低；
+ * - 盖的一层（tint）一律是白色、很薄：浅色 12%，深色 4%。深色下盖灰或黑都会让壁纸的颜色发闷；
+ * - saturation 稍提一点（1.25），抵掉白色盖层和磨砂带来的褪色；
+ * - 投影很轻：玻璃浮在壁纸上，不是一颗塑料扣子。
  */
-const LAYER: Record<Kind, GlassLayerProps> = {
+const OPTICS = { shadow: 0.35, shadowSoftness: 0.8, inner: 0.15, reflection: 0.15 };
+const LAYER: Record<Kind, Record<"light" | "dark", GlassLayerProps>> = {
   // 浮在壁纸上的按钮：清透，悬停鼓起，按住能拖
-  button: { material: "clear", tint: 0.18, optics: { shadow: 0.35, shadowSoftness: 0.8 } },
+  button: {
+    light: { material: "clear", tint: 0.12, optics: { ...OPTICS, saturation: 1.25 } },
+    dark: { material: "clear", tint: 0.04, optics: { ...OPTICS, saturation: 1 } },
+  },
 };
 
 /**
@@ -91,7 +101,19 @@ export function AutoGlass() {
       if (changed) setHosts([...known.values()]);
     };
     const later = () => { if (!raf) raf = requestAnimationFrame(scan); };
+    // 玻璃折射的是它给页面拍的一张照片，只在自己重画时才重拍。菜单、对话框、遮罩关掉以后，按钮自己没有动，
+    // 就一直折射着关掉之前的那张（灰的遮罩、白的菜单），看上去脏兮兮的。所以正文以外有元素出现或消失时，
+    // 等进退场动画走完，让所有玻璃重拍一次：组件库在根元素的 style 变了时会这么做（它为换主题留的口子）。
+    let shotTimer = 0, shot = 0;
+    const reshoot = () => {
+      clearTimeout(shotTimer);
+      shotTimer = window.setTimeout(() => document.documentElement.style.setProperty("--lg-shot", String(++shot)), 320);
+    };
     const mo = new MutationObserver((recs) => {
+      for (const r of recs) {
+        if (r.type === "childList" && !(r.target instanceof Element && r.target.closest(".cm-content, .cm-gutters, .cm-layer, [data-glass-kind]"))
+          && [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element && !(n instanceof HTMLCanvasElement))) reshoot();
+      }
       for (const r of recs) {
         // 正文里打字、排版的变动和玻璃无关（正文里不挂玻璃），不为它重扫整页：长文打字时这是每一下按键都会来的
         if (r.target instanceof Element ? r.target.closest(".cm-content, .cm-gutters") : r.target.parentElement?.closest(".cm-content")) continue;
@@ -114,6 +136,8 @@ export function AutoGlass() {
       mo.disconnect();
       root.disconnect();
       cancelAnimationFrame(raf);
+      clearTimeout(shotTimer);
+      document.documentElement.style.removeProperty("--lg-shot");
       for (const [el] of known) { el.removeAttribute("data-glass-host"); el.removeAttribute("data-glass-kind"); }
     };
   }, []);
@@ -129,5 +153,6 @@ function Mounted({ host, kind }: { host: HTMLElement; kind: Kind }) {
     host.appendChild(canvas);
     return () => { box.appendChild(canvas); };
   }, [box, host]);
-  return createPortal(<GlassLayer {...LAYER[kind]} />, box);
+  const { mode } = useKitState();
+  return createPortal(<GlassLayer {...LAYER[kind][mode === "dark" ? "dark" : "light"]} />, box);
 }

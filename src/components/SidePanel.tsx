@@ -7,7 +7,7 @@ import { Icon } from "./Icons";
 import { changeTitle, useVersionStats } from "./versionStats";
 import { kbd } from "../lib/platform";
 import { useGlass } from "../features/glass/kit";
-import { LensMark, lensHost, TabLens } from "../features/glass/TabLens";
+import { lensHost, TabLens } from "../features/glass/TabLens";
 import { hasChildren, hiddenByCollapse, outlineKeys } from "../lib/outlineFold";
 import { Check } from "./Toggle";
 
@@ -141,9 +141,9 @@ export function SidePanel(p: Props) {
     <div className="panel-in">
       <div className="tabs" role="tablist" ref={tabs} {...lensHost(glass)}>
         <TabLens value={p.tab} />
-        <button role="tab" aria-selected={p.tab === "outline"} className={"tab" + (p.tab === "outline" ? " active" : "")} onClick={() => p.setTab("outline")}>{p.tab === "outline" && <LensMark />}目录</button>
-        <button role="tab" aria-selected={p.tab === "notes"} className={"tab" + (p.tab === "notes" ? " active" : "")} onClick={() => p.setTab("notes")}>{p.tab === "notes" && <LensMark />}批注{p.notes.length > 0 && <span className="badge">{p.notes.length}</span>}</button>
-        <button role="tab" aria-selected={p.tab === "versions"} className={"tab" + (p.tab === "versions" ? " active" : "")} onClick={() => p.setTab("versions")}>{p.tab === "versions" && <LensMark />}版本{p.freshVersion && <span className="dotn" />}</button>
+        <button role="tab" aria-selected={p.tab === "outline"} className={"tab" + (p.tab === "outline" ? " active" : "")} onClick={() => p.setTab("outline")}>目录</button>
+        <button role="tab" aria-selected={p.tab === "notes"} className={"tab" + (p.tab === "notes" ? " active" : "")} onClick={() => p.setTab("notes")}>批注{p.notes.length > 0 && <span className="badge">{p.notes.length}</span>}</button>
+        <button role="tab" aria-selected={p.tab === "versions"} className={"tab" + (p.tab === "versions" ? " active" : "")} onClick={() => p.setTab("versions")}>版本{p.freshVersion && <span className="dotn" />}</button>
         <span className="ink" style={{ transform: `translateX(${ink.x}px)`, width: ink.w }} />
       </div>
 
