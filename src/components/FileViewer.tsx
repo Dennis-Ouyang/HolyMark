@@ -24,6 +24,7 @@ export function FileViewer({ be, path, onInfo, say, onOpenDefault, onClose }: { 
   const legacyOffice = /\.(doc|xls|ppt)$/i.test(path);
   const [pdfBar, setPdfBar] = useState<React.ReactNode>(null);
   const openDefault = () => onOpenDefault(path);
+  const revealLabel = isWindows ? "在资源管理器中显示" : "在访达中显示";
   const reveal = () => { if (be.isDemo) say("浏览器预览里不能打开文件所在的位置，桌面版会在" + (isWindows ? "资源管理器" : "访达") + "里显示"); else be.reveal(path).catch(() => {}); };
   const info = useRef<FilePreview | null>(null);
   const pdfPages = useRef(0);
@@ -42,8 +43,8 @@ export function FileViewer({ be, path, onInfo, say, onOpenDefault, onClose }: { 
         <span className="tag">只读预览</span>
         <span className="sp" />
         {pdfBar}
-        <button className="btn sm" onClick={openDefault}><Icon name="open" size={13} />用默认程序打开</button>
-        <button className="btn sm" onClick={reveal}>{isWindows ? "在资源管理器中显示" : "在访达中显示"}</button>
+        <button className="btn sm" onClick={openDefault} title="用默认程序打开"><Icon name="open" size={13} /><span className="lb">用默认程序打开</span></button>
+        <button className="btn sm" onClick={reveal} title={revealLabel}><Icon name="folderOpen" size={13} /><span className="lb">{revealLabel}</span></button>
       </div>
       <div className="fv-body">
         {kind === "pdf" && <PdfView url={be.fileUrl(path)} setBar={setPdfBar} onPages={onPages} />}
@@ -124,9 +125,17 @@ function PdfView({ url, setBar, onPages }: { url: string; setBar: (n: React.Reac
     for (let i = 0; i < sizes.length; i++) { const h = Math.round(sizes[i].h * scale) + 16; if (y + h > mid) { p = i + 1; break; } y += h; p = i + 1; }
     setPage(p);
   };
+  /** 跳到第 n 页：页顶留出和页间距一样的空 */
+  const goTo = (n: number) => {
+    const el = box.current; if (!el) return;
+    let y = 0;
+    for (let i = 0; i < n - 1 && i < sizes.length; i++) y += Math.round(sizes[i].h * scale) + 16;
+    el.scrollTo({ top: y });
+    setPage(n);
+  };
   useEffect(() => {
     setBar(doc ? <span className="fv-pdfbar">
-      <span className="num t3">{page} / {sizes.length}</span>
+      <PageJump page={page} total={sizes.length} onGo={goTo} />
       <button className="ib sm" aria-label="缩小" disabled={zoom <= 0.5} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}><Icon name="zoomout" size={14} /></button>
       <button className="ib sm fv-zoom num" title="适应宽度" onClick={() => setZoom(1)}>{Math.round(scale * 100)}%</button>
       <button className="ib sm" aria-label="放大" disabled={zoom >= 3} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}><Icon name="zoomin" size={14} /></button>
@@ -139,6 +148,45 @@ function PdfView({ url, setBar, onPages }: { url: string; setBar: (n: React.Reac
       {!doc && <div className="fv-wait">正在打开…</div>}
       {doc && sizes.map((s, i) => <PdfPage key={i} doc={doc} n={i + 1} w={Math.round(s.w * scale)} h={Math.round(s.h * scale)} scale={scale} root={box} />)}
     </div>
+  );
+}
+
+/** 页码：平时像一段文字，点一下就能改成要去的页，回车跳过去；Esc 或点别处放弃。
+ *  宽度按总页数的位数定死，编辑时不跳；超出范围改成首页或末页，并在框下面说明（H27） */
+function PageJump({ page, total, onGo }: { page: number; total: number; onGo: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const timer = useRef(0);
+  const fresh = useRef(false);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const tell = (m: string) => { setMsg(m); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setMsg(""), 3500); };
+  const commit = (el: HTMLInputElement) => {
+    const n = parseInt(draft ?? "", 10);
+    if (Number.isNaN(n)) tell("请输入页码");
+    else {
+      if (n > total) tell(`共 ${total} 页`);
+      else if (n < 1) tell("从第 1 页开始");
+      onGo(Math.min(total, Math.max(1, n)));
+    }
+    setDraft(null);
+    el.blur();
+  };
+  return (
+    <span className={"fv-pg" + (msg ? " invalid" : "")}>
+      <input className="num" value={draft ?? String(page)} inputMode="numeric" aria-label={`页码，共 ${total} 页`} title="输入页码，回车跳转"
+        style={{ width: `calc(${String(total).length}ch + 10px)` }}
+        onFocus={(e) => { setDraft(String(page)); e.currentTarget.select(); fresh.current = true; }}
+        onMouseUp={(e) => { if (fresh.current) e.preventDefault(); fresh.current = false; }}
+        onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Enter") { e.preventDefault(); commit(e.currentTarget); }
+          if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setDraft(null); e.currentTarget.blur(); }
+        }} />
+      <span className="num t3">/ {total}</span>
+      {msg && <span className="nf-msg" role="alert">{msg}</span>}
+    </span>
   );
 }
 

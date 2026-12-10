@@ -75,3 +75,11 @@ describe("previewHTML 不执行文稿里的脚本", () => {
     expect(h).toMatch(/<p>基于此，本章提出三个具体问题：<\/p>\s*<ul>/);
   });
 });
+
+describe("previewHTML 行间公式", () => {
+  it("引用块、列表里和单独一行的 $$…$$ 都排成公式", () => {
+    const h = html("> 引用\n> $$x^2$$\n\n1. 项\n   $$y$$\n\n$$ z $$\n");
+    expect(h.match(/class="pv-mathb"/g)?.length).toBe(3);
+    expect(h).not.toContain("$$");
+  });
+});

@@ -446,6 +446,9 @@ body.hm-dragging, body.hm-dragging * { cursor: grabbing !important; user-select:
 .hm-math-block, .hm-mermaid { cursor: pointer; border-radius: 8px; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 120ms; }
 .hm-math-block:hover, .hm-mermaid:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
 .hm-math-block { padding: 16px 0; overflow-x: auto; text-align: center; }
+/* 引用块、列表里的行间公式嵌在一行里：用整行宽的行内块（块级会被编辑器前后的光标占位撑出空行），上下只留一点空 */
+.hm-math-block.hm-math-in { display: inline-block; width: 100%; vertical-align: top; padding: 6px 0; text-indent: 0; }
+.hm-math-block.hm-math-in.mid { width: auto; max-width: 100%; vertical-align: middle; padding: 4px 6px; }
 .hm-mermaid { padding: 18px 0; display: flex; justify-content: center; color: var(--fg-3); font: 12px var(--f-ui); }
 .hm-mermaid svg { max-width: 100%; height: auto; }
 /* 表格：默认三线表（顶线、表头下线、底线，没有竖线），和导出的 Typst 模板一致；
@@ -955,7 +958,7 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .flow .pv-fig img { max-width: 100%; height: auto; }
 .flow .pv-cap { font-size: .9em; color: #444; }
 .flow p.pv-figp { text-align: center; break-inside: avoid; }
-.flow .pv-mathb { text-align: center; margin: .4em 0; text-indent: 0; overflow: hidden; }
+.flow .pv-mathb { display: block; text-align: center; margin: .4em 0; text-indent: 0; overflow: hidden; }
 .flow .katex { font-size: 1.05em; }
 .balloons { width: 158px; display: flex; flex-direction: column; gap: 8px; flex: none; max-height: 100%; overflow-y: auto; }
 .balloon { background: #fff; color: #1a1a1a; border-left: 3px solid #D9A53A; border-radius: 3px; padding: 6px 8px; font-size: 11px; line-height: 1.5; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -1190,7 +1193,13 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .fbadge b { font-weight: 700; }
 .fbadge.k-pdf { --fk: #D23F4C; } .fbadge.k-word { --fk: #2F6FEB; } .fbadge.k-excel { --fk: #1B9A60; } .fbadge.k-ppt { --fk: #E8590C; }
 .fbadge.k-md { --fk: var(--accent); } .fbadge.k-image { --fk: #8653E6; } .fbadge.k-bib { --fk: #B7791F; }
-.fbadge.k-missing { --fk: var(--fg-3); }
+.fbadge.k-missing, .fbadge.k-doc { --fk: var(--fg-3); }
+/* 「PDF」三个字母比单字母宽，字号收一点，四周留得出空 */
+.fbadge.k-pdf { font-size: 10px; letter-spacing: -.01em; } .fbadge.sm.k-pdf { font-size: 7.5px; }
+/* 文件树：所有文件（包括 Markdown 文稿）都用同一种 18px 的小容器，行与行之间图标大小、轮廓一致 */
+.tn .fbadge.sm { width: 18px; height: 18px; border-radius: 5px; }
+.tn .fbadge.sm svg { width: 12px; height: 12px; }
+.tn .fbadge.sm.k-pdf { font-size: 7px; }
 /* 中间截断（fileKind.ts 的 midNameEl / MidName）：前一段可以省略，后一段（结尾和扩展名）总是显示 */
 .mid { display: inline-flex; min-width: 0; max-width: 100%; white-space: nowrap; vertical-align: bottom; }
 .mid .a { overflow: hidden; text-overflow: ellipsis; min-width: 1.5em; }

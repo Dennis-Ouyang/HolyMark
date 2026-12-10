@@ -49,6 +49,8 @@ export function previewHTML(src: string, o: ExportOptions, ctx: PreviewCtx): { h
   // 公式、引用先换成 HTML，再交给 marked
   body = outsideCode(body, (s) => s
     .replace(/^\$\$[ \t]*\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm, (_m, t: string) => `<div class="pv-mathb">${tex(t, true)}</div>`)
+    // 单行的 $$…$$（顶层、引用块、列表里，或夹在文字中间）
+    .replace(/(?<![\\$])\$\$([^$\n]+?)\$\$(?!\$)/g, (_m, t: string) => `<span class="pv-mathb">${tex(t.trim(), true)}</span>`)
     .replace(/(^|[^\\$])\$([^$\n]+?)\$/g, (_m, a: string, t: string) => a + tex(t, false))
     .replace(/\[(@[\w:.-]+(?:\s*;\s*@[\w:.-]+)*)\]/g, (_m, inner: string) => {
       const keys = inner.split(";").map((k) => k.trim().slice(1));
