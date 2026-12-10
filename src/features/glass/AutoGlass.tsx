@@ -17,53 +17,25 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { GlassLayer, type GlassLayerProps } from "../../vendor/liquid-glass/glass-layer";
-import { SURFACE_CARD } from "../../vendor/liquid-glass/glass-popup";
 
-type Kind = "button" | "primary" | "danger" | "group" | "chip" | "surface" | "pill";
+type Kind = "button";
 
-/** 每一类宿主的玻璃。按钮用组件库按钮的默认值（清透、悬停鼓起、按住能拖）；浮层用库里卡片和弹出面板的那组常数 */
+/**
+ * 玻璃的参数。盖得很薄（tint）、投影很轻（shadow）：玻璃浮在彩色壁纸上，看的是它弯折后面的颜色，
+ * 组件库的默认值（盖六成、投影全开）放在这里会变成一颗颗白（黑）塑料扣子。
+ */
 const LAYER: Record<Kind, GlassLayerProps> = {
-  // 清透玻璃：弯折后面的东西
-  button: { material: "clear" },
-  // 主按钮、危险按钮：染色玻璃，颜色取宿主自己的 background（glass.css 里给的主题色、语义红）
-  primary: { material: "tinted" },
-  danger: { material: "tinted" },
-  // 一组相关的操作共用一块玻璃（GlassButtonGroup 的做法）：白色染色玻璃，里面的按钮自己不带玻璃
-  group: { material: "tinted", pull: false },
-  // 小而密的控件（段落样式、选中的行）：染色、不鼓起，免得一排挨着的东西此起彼伏
-  chip: { material: "tinted", swell: false, pull: false },
-  // 选中的一行（文件树、目录）：静止的清透玻璃
-  pill: { material: "clear", swell: false, pull: false },
-  // 浮层：菜单、下拉、浮窗、对话框、提示条、⌘K
-  surface: { material: "clear", swell: false, pull: false, ...SURFACE_CARD },
+  // 浮在壁纸上的按钮：清透，悬停鼓起，按住能拖
+  button: { material: "clear", tint: 0.18, optics: { shadow: 0.35, shadowSoftness: 0.8 } },
 };
 
 /**
- * 先具体后宽泛。窗口按钮（.winctl）和正文里的块（表格、公式、图片）不挂：前者是系统的样子，后者是正文。
- * 编辑器的提示框（.cm-tooltip）只挂我们自己的几种，CodeMirror 内部的就让它保持平面。
+ * 玻璃只挂浮在壁纸上的按钮：标题栏、左下角、学院页顶上。
+ * 面板、对话框、菜单、浮动格式栏里的控件是平的（glass.css）：玻璃弯折的是后面的东西，
+ * 压在白板子或正文上只剩一圈投影，压在字上还会把字扭成一团。窗口按钮（.winctl）是系统的样子，不挂。
  */
 const RULES: [Kind, string][] = [
-  // —— 浮层 ——
-  ["surface", [
-    ".menu", ".select-pop", ".pop", ".hm-float", ".toast", ".hm-tip", ".usermenu", ".updpop",
-    ".prefs", ".palette", ".sheetdlg", ".xdlg", ".search", ".cm-tooltip.hm-slash", ".cm-tooltip-autocomplete",
-    ".hm-linktip", ".hm-fntip", ".hm-citetip", ".hm-mathtip", ".hm-fpeek", ".balloon", ".hm-coach", ".countpop",
-    ".frep", ".ins", ".hm-notebub",
-  ].join(",")],
-  // —— 成组的操作 ——
-  // 浮动格式栏、表格和图片的工具条也是一组：整条一块玻璃
-  ["group", ".rgrp:not(.stack):not(.styles) > .row, .hm-fbar, .ftb, .hm-ttools, .hm-itools, .fv-tools, .lb-nav"],
-  // —— 选中的那一项 ——
-  ["pill", ".tree .tn.active, .oi.cur, .prefs nav button.on"],
-  ["chip", ".chip.on"],
-  // —— 按钮 ——
-  ["danger", ".btn.danger, .ib.danger"],
-  ["primary", ".btn.acc, .ib.primary, .upddot, .updchip"],
-  ["button", [
-    ".btn", ".ib", ".rb", ".searchbtn",
-    ".select-btn:not(.ghost)", ".ribbon .ib.collapse", ".rscroll", ".thbtn", ".close-x", ".lb-x", ".sp-x",
-    ".v-btn", ".fb-btn", ".hm-code-copy", ".numfield", ".navarrows button", ".ub-me",
-  ].join(",")],
+  ["button", ".titlebar .ib, .titlebar .searchbtn, .side-foot .ib, .ub-me, .ac-top .ib"],
 ];
 
 /** 这些元素里面的东西不挂玻璃（会和外层的玻璃叠在一起，或者是正文的一部分） */
@@ -72,6 +44,8 @@ const SKIP_INSIDE = ".winctl, .cm-content, .thv, [data-glass-skip], [data-glass-
 interface Host { id: number; el: HTMLElement; kind: Kind }
 
 function kindOf(el: Element): Kind | null {
+  // 透出桌面时窗口是透明的，玻璃看不到后面的桌面（它靠给页面拍照来折射），只会弯折一片空白：退回磨砂的平面样子
+  if (document.documentElement.hasAttribute("data-native")) return null;
   if (el.closest(SKIP_INSIDE)) return null;
   for (const [k, sel] of RULES) if (el.matches(sel)) return k;
   return null;
@@ -93,10 +67,8 @@ export function AutoGlass() {
       for (const el of document.querySelectorAll<HTMLElement>(ALL)) {
         const k = kindOf(el);
         if (!k) continue;
-        // 宿主里面不再挂宿主（一组按钮共用外层那块玻璃），浮层除外：浮层里的按钮、选中的一项照样是玻璃。
-        // querySelectorAll 按文档顺序，外层总是先被标上
-        const outer = el.parentElement?.closest("[data-glass-kind]")?.getAttribute("data-glass-kind");
-        if (outer && outer !== "surface") continue;
+        // 宿主里面不再挂宿主（格式栏里的按钮共用外层那块玻璃）。querySelectorAll 按文档顺序，外层总是先被标上
+        if (el.parentElement?.closest("[data-glass-kind]")) continue;
         seen.add(el);
         // 图标按钮里写了字（「返回写作」这种裸文字），CSS 认不出来，标一下好让它按胶囊排而不是收成圆
         const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
@@ -135,9 +107,12 @@ export function AutoGlass() {
       }
     });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    const root = new MutationObserver(later);
+    root.observe(document.documentElement, { attributes: true, attributeFilter: ["data-native"] });
     scan();
     return () => {
       mo.disconnect();
+      root.disconnect();
       cancelAnimationFrame(raf);
       for (const [el] of known) { el.removeAttribute("data-glass-host"); el.removeAttribute("data-glass-kind"); }
     };

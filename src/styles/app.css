@@ -594,6 +594,9 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 :root[data-material] .side { margin: 0 0 var(--gap, 0px) var(--gap, 0px); }
 :root[data-material] .main { margin: 0 var(--gap, 0px) var(--gap, 0px); }
 :root[data-material] .panel { margin: 0 var(--gap, 0px) var(--gap, 0px) 0; }
+/* 栏宽（--sw0、--pw0）里含着外边距，里面的内容要扣掉它，不然右边一截被面板的圆角裁掉 */
+:root[data-material] .app:not(.narrow) .side-in { width: calc(var(--sw0, 248px) - var(--gap, 0px)); }
+:root[data-material] .app:not(.narrow) .panel-in { width: calc(var(--pw0, 300px) - var(--gap, 0px)); }
 :root[data-material] .app.no-side:not(.narrow) .side, :root[data-material] .app.focus:not(.narrow) .side,
 :root[data-material] .app.no-panel:not(.narrow) .panel, :root[data-material] .app.focus:not(.narrow) .panel { box-shadow: none; }
 /* 纹理按窗口对齐（fixed），侧栏、正文区、吸顶的文件夹名和桌面是同一张纸，接缝处看不出来；纸页自己跟着正文滚 */

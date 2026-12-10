@@ -131,7 +131,7 @@ export const BUILTIN: ThemePack[] = [
   {
     // 液态玻璃：唯一一套换控件的主题（kit: "glass"）。颜色、材质在这里；控件和面板的结构在 src/features/glass/。
     // 按 Liquid Glass UI 的整屏规矩：玻璃只给控件，面板是普通的半透明板子，浮在一张有色彩的壁纸上，清透的玻璃才有东西可折射。
-    id: "liquid", name: "液态玻璃", author: "HolyMark", version: "0.1.0", description: "实验性：按钮、分段、开关、滑块、菜单和对话框都换成会折射、会形变的玻璃",
+    id: "liquid", name: "液态玻璃", author: "HolyMark", version: "0.1.0", description: "实验性：浮在壁纸上的按钮是会折射的清透玻璃，标签、分段、开关和滑块会形变",
     kit: "glass",
     accent: { light: ["#0A7CFF", "#0062D6"], dark: ["#3D9BFF", "#9CCBFF"] },
     images: { dawn, night },
@@ -143,7 +143,7 @@ export const BUILTIN: ThemePack[] = [
       "panel-sh": "inset 0 0 0 1px rgb(255 255 255 / .65), 0 12px 32px rgb(40 30 60 / .10)",
       bg: "rgb(250 250 252 / .62)", surface: "rgb(255 255 255 / .45)", raised: "rgb(255 255 255 / .78)", hover: "rgb(20 20 40 / .05)",
       line: "rgb(20 20 40 / .08)", "line-2": "rgb(20 20 40 / .14)",
-      fg: "#101218", "fg-2": "#3A3F4C", "fg-3": "#5C6271", "h-fg": "#0B0C10", "quote-line": "rgb(20 20 40 / .18)", tk: "#7C8190",
+      fg: "#24262F", "fg-2": "#474B58", "fg-3": "#656A79", "h-fg": "#1B1D25", "quote-line": "rgb(20 20 40 / .18)", tk: "#7C8190",
       "code-bg": "rgb(255 255 255 / .55)", "seg-track": "rgb(20 20 40 / .05)", "seg-thumb": "#FFFFFF", scrim: "rgb(20 16 40 / .18)",
       pop: "inset 0 0 0 1px rgb(255 255 255 / .7), 0 24px 60px -12px rgb(40 30 70 / .28)",
       float: "inset 0 0 0 .5px rgb(255 255 255 / .7), 0 10px 30px -6px rgb(40 30 70 / .22)",

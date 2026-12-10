@@ -1,17 +1,16 @@
 /**
- * 液态玻璃套件里换掉的基础控件。HolyMark 自己的 <Segmented>、<Toggle>、<Range>、<Check> 在套件开着时改画这些，
+ * 液态玻璃套件里换掉的基础控件。HolyMark 自己的 <Segmented>、<Toggle>、<Range> 在套件开着时改画这些，
  * 接口和原来的一样，调用的地方不用改。里面全是 Liquid Glass UI 的组件，只通过 props 和类名定制：
  * - 分段（几个选一个）→ GlassTabs：选中的一格是一颗透镜，切换时鼓起来滑过去；
  * - 开关 → Switch：拨过去时旋钮鼓成清透的玻璃，落定后变白；
  * - 滑块 → RangeSlider：按住时旋钮张开成一块宽透镜，弯折下面的轨道；
- * - 复选框 → Checkbox：勾在玻璃帽下面画出来，按下时帽子鼓起。
+ * 复选框不换（<Check> 一直是扁平的勾选框）：文件夹替换这种一列几十行的清单，每行一颗玻璃太吵。
  * 这个目录在 Tailwind 的扫描范围里（glass.css 的 @source），这里写的工具类才会生成。
  */
 import { useEffect, useRef } from "react";
 import { GlassTabs } from "../../vendor/liquid-glass/glass-tabs";
 import { Switch } from "../../vendor/liquid-glass/controls/Switch";
 import { RangeSlider } from "../../vendor/liquid-glass/controls/RangeSlider";
-import { Checkbox } from "../../vendor/liquid-glass/controls/Checkbox";
 import { Icon } from "../../components/Icons";
 import { useKitState } from "./kit";
 
@@ -61,15 +60,5 @@ export function GlassRange({ value, onChange, min, max, step, label }: { value: 
     <div ref={box} className="lg-range w-full">
       <RangeSlider value={value} onChange={onChange} min={min} max={max} step={step} label="" size="sm" theme={mode} color={accent} startIcon="none" endIcon="none" showValue={false} />
     </div>
-  );
-}
-
-export function GlassCheck({ checked, onChange, label, mixed }: { checked: boolean; onChange: (v: boolean) => void; label: string; mixed?: boolean }) {
-  const { mode, accent } = useKitState();
-  const box = useAriaName(label, 'button, [role="checkbox"]');
-  return (
-    <span ref={box} className={`lg-check inline-flex ${mixed ? "opacity-70" : ""}`} onClick={(e) => e.stopPropagation()}>
-      <Checkbox checked={checked} onChange={onChange} label="" size="sm" theme={mode} color={accent} />
-    </span>
   );
 }
