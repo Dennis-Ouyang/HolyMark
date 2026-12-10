@@ -1,6 +1,6 @@
 [package]
 name = "holymark"
-version = "0.16.0"
+version = "0.16.1"
 description = "HolyMark：面向长篇中文写作的本地 Markdown 编辑器"
 edition = "2021"
 

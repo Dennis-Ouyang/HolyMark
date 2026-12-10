@@ -151,6 +151,12 @@ describe("换上主题", () => {
   });
 });
 
+describe("桌面版的 CSP", () => {
+  it("index.html 里没有内联 <style>（否则 Tauri 加 nonce，'unsafe-inline' 失效，主题样式被拦下）", () => {
+    expect(readFileSync("index.html", "utf8").replace(/<!--[\s\S]*?-->/g, "")).not.toMatch(/<style/i);
+  });
+});
+
 describe("附带主题和主题市场", () => {
   it("附带的主题都能通过校验，id 不重复", () => {
     // 附带的主题是可信的：纹理图片用打包后的地址，不必内嵌成 data:

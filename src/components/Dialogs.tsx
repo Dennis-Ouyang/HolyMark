@@ -17,8 +17,8 @@ import { KeyEditor } from "./KeyEditor";
 
 function Scrim({ onClose, center, children }: { onClose: () => void; center?: boolean; children: React.ReactNode }) {
   useEffect(() => {
-    // Esc 只关最上面一层：下拉、菜单开着时先关它们（H28）
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".select-pop, .menu, .kbtn.on")) { e.stopPropagation(); onClose(); } };
+    // Esc 只关最上面一层：下拉、菜单、主题设置浮层开着时先关它们（H28）
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".select-pop, .menu, .kbtn.on, .thset")) { e.stopPropagation(); onClose(); } };
     addEventListener("keydown", f, true);
     return () => removeEventListener("keydown", f, true);
   }, [onClose]);

@@ -4,8 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HolyMark</title>
-    <!-- 窗口是透明的（玻璃主题要透出桌面），样式表加载前先垫一层底色，启动时不闪出桌面 -->
-    <style>html{background:#fff}@media (prefers-color-scheme:dark){html{background:#0F1014}}</style>
+    <!--
+      这里不要写内联 <style>：桌面版（Tauri）会给页面里的 <style> 加 nonce 并写进 CSP，
+      CSP 里一旦有 nonce，'unsafe-inline' 就失效，运行时插入的样式会被整段拦下。
+      tests/themes.test.ts 里有一条检查。
+    -->
   </head>
   <body>
     <div id="root"></div>

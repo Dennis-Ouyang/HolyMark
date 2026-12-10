@@ -3,10 +3,13 @@
  * - 换主题直接生效，不弹确认；卸载先做后撤销（提示条带「撤销」）；
  * - 只有深色（或浅色）的主题：换上时外观跟着切过去；之后切到另一种外观时用默认配色，「外观」一行写明；
  * - 主题市场先取 GitHub 上最新的目录，连不上用随应用附带的那份，在标题旁边用一行小字说明；
- * - 当前主题带选项时，在已安装的主题下面列出「某某的选项」：几选一用分段控件，开关用开关；选项固定了外观时，「外观」一行变灰并写明原因；
- * - 背景选了「我的图片」时多一行选图；去掉图片先做后撤销。
+ * - 已安装的主题：悬停小样时盖一层遮罩，浮出两个圆形图标按钮「应用」「设置」（没有选项的主题只有「应用」）；
+ *   「设置」从按钮下方弹出这套主题的选项（几选一用分段控件，开关用开关），改了立刻存下，正在用的主题立刻生效；
+ * - 选项固定了外观时，「外观」一行变灰并写明原因；背景选了「我的图片」时设置里多一行选图，去掉图片先做后撤销。
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Presence } from "../../components/Presence";
 import { Icon } from "../../components/Icons";
 import { Segmented } from "../../components/Segmented";
 import { notify } from "../../editor/notice";
@@ -33,9 +36,11 @@ export function ThemePane({ s, onChange, Row }: Props) {
   const mode = modeOf(s.theme, sysDark);
   const cur = themes.find((t) => t.id === s.themeId) ?? themes[0];
   const look = lookOf(cur, s, sysDark);
-  const opts = optionsOf(cur, NATIVE_GLASS);
-  const setOpt = (id: string, v: string) => onChange({ themeOpts: { ...s.themeOpts, [cur.id]: { ...s.themeOpts[cur.id], [id]: v } } });
-  const forcer = look.forced ? opts.find((o) => o.mode?.[look.opts[o.id]]) : undefined;
+  const forcer = look.forced ? optionsOf(cur, NATIVE_GLASS).find((o) => o.mode?.[look.opts[o.id]]) : undefined;
+  /** 正在看哪套主题的设置，和弹出它的那个按钮 */
+  const [setting, setSetting] = useState<{ id: string; btn: HTMLElement } | null>(null);
+  const setPack = setting ? themes.find((t) => t.id === setting.id) : undefined;
+  const closeSetting = useCallback(() => setSetting(null), []);
   const own = cur.accent && typeof cur.accent !== "string" ? cur.accent : null;
   const fallbackAccent = (m: Mode) => (s.accent === "theme" ? ACCENTS.indigo : ACCENTS[s.accent])[m][0];
 
@@ -127,31 +132,29 @@ export function ThemePane({ s, onChange, Row }: Props) {
         if (f) f.text().then((t) => importText(t, f.name), () => notify("这个文件读不出来", "error"));
       }} />
     </div>
-    <div className="thgrid" role="radiogroup" aria-label="主题">
+    <div className="thgrid">
       {themes.map((t) => {
         const on = t.id === cur.id;
         const want = on ? look.mode : mode;
         const m = supports(t, want) ? want : modesOf(t)[0];
-        return <div key={t.id} className={"thc" + (on ? " on" : "")}>
-          <button className="thpick" role="radio" aria-checked={on} onClick={() => choose(t)}>
+        const open = setting?.id === t.id;
+        return <div key={t.id} className={"thc" + (on ? " on" : "") + (open ? " open" : "")}>
+          <div className="thface">
             <Preview sw={swatchOf(t, m, fallbackAccent(m))} lay={previewLayers(t, m)} on={on} />
-            <ThemeMeta name={t.name} modes={modesOf(t)} sub={t.description || (t.author ? `作者：${t.author}` : "")} />
-          </button>
-          {!isBuiltin(t.id) && <button className="ib thdel" aria-label={`卸载「${t.name}」`} title="卸载" onClick={() => remove(t)}><Icon name="trash" size={14} /></button>}
+            <div className="thmask">
+              <button className={"thbtn" + (on ? " cur" : "")} aria-pressed={on} aria-label={on ? `「${t.name}」正在使用` : `应用「${t.name}」`} title={on ? "正在使用" : "应用"}
+                onClick={() => { if (!on) choose(t); }}><Icon name="check" size={18} /></button>
+              {optionsOf(t, NATIVE_GLASS).length > 0 && <button className="thbtn" aria-haspopup="dialog" aria-expanded={open} aria-label={`「${t.name}」的设置`} title="设置"
+                onClick={(e) => { const btn = e.currentTarget; setSetting(open ? null : { id: t.id, btn }); }}><Icon name="adjust" size={18} /></button>}
+            </div>
+            {!isBuiltin(t.id) && <button className="ib thdel" aria-label={`卸载「${t.name}」`} title="卸载" onClick={() => remove(t)}><Icon name="trash" size={14} /></button>}
+          </div>
+          <ThemeMeta name={t.name} modes={modesOf(t)} sub={t.description || (t.author ? `作者：${t.author}` : "")} />
         </div>;
       })}
     </div>
-
-    {opts.length > 0 && <div className="thopts" key={cur.id}>
-      <div className="thsec"><h5 className="psec">「{cur.name}」的选项</h5></div>
-      {opts.map((o) => <Row key={o.id} label={o.label} hint={o.hint}>
-        {o.type === "toggle"
-          ? <button className={"switch" + (look.opts[o.id] === "on" ? " on" : "")} role="switch" aria-checked={look.opts[o.id] === "on"} aria-label={o.label}
-            onClick={() => setOpt(o.id, look.opts[o.id] === "on" ? "off" : "on")} />
-          : <Segmented label={o.label} value={look.opts[o.id]} options={o.choices ?? []} onChange={(v) => setOpt(o.id, v)} />}
-      </Row>)}
-      {look.opts[BACKDROP_OPT] === "custom" && <MyImage Row={Row} />}
-    </div>}
+    {createPortal(<Presence>{setPack && setting && <ThemeSettings key={setPack.id} pack={setPack} anchor={setting.btn} s={s} sysDark={sysDark} current={setPack.id === cur.id} Row={Row}
+      onChange={onChange} onApply={() => choose(setPack)} onClose={closeSetting} />}</Presence>, document.body)}
 
     <div className="thsec">
       <h5 className="psec">主题市场</h5>
@@ -189,6 +192,73 @@ function ThemeMeta({ name, modes, sub, by }: { name: string; modes: Mode[]; sub:
     {sub && <small>{sub}</small>}
     {by && <small className="by">{by}</small>}
   </span>;
+}
+
+/**
+ * 一套主题的设置：从「设置」按钮下方长出来（放不下就朝上），连同退场的 Presence 挂在 body 上用 fixed 定位，不被设置窗口的滚动区裁掉。
+ * 点外面、按 Esc 收起；滚动设置页时跟着按钮走，按钮滚出可见区域才收起（滚动事件要到下一帧才派发，
+ * 不能一滚就关，否则刚滚完马上点「设置」，浮层一打开就被那次滚动关掉）。改动立刻存下，不是正在用的主题底部给一个「应用」。
+ */
+function ThemeSettings({ pack, anchor, s, sysDark, current, Row, onChange, onApply, onClose }: {
+  pack: ThemePack; anchor: HTMLElement; s: Settings; sysDark: boolean; current: boolean; Row: RowT;
+  onChange: (p: Partial<Settings>) => void; onApply: () => void; onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; up: boolean; ox: number } | null>(null);
+  const opts = optionsOf(pack, NATIVE_GLASS);
+  const look = lookOf(pack, s, sysDark);
+  const setOpt = (id: string, v: string) => onChange({ themeOpts: { ...s.themeOpts, [pack.id]: { ...s.themeOpts[pack.id], [id]: v } } });
+
+  const placeRef = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    const place = placeRef.current = () => {
+      const el = box.current;
+      if (!el) return;
+      const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      const cx = r.left + r.width / 2;
+      const left = Math.round(Math.max(8, Math.min(cx - w / 2, innerWidth - w - 8)));
+      // 下方放得下就朝下；不然上方放得下就朝上；两边都放不下，朝空间大的一边，再夹在窗口里
+      const below = innerHeight - 8 - (r.bottom + 8), above = r.top - 8 - 8;
+      const up = h > below && (h <= above || above > below);
+      const top = up ? r.top - 8 - h : r.bottom + 8;
+      setPos({ left, top: Math.round(Math.max(8, Math.min(top, innerHeight - 8 - h))), up, ox: Math.round(cx - left) });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [anchor]);
+
+  useEffect(() => {
+    const down = (e: MouseEvent) => { const t = e.target as Node; if (!box.current?.contains(t) && !anchor.contains(t) && !(t as Element).closest?.(".select-pop, .menu")) onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".select-pop, .menu")) { e.stopPropagation(); onClose(); } };
+    const scroll = (e: Event) => {
+      if (box.current?.contains(e.target as Node)) return;
+      const view = e.target instanceof Element ? e.target.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+      const r = anchor.getBoundingClientRect();
+      if (r.bottom < view.top || r.top > view.bottom) onClose(); else placeRef.current();
+    };
+    addEventListener("mousedown", down, true);
+    addEventListener("keydown", key, true);
+    addEventListener("scroll", scroll, true);
+    addEventListener("resize", onClose);
+    return () => { removeEventListener("mousedown", down, true); removeEventListener("keydown", key, true); removeEventListener("scroll", scroll, true); removeEventListener("resize", onClose); };
+  }, [anchor, onClose]);
+
+  return (
+    <div ref={box} className={"pop thset" + (pos?.up ? " up" : "")} role="dialog" aria-label={`「${pack.name}」的设置`}
+      style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: `${pos?.ox ?? 0}px ${pos?.up ? "100%" : "0"}` }}>
+      <div className="thset-h"><b>「{pack.name}」的设置</b>{!current && <small>还没换上，改好后点「应用」</small>}</div>
+      {opts.map((o) => <Row key={o.id} label={o.label} hint={o.hint}>
+        {o.type === "toggle"
+          ? <button className={"switch" + (look.opts[o.id] === "on" ? " on" : "")} role="switch" aria-checked={look.opts[o.id] === "on"} aria-label={o.label}
+            onClick={() => setOpt(o.id, look.opts[o.id] === "on" ? "off" : "on")} />
+          : <Segmented label={o.label} value={look.opts[o.id]} options={o.choices ?? []} full onChange={(v) => setOpt(o.id, v)} />}
+      </Row>)}
+      {look.opts[BACKDROP_OPT] === "custom" && <MyImage Row={Row} />}
+      {!current && <div className="thset-f"><button className="btn sm acc" onClick={() => { onApply(); onClose(); }}><Icon name="check" size={14} /><span className="lbl">应用</span></button></div>}
+    </div>
+  );
 }
 
 /** 背景选了「我的图片」时的一行：选图、换图、去掉（去掉可以撤销） */

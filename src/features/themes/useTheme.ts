@@ -3,7 +3,8 @@
  * - 根元素 data-theme（实际起作用的外观，跟随系统时不写）、data-mode（实际是浅色还是深色）、data-skin（主题 id）；
  * - data-o-<选项 id>：主题选项的当前值，主题的额外 CSS 按它改变量；
  * - data-backdrop（window / image / custom）、data-native（真的透出桌面）、data-material（主题换了材质）；
- * - 一个 <style id="hm-theme">：主题的 token、样式、图片和额外 CSS；主题不支持当前外观时清空，用默认配色；
+ * - 一张主题样式表（document.adoptedStyleSheets，不支持的老系统退回 <style id="hm-theme">）：主题的 token、样式、图片和额外 CSS；
+ *   主题不支持当前外观时清空，用默认配色。不用 <style> 标签是因为桌面版的 CSP 带 nonce，运行时插入的 <style> 会被拦下；
  * - 主题色写成根元素的行内变量（applyAccent），选「主题自带」时用主题给的那一对。
  * 外观平时听「外观」设置；主题选项可以把它固定住（比如雾面的「深色玻璃」）。
  * 用户换主题、换外观时整页淡入淡出一次（View Transitions，180ms）；不支持或要求减弱动态效果时直接换。
@@ -55,6 +56,28 @@ function backdropCss(pack: ThemePack, kind: string): string {
   return img ? `var(--img-${img})` + cover : "transparent";
 }
 
+/**
+ * 写入主题样式。优先用可构造的样式表：它不是 <style> 标签，不受 CSP 的 style-src 管，
+ * 桌面版给页面加了 nonce 以后也照样生效；排在所有样式表之后，盖得过 app.css。
+ */
+let sheet: CSSStyleSheet | null = null;
+let lastCss = "";
+function writeThemeCss(css: string) {
+  if (css === lastCss) return;
+  lastCss = css;
+  const doc = document as Document & { adoptedStyleSheets?: CSSStyleSheet[] };
+  try {
+    if (!sheet && doc.adoptedStyleSheets && "replaceSync" in CSSStyleSheet.prototype) {
+      sheet = new CSSStyleSheet();
+      doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+    }
+  } catch { sheet = null; }
+  if (sheet) { sheet.replaceSync(css); return; }
+  let el = document.getElementById("hm-theme") as HTMLStyleElement | null;
+  if (!el) { el = document.createElement("style"); el.id = "hm-theme"; document.head.appendChild(el); }
+  el.textContent = css;
+}
+
 /** 立刻把主题画到页面上（启动时在 React 渲染之前先调一次，免得先闪一下默认配色） */
 export function paintTheme(look: Look, theme: Settings["theme"], accent: Settings["accent"]) {
   const { pack, mode, opts, forced } = look;
@@ -77,10 +100,8 @@ export function paintTheme(look: Look, theme: Settings["theme"], accent: Setting
   const t = on ? pack[mode] : undefined;
   if (on && (pack.style || pack.images || t?.desk || t?.page || t?.pane)) r.dataset.material = "1"; else delete r.dataset.material;
 
-  let el = document.getElementById("hm-theme") as HTMLStyleElement | null;
-  if (!el) { el = document.createElement("style"); el.id = "hm-theme"; document.head.appendChild(el); }
   const css = themeCss(pack, mode) + (b ? `html:root{--backdrop:${backdropCss(pack, kind)};}\n` : "");
-  if (el.textContent !== css) el.textContent = css;
+  writeThemeCss(css);
   applyAccent(accent, mode === "dark", on ? accentOf(pack, mode) : null);
   setWindowGlass(native, mode);
 }
