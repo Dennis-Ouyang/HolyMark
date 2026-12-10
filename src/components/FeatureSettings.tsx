@@ -27,6 +27,9 @@ export function EnvSettings({ s, onChange }: { s: Settings; onChange: (p: Partia
     <SRow label="段落聚焦" hint="淡化其余段落"><Switch on={s.paraFocus} label="开启" onChange={(v) => onChange({ paraFocus: v })} /></SRow>
     <SRow label="写作时淡出界面" hint="连续打字时功能区、两侧栏和状态栏淡下去，动一下鼠标就回来"><Switch on={s.hush} label="开启" onChange={(v) => onChange({ hush: v })} /></SRow>
     <SRow label="改动痕迹" hint="正文左侧细线标出上次存档以来改过的段落"><Switch on={s.changeMarks} label="开启" onChange={(v) => onChange({ changeMarks: v })} /></SRow>
+    <SRow label="滚动条标记" hint="滚动条旁标出标题、批注和改过的段落在全文里的位置"><Switch on={s.scrollMarks} label="开启" onChange={(v) => onChange({ scrollMarks: v })} /></SRow>
+    <SRow label="目录篇幅刻度" hint="目录里每个标题右边一条细线，长短表示这一节在同级里的篇幅"><Switch on={s.outlineMeter} label="开启" onChange={(v) => onChange({ outlineMeter: v })} /></SRow>
+    <SRow label="标题栏显示当前章节" hint="路径后面显示正在写的章节，点一下可跳到别的章节"><Switch on={s.sectionCrumb} label="开启" onChange={(v) => onChange({ sectionCrumb: v })} /></SRow>
     <SRow label="标点挤压" hint={trimSupported() ? "连续的全角标点挤紧一点，中西文之间留出间距；只影响显示，不改文字" : "这台电脑的系统组件还不支持，开了暂时看不出变化"}><Switch on={s.cjkTrim} label="开启" onChange={(v) => onChange({ cjkTrim: v })} /></SRow>
   </>;
 }

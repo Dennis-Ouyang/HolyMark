@@ -40,6 +40,12 @@ export interface Settings {
   hush: boolean;
   /** 改动痕迹：正文左侧细线标出上次存档以来改过的段落 */
   changeMarks: boolean;
+  /** 滚动条标记：滚动条旁标出标题、批注和改过的段落的位置 */
+  scrollMarks: boolean;
+  /** 目录篇幅刻度：目录每个标题右边一条细线，表示这一节在同级里的篇幅 */
+  outlineMeter: boolean;
+  /** 标题栏显示当前章节：路径后面跟着光标所在的章节，点开能跳到别的章节 */
+  sectionCrumb: boolean;
   /** 标点挤压：连续的全角标点挤紧一点，中西文之间留一点视觉间距（只影响显示，不改文字） */
   cjkTrim: boolean;
   /** 从访达 / 资源管理器单独打开的文件默认用阅读模式 */
@@ -95,6 +101,9 @@ export const DEFAULTS: Settings = {
   paraFocus: false,
   hush: true,
   changeMarks: true,
+  scrollMarks: false,
+  outlineMeter: false,
+  sectionCrumb: false,
   cjkTrim: false,
   noteAuthor: "",
   newDocPlace: "current",

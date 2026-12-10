@@ -49,6 +49,8 @@ interface Props {
   onRevert?: () => void;
   /** 每个标题那一节的字数：目录里画成一条细细的篇幅刻度 */
   sectionWords?: number[];
+  /** 画不画目录篇幅刻度（设置 → 编辑器） */
+  meters?: boolean;
   /** 目录里拖动标题（N8）：把 from 这个标题的整节挪到 before 这个标题前面（null 是挪到最后） */
   onMoveHeading?: (from: number, before: number | null) => void;
 }
@@ -81,7 +83,7 @@ export function SidePanel(p: Props) {
   // 篇幅刻度：和同一级里最长的那一节比；这一级只有一个标题时不画（总是满的，没有意义）
   const lenOf = (() => {
     const w = p.sectionWords;
-    if (!w || w.length !== p.headings.length) return () => null;
+    if (!p.meters || !w || w.length !== p.headings.length) return () => null;
     const max = new Map<number, number>(), n = new Map<number, number>();
     p.headings.forEach((h, i) => { max.set(h.level, Math.max(max.get(h.level) ?? 0, w[i])); n.set(h.level, (n.get(h.level) ?? 0) + 1); });
     return (i: number) => {

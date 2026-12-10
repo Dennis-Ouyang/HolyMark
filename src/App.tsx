@@ -534,7 +534,7 @@ export default function App() {
         <div className="crumbs" ref={crumbsRef} data-tauri-drag-region>
           {root && <span>{baseName(root)}</span>}
           {crumbs.map((c, i) => <span key={i} className={"crumb" + (i === crumbs.length - 1 ? " last" : "") + (!root && crumbs.length === 1 ? " solo" : "")}>{(root || i > 0) && <span className="sep">/</span>}{i === crumbs.length - 1 ? <b><MidName name={c} tail={6} /></b> : <span className="cn" title={c}>{c}</span>}</span>)}
-          {curSec && <button key={curSec.pos} className={"crumb sec" + (secMenu ? " on" : "")} title="当前章节：点开跳到其他章节" aria-haspopup="menu" aria-expanded={!!secMenu}
+          {s.sectionCrumb && curSec && <button key={curSec.pos} className={"crumb sec" + (secMenu ? " on" : "")} title="当前章节：点开跳到其他章节" aria-haspopup="menu" aria-expanded={!!secMenu}
             onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSecMenu((m) => (m ? null : { x: Math.round(r.left), y: Math.round(r.bottom + 4) })); }}>
             <Icon name="chevRight" size={12} /><span className="cn">{curSec.text}</span>
           </button>}
@@ -590,7 +590,7 @@ export default function App() {
             <div hidden={!path}><Editor ref={ed} initial="" preview={preview} previewKey={previewKey} onChange={doc.onChange} onSelection={onSelection} onImages={doc.insertImages} extra={extra} /></div>
           </div>
         </div>
-        {path && !viewing && <ScrollMarks view={view} scroller={scroller} headings={hs} notes={notes} tick={`${text.length}|${ver.versions.length}|${s.changeMarks}|${s.ribbonCollapsed}|${reading.on}`} />}
+        {s.scrollMarks && path && !viewing && <ScrollMarks view={view} scroller={scroller} headings={hs} notes={notes} tick={`${text.length}|${ver.versions.length}|${s.changeMarks}|${s.ribbonCollapsed}|${reading.on}`} />}
         <Presence ms={110}>{!path && !viewing && <div className="welcome-wrap">
           <Welcome hasRoot={!!root} intro={!acState.welcomed} recent={s.recentFolders} onOpen={ws.chooseFolder} onNew={() => ws.newFile()} onDemo={() => { void ac.openDemo(); }} onAcademy={() => ac.open("home")}
             onRecent={(f) => ws.openFolder(f).catch((e) => { if (String(e).includes("重新选择")) { say(String(e), "warn"); return; } say("这个文件夹已经不在了", "warn"); update({ recentFolders: s.recentFolders.filter((x) => x !== f) }); })} />
@@ -611,7 +611,7 @@ export default function App() {
 
       <aside className="panel" aria-label="当前文件">
         {viewing ? <FileInfo info={viewInfo} path={viewing} /> : <>
-        <SidePanel tab={tab} setTab={setTab} headings={hs} sectionWords={secWords} currentHeading={scrollHeading} notes={notes} versions={ver.versions} freshVersion={ver.fresh}
+        <SidePanel tab={tab} setTab={setTab} headings={hs} sectionWords={secWords} meters={s.outlineMeter} currentHeading={scrollHeading} notes={notes} versions={ver.versions} freshVersion={ver.fresh}
           selectedVersion={ver.cmp?.v.id ?? null} fileName={fileName} onJump={jump} onResolve={doc.resolveNote} cursorPos={cursor}
           path={path} readVersion={(p, id) => be ? be.readVersion(p, id) : Promise.resolve("")}
           onAddHeading={() => { const v = view(); if (v) { setBlock(v, "h1"); v.focus(); } }} onAddNote={() => cmds.menuRef.current("note")}
@@ -661,7 +661,7 @@ export default function App() {
       <Presence>{dlg === "cmpfile" && <Palette items={ws.cmpItems} search={noSearch} pinned={ws.cmpPick} onClose={() => setDlg(null)} placeholder="选一篇文稿，和当前文稿左右对比" />}</Presence>
       <Presence>{dlg === "move" && ws.moving && <Palette items={ws.moveItems} search={noSearch} onClose={() => { setDlg(null); ws.setMoving(null); }} placeholder={`把「${ws.moving.name}」移到哪个文件夹`} />}</Presence>
       {ws.treeMenu && <Menu x={ws.treeMenu.x} y={ws.treeMenu.y} items={ws.treeMenuItems(ws.treeMenu.node)} onClose={() => ws.setTreeMenu(null)} />}
-      {secMenu && hs.length > 0 && <Menu x={secMenu.x} y={secMenu.y} items={secItems()} onClose={() => setSecMenu(null)} minWidth={220} />}
+      {s.sectionCrumb && secMenu && hs.length > 0 && <Menu x={secMenu.x} y={secMenu.y} items={secItems()} onClose={() => setSecMenu(null)} minWidth={220} />}
       {ws.folderMenu && <Menu x={ws.folderMenu.x} y={ws.folderMenu.y} items={ws.folderMenuItems()} onClose={() => ws.setFolderMenu(null)} minWidth={232} />}
       {insDrop.dropCaret && <div className="dropcaret" style={{ left: insDrop.dropCaret.left, top: insDrop.dropCaret.top, height: insDrop.dropCaret.height }} aria-hidden="true" />}
       <Presence>{toast && <div className={"toast " + toast.kind} role="status">{toast.kind !== "info" && <i aria-hidden="true" />}{toast.msg}{toast.actions.map((a) => <button key={a.label} className="lnk" onClick={() => { a.run(); setToast(null); }}>{a.label}</button>)}</div>}</Presence>
