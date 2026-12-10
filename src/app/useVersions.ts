@@ -90,19 +90,28 @@ export function useVersions({ be, path, text, dlg, setDlg, live, ed, view, setTe
   }
 
   /** against 不给时：默认对比现在；版本和现在一样就改成对比上一版。用户在分段控件里明确选了就照选的来 */
+  /** 时间轴拖得快时会连着打开好几个版本：只认最后一次，先发后到的读取结果丢掉 */
+  const openSeq = useRef(0);
   async function openVersion(id: string, pick?: "current" | "prev") {
     let against = pick ?? "current";
     if (!be) return;
+    const seq = ++openSeq.current;
     const i = versions.findIndex((x) => x.id === id);
     const v = versions[i];
     const content = await be.readVersion(path, id);
+    if (seq !== openSeq.current) return;
     if (fresh === id) setFresh(null);
     // 所选版本和现在一模一样（比如最新的那个版本）：对比现在只会是「0 处不同」，自动改成和上一版比
     const same = content === live.current.text;
     if (same && !pick && versions[i + 1]) against = "prev";
-    if (against === "prev" && versions[i + 1]) setCmp({ v, against, same, oldText: await be.readVersion(path, versions[i + 1].id), newText: content });
-    else setCmp({ v, against: "current", same, oldText: content, newText: live.current.text });
+    if (against === "prev" && versions[i + 1]) {
+      const prev = await be.readVersion(path, versions[i + 1].id);
+      if (seq === openSeq.current) setCmp({ v, against, same, oldText: prev, newText: content });
+    } else setCmp({ v, against: "current", same, oldText: content, newText: live.current.text });
   }
+
+  /** 关上版本对比；还在读的版本作废（时间轴拖回「现在」时，前面没读完的不会再把对比打开） */
+  function closeVersion() { openSeq.current++; setCmp(null); }
 
   /** 只恢复某一段（N19）：先存一个版本，再在编辑器里改（进撤销历史），对比视图跟着刷新，提示条带「撤销」 */
   async function restoreBlock(kind: "restore" | "remove", i: number) {
@@ -162,6 +171,6 @@ export function useVersions({ be, path, text, dlg, setDlg, live, ed, view, setTe
 
   return {
     versions, setVersions, fresh, setFresh, cmp, setCmp,
-    commitCheckpoint, checkpoint, saveVersion, revertToOpened, openVersion, restoreBlock, restore, saveChanges,
+    commitCheckpoint, checkpoint, saveVersion, revertToOpened, openVersion, closeVersion, restoreBlock, restore, saveChanges,
   };
 }

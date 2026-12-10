@@ -833,6 +833,8 @@ async function run(theme) {
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(String(e)));
+  // 四步导览和首次使用提示会盖住要点的按钮：当作已经走过导览、关掉提示（只在第一次打开时写，步骤里刷新页面不覆盖）
+  await page.addInitScript(() => { if (!localStorage.getItem("hm-academy")) localStorage.setItem("hm-academy", JSON.stringify({ read: [], seen: [], tipsOn: false, welcomed: true, toured: true })); });
   await page.goto(base);
   await ready(page);
   let failed = 0;

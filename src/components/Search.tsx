@@ -8,6 +8,7 @@ import type { PaletteItem } from "./Dialogs";
 import { plainText, type Heading } from "../lib/markdown";
 import { baseName, dirOf, relative } from "../lib/paths";
 import { keyName } from "../lib/platform";
+import { noteCmd, recentCmds, recentDocs, MAX_DOCS } from "../lib/recent";
 
 type Scope = "all" | "doc" | "folder" | "cmd";
 interface Hit { pos: number; len: number; pre: string; hit: string; post: string; where: string }
@@ -15,7 +16,8 @@ interface FileHits { path: string; name: string; dir: string; text: string; hits
 type Row =
   | { kind: "doc"; hit: Hit }
   | { kind: "file"; file: FileHits; hit: Hit; sub: boolean }
-  | { kind: "cmd"; item: PaletteItem };
+  | { kind: "cmd"; item: PaletteItem }
+  | { kind: "recent"; path: string; name: string; dir: string };
 
 interface Props {
   text: string;
@@ -26,6 +28,8 @@ interface Props {
   commands: PaletteItem[];
   onJump: (pos: number, len: number) => void;
   onOpenAt: (path: string, pos: number, len: number) => void;
+  /** 打开最近的文稿：回到上次写到的地方 */
+  onOpenFile?: (path: string) => void;
   onClose: () => void;
   /** N9：「文件夹」范围里的「替换…」，带着当前的查找文字打开替换 */
   onReplace?: (q: string) => void;
@@ -52,7 +56,7 @@ function findAll(src: string, q: string, hs: Heading[] | null, max: number): Hit
   return out;
 }
 
-export function SearchPanel({ text, path, root, headings, folderTexts, commands, onJump, onOpenAt, onClose, onReplace }: Props) {
+export function SearchPanel({ text, path, root, headings, folderTexts, commands, onJump, onOpenAt, onOpenFile, onClose, onReplace }: Props) {
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [sel, setSel] = useState(0);
@@ -75,9 +79,26 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
     return commands.filter((c) => !ql || (c.title + " " + (c.sub || "")).toLowerCase().includes(ql));
   }, [commands, qt]);
 
+  // 空着时：最近打开的文稿（还在这个文件夹里的）、最近用过的命令排在前面
+  const recent = useMemo(() => {
+    const docs = onOpenFile ? recentDocs(root).filter((p) => p !== path && folderTexts.has(p)).slice(0, MAX_DOCS) : [];
+    const byTitle = new Map(commands.map((c) => [c.title, c]));
+    const cmdsUsed = recentCmds().map((t) => byTitle.get(t)).filter((c): c is PaletteItem => !!c);
+    return { docs, cmds: cmdsUsed };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [root, path, folderTexts, commands]);
+
   const groups = useMemo(() => {
     const g: { title: string; count: string; rows: Row[] }[] = [];
     const show = (s: Scope) => scope === "all" || scope === s;
+    if (!qt && scope === "all" && recent.docs.length) g.push({ title: "最近打开", count: "", rows: recent.docs.map((p) => ({ kind: "recent", path: p, name: baseName(p).replace(/\.(md|markdown)$/i, ""), dir: dirOf(relative(root, p)) })) });
+    if (!qt && show("cmd") && recent.cmds.length) {
+      g.push({ title: "最近用过", count: "", rows: recent.cmds.map((item) => ({ kind: "cmd", item })) });
+      const used = new Set(recent.cmds);
+      const rest = cmds.filter((c) => !used.has(c));
+      if (rest.length) g.push({ title: "全部命令", count: "", rows: rest.slice(0, 60).map((item) => ({ kind: "cmd", item })) });
+      return g;
+    }
     if (qt && show("doc") && docHits.length) g.push({ title: "本文", count: `${docHits.length}${docHits.length >= MAX_DOC ? "+" : ""} 处`, rows: docHits.slice(0, scope === "doc" ? MAX_DOC : 6).map((hit) => ({ kind: "doc", hit })) });
     if (qt && show("folder") && files.length) {
       const rows: Row[] = [];
@@ -89,7 +110,7 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
     }
     if (show("cmd") && cmds.length) g.push({ title: qt ? "命令" : "命令与跳转", count: "", rows: cmds.slice(0, qt && scope === "all" ? 6 : 60).map((item) => ({ kind: "cmd", item })) });
     return g;
-  }, [qt, scope, docHits, files, cmds, open, path]);
+  }, [qt, scope, docHits, files, cmds, open, path, recent, root]);
   const rows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
   const cur = rows[Math.min(sel, rows.length - 1)];
   useEffect(() => setSel(0), [qt, scope]);
@@ -104,7 +125,8 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
     onClose();
     if (r.kind === "doc") onJump(r.hit.pos, r.hit.len);
     else if (r.kind === "file") onOpenAt(r.file.path, r.hit.pos, r.hit.len);
-    else r.item.run();
+    else if (r.kind === "recent") onOpenFile?.(r.path);
+    else { noteCmd(r.item.title); r.item.run(); }
   };
   const groupStarts = useMemo(() => { const out: number[] = []; let i = 0; for (const g of groups) { out.push(i); i += g.rows.length; } return out; }, [groups]);
 
@@ -135,7 +157,7 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
   useEffect(() => { listRef.current?.querySelector(".srow.sel")?.scrollIntoView({ block: "nearest" }); }, [sel, rows]);
 
   // 预览：本文或那个文件；没有选中搜索结果（比如选的是命令）时不显示
-  const preview = cur && cur.kind !== "cmd" && cur.hit.len ? {
+  const preview = cur && (cur.kind === "doc" || cur.kind === "file") && cur.hit.len ? {
     src: cur.kind === "doc" ? text : cur.file.text,
     name: cur.kind === "doc" ? baseName(path).replace(/\.(md|markdown)$/i, "") : cur.file.name,
     hit: cur.hit,
@@ -180,6 +202,7 @@ export function SearchPanel({ text, path, root, headings, folderTexts, commands,
                           {r.hit.len ? mark(r.hit) : <span className="s-snip">文件名匹配</span>}
                         </>}
                         {r.kind === "file" && r.sub && mark(r.hit)}
+                        {r.kind === "recent" && <span className="s-file"><Icon name="doc" size={14} /><b>{r.name}</b><small>{r.dir}</small></span>}
                         {r.kind === "cmd" && <span className="s-cmd"><span>{r.item.title}</span>{r.item.keys && <span className="sc">{r.item.keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>}</span>}
                         <kbd className="s-ret" aria-hidden="true">↵</kbd>
                       </button>

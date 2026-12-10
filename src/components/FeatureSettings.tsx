@@ -25,7 +25,15 @@ export function EnvSettings({ s, onChange }: { s: Settings; onChange: (p: Partia
     <SRow label="纸张底色" hint="只作用于正文区"><Segmented label="纸张底色" value={s.paper} options={[["default", "默认"], ["cream", "米白"], ["gray", "护眼灰"]]} onChange={(v) => onChange({ paper: v })} /></SRow>
     <SRow label="打字机滚动" hint="保持光标在屏幕中央"><Switch on={s.typewriter} label="开启" onChange={(v) => onChange({ typewriter: v })} /></SRow>
     <SRow label="段落聚焦" hint="淡化其余段落"><Switch on={s.paraFocus} label="开启" onChange={(v) => onChange({ paraFocus: v })} /></SRow>
+    <SRow label="写作时淡出界面" hint="连续打字时功能区、两侧栏和状态栏淡下去，动一下鼠标就回来"><Switch on={s.hush} label="开启" onChange={(v) => onChange({ hush: v })} /></SRow>
+    <SRow label="改动痕迹" hint="正文左侧细线标出上次存档以来改过的段落"><Switch on={s.changeMarks} label="开启" onChange={(v) => onChange({ changeMarks: v })} /></SRow>
+    <SRow label="标点挤压" hint={trimSupported() ? "连续的全角标点挤紧一点，中西文之间留出间距；只影响显示，不改文字" : "这台电脑的系统组件还不支持，开了暂时看不出变化"}><Switch on={s.cjkTrim} label="开启" onChange={(v) => onChange({ cjkTrim: v })} /></SRow>
   </>;
+}
+
+/** 界面内核认不认标点挤压、中西文自动间距（Windows 的 WebView2 认，旧版 Mac 系统的 WebKit 可能不认） */
+function trimSupported() {
+  return typeof CSS !== "undefined" && (CSS.supports("text-spacing-trim", "trim-start") || CSS.supports("text-autospace", "normal"));
 }
 
 /** 设置 → 排版整理：每条规则一行 */

@@ -36,6 +36,12 @@ export interface Settings {
   typewriter: boolean;
   /** 段落聚焦：光标所在的段落正常显示，其余段落变淡 */
   paraFocus: boolean;
+  /** 写作时淡出界面：连续打字一会儿，功能区、标题栏、两侧栏和状态栏淡下去，动一下鼠标就回来 */
+  hush: boolean;
+  /** 改动痕迹：正文左侧细线标出上次存档以来改过的段落 */
+  changeMarks: boolean;
+  /** 标点挤压：连续的全角标点挤紧一点，中西文之间留一点视觉间距（只影响显示，不改文字） */
+  cjkTrim: boolean;
   /** 从访达 / 资源管理器单独打开的文件默认用阅读模式 */
   externalReading: boolean;
   /** 中文排版整理的规则 */
@@ -87,6 +93,9 @@ export const DEFAULTS: Settings = {
   paper: "default",
   typewriter: false,
   paraFocus: false,
+  hush: true,
+  changeMarks: true,
+  cjkTrim: false,
   noteAuthor: "",
   newDocPlace: "current",
   imageDir: "assets",

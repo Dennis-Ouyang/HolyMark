@@ -222,6 +222,19 @@ export function alignBlocks(oldText: string, newText: string): Row[] {
   return rows;
 }
 
+/**
+ * 每个标题那一节的字数（到下一个同级或更高级标题为止，含子节）。
+ * 先按相邻标题切成小段各算一次，再往上累加，长稿也只数一遍。
+ */
+export function sectionWords(md: string, hs: Heading[], count: (plain: string) => number): number[] {
+  const seg = hs.map((h, i) => count(plainText(md.slice(h.pos, i + 1 < hs.length ? hs[i + 1].pos : md.length).replace(/^#{1,6}[^\n]*\n?/, ""))));
+  return hs.map((h, i) => {
+    let n = seg[i];
+    for (let j = i + 1; j < hs.length && hs[j].level > h.level; j++) n += seg[j];
+    return n;
+  });
+}
+
 /** 新文本里相对旧文本新增或改过的行号（从 1 开始），用于改动高亮 */
 export function changedLines(oldText: string, newText: string): number[] {
   const A = oldText.split("\n"), B = newText.split("\n");

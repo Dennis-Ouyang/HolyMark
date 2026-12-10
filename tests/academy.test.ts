@@ -87,9 +87,15 @@ describe("提示的位置", () => {
     expect(over(r, menu)).toBe(false);
     expect(over(r, caret)).toBe(false);
   });
-  it("哪儿都放不下时放在空间最大的那一侧", () => {
+  it("哪儿都放不下时报告放不下（换精简版），位置仍给空间最大的那一侧", () => {
     const big = { left: 100, top: 100, right: 1180, bottom: 700 };
-    expect(place(big, 320, 280, vw, vh, ["right"]).side).not.toBe(undefined);
+    const p = place(big, 320, 280, vw, vh, ["right"]);
+    expect(p.fits).toBe(false);
+    expect(p.side).not.toBe(undefined);
+    // 一行的精简版放得下：贴在面板下面，不压住它
+    const q = place(big, 400, 44, vw, vh, ["right"]);
+    expect(q.fits).toBe(true);
+    expect(q.y).toBeGreaterThanOrEqual(big.bottom);
   });
 });
 
