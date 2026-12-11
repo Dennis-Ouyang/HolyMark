@@ -39,11 +39,13 @@ jobs:
           T=x86_64-pc-windows-msvc
           mkdir -p src-tauri/binaries "$RUNNER_TEMP/tools"
           cd "$RUNNER_TEMP/tools"
+          # 构建机镜像 20261207 起 Git Bash 里没有 unzip，改用构建机自带的 7-Zip
+          SEVENZ="$(command -v 7z || echo "/c/Program Files/7-Zip/7z.exe")"
           gh release download "$PANDOC_VERSION" -R jgm/pandoc -p "pandoc-*-windows-x86_64.zip"
-          unzip -q pandoc-*.zip
+          "$SEVENZ" x -y -bso0 -bsp0 pandoc-*.zip
           cp "$(find . -name pandoc.exe -type f | head -1)" "$GITHUB_WORKSPACE/src-tauri/binaries/pandoc-$T.exe"
           gh release download "$TYPST_VERSION" -R typst/typst -p "typst-$T.zip"
-          unzip -q "typst-$T.zip"
+          "$SEVENZ" x -y -bso0 -bsp0 "typst-$T.zip"
           cp "$(find . -name typst.exe -type f | head -1)" "$GITHUB_WORKSPACE/src-tauri/binaries/typst-$T.exe"
           ls -lh "$GITHUB_WORKSPACE"/src-tauri/binaries
       - name: 端到端导出测试（真的调用 Pandoc 和 Typst）
