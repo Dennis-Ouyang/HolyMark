@@ -117,6 +117,11 @@ describe("材质、图片、选项", () => {
     expect(optionsOf(p, true)[0]).toMatchObject({ id: "backdrop", default: "window" });
     expect(optionsOf(p, false)[0].choices?.map((c) => c[0])).toEqual(["image", "custom"]);
   });
+  it("换控件的主题（kit）默认垫壁纸，透出桌面排最后", () => {
+    const k = { ...p, kit: "glass" } as ThemePack;
+    expect(optionsOf(k, true)[0]).toMatchObject({ id: "backdrop", default: "image" });
+    expect(optionsOf(k, true)[0].choices?.map((c) => c[0])).toEqual(["image", "custom", "window"]);
+  });
   it("选项值：存着的不在选项里就用默认；选项能固定外观", () => {
     const v = optionValues(p, { glass: "light", grid: "maybe", backdrop: "window" }, false);
     expect(v).toEqual({ backdrop: "image", glass: "light", grid: "on" });

@@ -94,7 +94,7 @@ export const TOKENS = [
   // 正文专用：正文文字、标题颜色、引用竖线、链接
   "body-fg", "h-fg", "quote-line", "link",
   // 材质：窗口底（桌面）、两侧栏、正文区、标题栏和状态栏、功能区、纸页，以及它们的分隔线和阴影
-  "desk", "pane", "pane-line", "main-bg", "bar", "ribbon-bg", "page", "page-line", "page-sh", "panel-sh",
+  "desk", "pane", "pane-line", "main-bg", "bar", "ribbon-bg", "page", "page-line", "page-sh", "panel-sh", "rim",
 ] as const;
 const TOKEN_SET = new Set<string>(TOKENS);
 
@@ -367,10 +367,14 @@ export function optionsOf(p: ThemePack | undefined, native: boolean): ThemeOptio
   const b = p.backdrop;
   if (b) {
     const ch: [string, string][] = [];
-    if (b.window && native) ch.push(["window", "透出桌面"]);
+    if (b.window && native && !p.kit) ch.push(["window", "透出桌面"]);
     if (b.image) ch.push(["image", "主题壁纸"]);
     if (b.custom) ch.push(["custom", "我的图片"]);
-    const hint = ch[0][0] === "window" ? "透出桌面时，窗口后面的内容隔着毛玻璃隐约可见" : "垫在玻璃后面的图，先模糊再透上来";
+    // 换控件的主题（液态玻璃）默认垫壁纸、透出桌面排最后：玻璃靠给页面拍照来折射，拍不到窗口后面的桌面，
+    // 透出桌面时按钮只能退回磨砂的样子
+    if (b.window && native && p.kit) ch.push(["window", "透出桌面"]);
+    const hint = ch[0][0] === "window" ? "透出桌面时，窗口后面的内容隔着毛玻璃隐约可见"
+      : p.kit && ch.some((c) => c[0] === "window") ? "玻璃要折射后面的图才好看；透出桌面时按钮退回磨砂的样子" : "垫在玻璃后面的图，先模糊再透上来";
     if (ch.length > 1) out.push({ id: BACKDROP_OPT, label: "背景", hint, type: "choice", choices: ch, default: ch[0][0] });
   }
   return out.concat(p.options ?? []);

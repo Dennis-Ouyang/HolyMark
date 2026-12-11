@@ -140,7 +140,7 @@ export const BUILTIN: ThemePack[] = [
     light: {
       desk: "var(--backdrop)", bar: "transparent", "ribbon-bg": "transparent",
       pane: "rgb(255 255 255 / .40)", "main-bg": "rgb(255 255 255 / .70)", "pane-line": "transparent",
-      "panel-sh": "inset 0 0 0 1px rgb(255 255 255 / .65), 0 12px 32px rgb(40 30 60 / .10)",
+      "panel-sh": "0 12px 32px rgb(40 30 60 / .10)", rim: "inset 0 0 0 1px rgb(255 255 255 / .65)",
       bg: "rgb(250 250 252 / .62)", surface: "rgb(255 255 255 / .45)", raised: "rgb(255 255 255 / .78)", hover: "rgb(20 20 40 / .05)",
       line: "rgb(20 20 40 / .08)", "line-2": "rgb(20 20 40 / .14)",
       fg: "#24262F", "fg-2": "#474B58", "fg-3": "#656A79", "h-fg": "#1B1D25", "quote-line": "rgb(20 20 40 / .18)", tk: "#7C8190",
@@ -151,7 +151,7 @@ export const BUILTIN: ThemePack[] = [
     dark: {
       desk: "var(--backdrop)", bar: "transparent", "ribbon-bg": "transparent",
       pane: "rgb(14 14 26 / .42)", "main-bg": "rgb(12 12 22 / .66)", "pane-line": "transparent",
-      "panel-sh": "inset 0 0 0 1px rgb(255 255 255 / .10), 0 12px 32px rgb(0 0 0 / .30)",
+      "panel-sh": "0 12px 32px rgb(0 0 0 / .30)", rim: "inset 0 0 0 1px rgb(255 255 255 / .10)",
       bg: "rgb(24 24 36 / .62)", surface: "rgb(255 255 255 / .06)", raised: "rgb(30 30 46 / .78)", hover: "rgb(255 255 255 / .07)",
       line: "rgb(255 255 255 / .09)", "line-2": "rgb(255 255 255 / .16)",
       fg: "#EEF0F6", "fg-2": "#C0C4D0", "fg-3": "#9AA0B0", "h-fg": "#FFFFFF", "quote-line": "rgb(255 255 255 / .22)", tk: "#7E8496",

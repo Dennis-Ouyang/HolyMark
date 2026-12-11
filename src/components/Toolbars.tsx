@@ -10,7 +10,7 @@ import type { Settings } from "../lib/settings";
 import type { FontFamily } from "../lib/backend";
 import { kbd } from "../lib/platform";
 import { useGlass } from "../features/glass/kit";
-import { lensHost, TabLens } from "../features/glass/TabLens";
+import { LensHl, lensHost, TabLens } from "../features/glass/TabLens";
 
 export const BLOCKS: { value: BlockKind; label: string }[] = [
   { value: "p", label: "正文" }, { value: "h1", label: "标题 1" }, { value: "h2", label: "标题 2" }, { value: "h3", label: "标题 3" },
@@ -117,8 +117,8 @@ function useOverflow(dep: unknown) {
   return { ref, edge, scroll };
 }
 
-function Group({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-  return <div className={"rgrp" + (className ? " " + className : "")} role="group" aria-label={label}><div className="row">{children}</div><span className="gl">{label}</span></div>;
+function Group({ label, children, className, row }: { label: string; children: React.ReactNode; className?: string; row?: Record<string, string> }) {
+  return <div className={"rgrp" + (className ? " " + className : "")} role="group" aria-label={label}><div className="row" {...row}>{children}</div><span className="gl">{label}</span></div>;
 }
 
 export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCollapsed, onLayout, onPickImage, onCite, onTidy, active, block }: RibbonProps) {
@@ -158,12 +158,15 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
   const isList = block === "ul" || block === "ol" || block === "task";
   return (
     <div ref={box} className={"ribbon" + (collapsed ? " collapsed" : "") + (compact ? " compact" : "")}>
-      <div className="rtabs" role="tablist" {...lensHost(glass)}>
-        <TabLens value={tab} />
-        {([["home", "开始"], ["insert", "插入"], ["layout", "本文显示"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={"rtab" + (tab === k ? " on" : "")}
-            onClick={() => { setTab(k); setCollapsed(false); }} onDoubleClick={() => setCollapsed(!collapsed)}>{l}{k === "layout" && hasLayout && <i className="rdot" title="这一篇有单独的显示设置" />}</button>
-        ))}
+      <div className="rtabs">
+        {/* 三个标签单独包一层：液态玻璃下它是透镜的轨道（折叠按钮不在轨道里），平时是 display: contents */}
+        <div className="tab-row" role="tablist" aria-label="功能区" {...lensHost(glass)}>
+          <TabLens value={tab} />
+          {([["home", "开始"], ["insert", "插入"], ["layout", "本文显示"]] as const).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={"rtab" + (tab === k ? " on" : "")}
+              onClick={() => { setTab(k); setCollapsed(false); }} onDoubleClick={() => setCollapsed(!collapsed)}><LensHl on={tab === k} />{l}{k === "layout" && hasLayout && <i className="rdot" title="这一篇有单独的显示设置" />}</button>
+          ))}
+        </div>
         <button className="ib collapse" title={tipOf("toggle_ribbon", collapsed ? "展开功能区" : "折叠功能区")} aria-label="折叠功能区" onClick={() => setCollapsed(!collapsed)}><Icon name="up" /></button>
       </div>
       <div className={"rbody-wrap" + (ov.edge.l ? " ml" : "") + (ov.edge.r ? " mr" : "")} aria-hidden={collapsed}>
@@ -177,10 +180,13 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
                   { value: "h4", label: "标题 4", hint: keyText(shortcutOf("block_h4")) }, { value: "h5", label: "标题 5", hint: keyText(shortcutOf("block_h5")) }, { value: "h6", label: "标题 6", hint: keyText(shortcutOf("block_h6")) },
                   ...(["ul", "ol", "task", "quote"].includes(block) ? [{ value: block, label: { ul: "无序列表", ol: "有序列表", task: "任务列表", quote: "引用" }[block as "ul"] }] : [])] as SelectOption<BlockKind>[]}
                 onChange={(k) => { if (v) setBlock(v, k); }} />
-            </Group> : <Group label="段落样式" className="styles">
+            </Group> : <Group label="段落样式" className="styles" row={lensHost(glass)}>
+              <TabLens value={STYLE_CHIPS.some((c) => c.value === block) ? block : null} />
+              {/* 液态玻璃下这几格是透镜的选项（role="radio"），平时是开关按钮（aria-pressed） */}
               {STYLE_CHIPS.map((c) => (
-                <button key={c.value} type="button" className={"chip " + c.value + (block === c.value ? " on" : "")} title={kbd(c.title)} aria-pressed={block === c.value}
-                  onMouseDown={keep} onClick={run((x) => setBlock(x, c.value))}><span>{c.label}</span></button>
+                <button key={c.value} type="button" className={"chip " + c.value + (block === c.value ? " on" : "")} title={kbd(c.title)}
+                  {...(glass ? { role: "radio", "aria-checked": block === c.value } : { "aria-pressed": block === c.value })}
+                  onMouseDown={keep} onClick={run((x) => setBlock(x, c.value))}><LensHl on={block === c.value} /><span>{c.label}</span></button>
               ))}
               <div className="chipmore">
                 <Select value={/^h[456]$/.test(block) ? block : ("" as BlockKind)} placeholder="4–6" ariaLabel="标题 4 到 6" keepFocus className={"ghost" + (/^h[456]$/.test(block) ? " on" : "")}

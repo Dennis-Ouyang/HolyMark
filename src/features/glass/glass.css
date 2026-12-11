@@ -24,15 +24,14 @@
   --lg-ctl-h: rgb(0 0 0 / .085);       /* 悬停、选中（板子里） */
   --lg-flat: rgb(0 0 0 / .05);         /* 列表行悬停 */
   --lg-sel: rgb(0 0 0 / .075);         /* 侧栏、目录里选中的一行：比悬停再深一点点，和深色下「变浅一点」对称 */
-  --lg-tab: rgb(0 0 0 / .075);         /* 标签的选中块（.lg-pill）：同上，不画白块、不带投影 */
-  --lg-tab-sh: none;
+  --lg-hl: #fff;                       /* 透镜轨道里选中的一格（.lg-hl）：必须不透明，透镜拿它当自己的颜色 */
   --lg-thumb: #fff;                    /* 分段、标签选中的那一格 */
   --lg-thumb-sh: 0 0 0 .5px rgb(0 0 0 / .06), 0 1px 3px rgb(0 0 0 / .1);
   --lg-pop-sh: 0 0 0 .5px rgb(0 0 0 / .08), 0 12px 32px -8px rgb(40 30 70 / .22);
   --lg-dlg-sh: 0 0 0 .5px rgb(0 0 0 / .08), 0 28px 70px -16px rgb(40 30 70 / .32);
   --lg-dlg: rgb(255 255 255 / .86);    /* 大对话框的底：比浮层再实一点，后面的正文不透上来 */
   --lg-pop: rgb(255 255 255 / .9);
-  --lg-pop-in: rgb(255 255 255 / .97); /* 面板里面的浮层：模糊可能失效，见下文「压在面板里的浮层」 */     /* 菜单、浮窗的底：常常压在正文上，字不能透上来 */
+  --lg-pop-in: rgb(255 255 255 / .97); /* 面板里面的浮层：模糊可能失效，见下文「压在面板里的浮层」 */
 }
 :root[data-kit="glass"][data-mode="dark"] {
   --lg-ink: rgb(255 255 255 / .9);
@@ -41,9 +40,8 @@
   --lg-flat: rgb(255 255 255 / .07);
   --lg-sel: rgb(255 255 255 / .12);
   --lg-thumb: rgb(255 255 255 / .2);
-  --lg-tab: rgb(255 255 255 / .2);
+  --lg-hl: #404040;
   --lg-thumb-sh: 0 1px 3px rgb(0 0 0 / .3);
-  --lg-tab-sh: 0 1px 3px rgb(0 0 0 / .3);
   --lg-pop-sh: 0 0 0 .5px rgb(255 255 255 / .1), 0 12px 32px -8px rgb(0 0 0 / .55);
   --lg-dlg-sh: 0 0 0 .5px rgb(255 255 255 / .1), 0 28px 70px -16px rgb(0 0 0 / .65);
   --lg-dlg: rgb(30 30 44 / .86);
@@ -75,7 +73,9 @@
 :root[data-kit="glass"][data-backdrop]:not([data-native]) .app::before { display: none; }
 
 /* 标题栏：控件 32px、间隔 8px（玻璃挨得更近会融成一团）；没有分隔线，壁纸直接透上来 */
-:root[data-kit="glass"] .titlebar { gap: 8px; padding: 0 12px; border-bottom: 0; }
+:root[data-kit="glass"] .titlebar { gap: 8px; padding-left: 12px; padding-right: 12px; border-bottom: 0; }
+:root[data-kit="glass"] .app.mac .titlebar { padding-left: 80px; }
+:root[data-kit="glass"] .app.framed .titlebar { padding-right: 0; }
 :root[data-kit="glass"] .titlebar .r, :root[data-kit="glass"] .titlebar .acts { gap: 8px; }
 :root[data-kit="glass"] .searchbtn { padding: 0 5px 0 12px; color: var(--fg-2); }
 :root[data-kit="glass"] .searchbtn kbd { border-radius: 999px; padding: 1px 8px; background: var(--lg-ctl); border-color: transparent; }
@@ -91,27 +91,23 @@
 :root[data-kit="glass"] :is(.hm-fbar, .ftb) :is(.ib, .rb, button) { border-radius: 999px; }
 :root[data-kit="glass"] :is(.hm-fbar, .ftb) .sep { opacity: .5; }
 
-/* ================= 标签的选中块 =================
-   一枚平的小胶囊（TabLens 的 .lg-pill）垫在选中的标签下面，换标签时用弹簧滑过去：
-   浅色下比底色深一点，深色下亮一点，跟侧栏里选中的一行是同一个意思。不用玻璃透镜（理由见 TabLens.tsx） */
+/* ================= 标签和段落样式：玻璃透镜 =================
+   和分段（「并排 / 合并」）同一个样子、同一颗透镜：浅灰轨道，选中的一格是白色小块（.lg-hl），
+   换选项时白块鼓成清透的玻璃滑过去，按住能拖（TabLens.tsx）。高亮块必须不透明：透镜丢掉透明度 */
 :root[data-kit="glass"] [data-lens] { position: relative; isolation: isolate; }
-:root[data-kit="glass"] .lg-pill { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 999px; background: var(--lg-tab); box-shadow: var(--lg-tab-sh); pointer-events: none;
-  transition: transform var(--spring-ms) var(--spring), width var(--spring-ms) var(--spring), height var(--spring-ms) var(--spring), opacity 120ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { :root[data-kit="glass"] .lg-pill { transition: none; } }
+:root[data-kit="glass"] .lg-hl { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--lg-hl); box-shadow: var(--lg-thumb-sh); pointer-events: none; }
+:root[data-kit="glass"] [data-glass-moving] .lg-hl { opacity: 0; }
+:root[data-kit="glass"] .tab-row { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--lg-ctl); }
 
-/* 功能区标签 */
+/* 功能区标签、右栏标签：轨道 32 = 标签 28 + 上下各 2，圆角同心 */
 :root[data-kit="glass"] .ribbon { border-bottom: 0; }
 :root[data-kit="glass"] .rtabs { gap: 2px; padding: 10px 14px 0; }
-:root[data-kit="glass"] .rtab { height: 30px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--fg-2); isolation: isolate; }
-:root[data-kit="glass"] .rtab:hover { color: var(--fg); }
-:root[data-kit="glass"] .rtab.on { color: var(--fg); }
-:root[data-kit="glass"] .rtab.on::after { display: none; }
-/* 右栏标签：和功能区标签同一个高度、同一条上边线 */
 :root[data-kit="glass"] .tabs { gap: 2px; padding: 10px 12px 6px; border-bottom: 0; }
-:root[data-kit="glass"] .tab { height: 30px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--fg-2); isolation: isolate; }
-:root[data-kit="glass"] .tab:hover { color: var(--fg); }
-:root[data-kit="glass"] .tab.active { color: var(--fg); }
-:root[data-kit="glass"] .tabs .ink { display: none; }
+:root[data-kit="glass"] .tabs .ink, :root[data-kit="glass"] .rtab.on::after { display: none; }
+:root[data-kit="glass"] :is(.rtab, .tab) { position: relative; isolation: isolate; height: 28px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--fg-2); }
+:root[data-kit="glass"] :is(.rtab, .tab):hover, :root[data-kit="glass"] :is(.rtab.on, .tab.active) { color: var(--fg); }
+/* 透镜滑动时，选中那一格的字先按没选中的颜色画，好在清透的玻璃下面看得清 */
+:root[data-kit="glass"] [data-glass-traveling] :is(.rtab.on, .tab.active, .chip.on) { color: var(--fg-2); }
 
 /* ================= 功能区：平的，不再一组一块 =================
    按钮是 30px 的圆角块，悬停一层浅底；按下的格式是主题色浅底深字；段落样式是一条轨道，当前那一格是白色小块 */
@@ -124,9 +120,9 @@
 :root[data-kit="glass"] .rgrp .vsep { height: 16px; }
 :root[data-kit="glass"] .rgrp.styles > .row { height: 34px; gap: 2px; padding: 2px; border-radius: 999px; background: var(--lg-ctl); }
 /* 轨道里的每一格（正文、标题 1–3、4–6 下拉）一样高：30 = 轨道 34 − 上下各 2；圆角同心 */
-:root[data-kit="glass"] .chip { height: 30px; width: auto; min-width: 0; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--fg-2); }
+:root[data-kit="glass"] .chip { position: relative; isolation: isolate; height: 30px; width: auto; min-width: 0; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--fg-2); }
 :root[data-kit="glass"] .chip:hover { background: none; color: var(--fg); }
-:root[data-kit="glass"] .chip.on { background: var(--lg-thumb); box-shadow: var(--lg-thumb-sh); color: var(--fg); }
+:root[data-kit="glass"] .chip.on { background: none; box-shadow: none; color: var(--fg); }
 :root[data-kit="glass"] .chip span { line-height: 1; }
 :root[data-kit="glass"] .chip.h1 span { font-size: 15px; } :root[data-kit="glass"] .chip.h2 span { font-size: 14px; }
 :root[data-kit="glass"] .chipmore { align-self: center; }
@@ -173,6 +169,8 @@
 /* ================= 侧栏、右栏、状态栏 =================
    行是 30px 的圆角条，悬停一层浅底，选中的一行再深（深色下再亮）一点，不带投影 */
 :root[data-kit="glass"] .side-scroll { padding: 8px 12px; }
+:root[data-kit="glass"] :is(.tree, .ol) { gap: 2px; }
+:root[data-kit="glass"] .oi .ofold:hover { background: none; }
 :root[data-kit="glass"] .tn { height: 30px; border-radius: 10px; }
 :root[data-kit="glass"] .tn:hover { background: var(--lg-flat); }
 :root[data-kit="glass"] .tn.active { background: var(--lg-sel); color: var(--fg); font-weight: 600; }
@@ -224,11 +222,17 @@
 :root[data-kit="glass"] .prefs nav button.on { background: var(--lg-ctl-h); color: var(--fg); font-weight: 600; box-shadow: none; }
 :root[data-kit="glass"] .prefs nav button.on svg { color: var(--fg); }
 
-/* —— 滚动条：细、不占地方 —— */
+/* —— 滚动条：细、不占地方；两头各让出 10px，不压到面板（22px）和浮层的圆角 —— */
 :root[data-kit="glass"] ::-webkit-scrollbar { width: 10px; height: 10px; }
 :root[data-kit="glass"] ::-webkit-scrollbar-thumb { border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; background-color: rgb(0 0 0 / .18); }
 :root[data-kit="glass"][data-mode="dark"] ::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / .2); }
-:root[data-kit="glass"] ::-webkit-scrollbar-track { background: none; }
+:root[data-kit="glass"] ::-webkit-scrollbar-track { background: none; margin: 10px; }
+
+/* —— 面板的亮边（主题的 --rim，一圈 1px 的内描边）画在面板最上层的 ::after 里：
+   画在面板自己的 box-shadow 里时，并排参考、版本对比、文件预览这些贴边的层会把它盖住，
+   一个角有亮边、相邻的角没有，圆角看上去就折了一下 —— */
+:root[data-kit="glass"] :is(.ac-nav, .ac-main) { position: relative; }
+:root[data-kit="glass"] :is(.side, .main, .panel, .ac-nav, .ac-main)::after { content: ""; position: absolute; inset: 0; z-index: 40; border-radius: inherit; box-shadow: var(--rim, none); pointer-events: none; }
 
 /* —— 学院：和主窗口一样，壁纸上两块面板 —— */
 :root[data-kit="glass"] .academy { background: var(--desk); padding: 0 12px 12px; column-gap: 12px; }

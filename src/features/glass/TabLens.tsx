@@ -1,41 +1,30 @@
 /**
- * 液态玻璃套件下标签栏（功能区、右栏）的选中块：一枚平的小胶囊，垫在选中的标签下面，换标签时用 --spring 滑过去。
- * 浅色下比底色深一点，深色下亮一点（颜色见 glass.css 的 --lg-tab）。
+ * 液态玻璃套件下的标签栏、段落样式：和分段（<Segmented>，「并排 / 合并」）用同一颗玻璃透镜——
+ * 一条浅灰的轨道，选中的一格是白色小块；换选项时白块鼓成清透的玻璃滑过去，按住还能拖。
+ * 透镜是组件库的 GlassLens：它把选中项里 [data-glass-highlight] 的底色当成自己的颜色，并且丢掉透明度，
+ * 所以高亮块一定要是不透明的颜色（浅色纯白，深色 #404040，和 GlassSegmented 一致，见 glass.css 的 .lg-hl）。
  *
- * 不用组件库的 GlassLens：它把选中高亮的底色当成透镜自己的颜色，而且丢掉透明度——
- * 半透明的浅灰会落成一块纯黑，白色又会变成一颗带厚投影的白玻璃，都不是「选中」该有的样子。
- *
- * 用法：标签栏的根上加 {...lensHost(on)}，第一个子元素放 <TabLens value={选中的值} />；
- * 选中的标签要带 role="tab" 和 aria-selected="true"。
+ * 用法：
+ *   <div role="tablist" {...lensHost(glass)}>     ← 轨道（套件开着时画浅灰底）
+ *     <TabLens value={选中的值} />                 ← 第一个子元素
+ *     <button role="tab" aria-selected={…}>        ← 选项要带 role="tab" 或 role="radio"
+ *       <LensHl on={选中} />文字
+ *     </button>
+ *   </div>
+ * 套件关着时三者都不输出东西，界面是 HolyMark 自己的样子。
  */
-import { useLayoutEffect, useRef } from "react";
+import { GlassLens } from "../../vendor/liquid-glass/glass-lens";
 import { useGlass } from "./kit";
 
-export function TabLens({ value }: { value: string }) {
+export function TabLens({ value }: { value: string | null }) {
   const glass = useGlass();
-  const ref = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-  useLayoutEffect(() => {
-    const pill = ref.current, host = pill?.parentElement;
-    if (!pill || !host) { placed.current = false; return; }
-    const place = () => {
-      const t = host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-      if (!t || !t.offsetWidth) { pill.style.opacity = "0"; return; }
-      pill.style.opacity = "";
-      pill.style.transform = `translate(${t.offsetLeft}px, ${t.offsetTop}px)`;
-      pill.style.width = `${t.offsetWidth}px`;
-      pill.style.height = `${t.offsetHeight}px`;
-    };
-    // 第一次直接落位，不从左上角滑进来
-    if (!placed.current) { pill.style.transition = "none"; place(); void pill.offsetWidth; pill.style.transition = ""; placed.current = true; }
-    else place();
-    // 标签宽度会变（批注数、字体载入、窄窗口），跟着重新量
-    const ro = new ResizeObserver(place);
-    ro.observe(host);
-    for (const c of host.children) ro.observe(c);
-    return () => ro.disconnect();
-  }, [value, glass]);
-  return glass ? <span ref={ref} className="lg-pill" aria-hidden="true" /> : null;
+  return glass ? <GlassLens value={value} /> : null;
 }
 
-export const lensHost = (on: boolean) => (on ? { "data-lens": "", "data-glass-own": "" } : {});
+/** 选中项里的高亮块：透镜停下来时就是它，滑动时透镜接手 */
+export function LensHl({ on }: { on: boolean }) {
+  const glass = useGlass();
+  return glass && on ? <span className="lg-hl" data-glass-highlight="" aria-hidden="true" /> : null;
+}
+
+export const lensHost = (on: boolean): Record<string, string> => (on ? { "data-lens": "", "data-glass-host": "", "data-glass-own": "" } : {});

@@ -209,6 +209,8 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .main { position: relative; overflow: hidden; min-width: 0; display: flex; flex-direction: column; background: var(--main-bg, transparent); }
 .ribbon { border-bottom: 1px solid var(--pane-line, var(--line)); background: var(--ribbon-bg, transparent); flex: none; transition: opacity 300ms; min-width: 0; }
 .rtabs { display: flex; align-items: center; gap: 2px; padding: 4px 4px 0; }
+/* 标签外面包的一层（液态玻璃下是透镜的轨道，见 glass.css），平时不占位 */
+.tab-row { display: contents; }
 .rtab { height: 28px; padding: 0 10px; font-size: 13px; color: var(--fg-3); position: relative; display: inline-flex; align-items: center; gap: 5px; }
 .rtab:hover { color: var(--fg-2); }
 .rtab.on { color: var(--fg); }
@@ -605,6 +607,11 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 :root[data-material] .app.no-panel:not(.narrow) .panel, :root[data-material] .app.focus:not(.narrow) .panel { box-shadow: none; }
 /* 纹理按窗口对齐（fixed），侧栏、正文区、吸顶的文件夹名和桌面是同一张纸，接缝处看不出来；纸页自己跟着正文滚 */
 :root[data-material] .side, :root[data-material] .panel, :root[data-material] .main, :root[data-material] .folder { background-attachment: fixed; }
+/* 版本对比、文件预览盖在正文区上面，底色（--bg）在玻璃主题里是半透明的，正文和功能区会透上来叠成一团：
+   盖上以后把下面的东西藏起来（等进场动画走完再藏，免得先闪一下空白）；并排参考在对比旁边，不藏 */
+:root[data-material] .main:has(> :is(.cmp, .fviewer)) > :not(.cmp, .fviewer, .refpane, .ref-switch, .lightbox) { visibility: hidden; transition: visibility 0s 160ms; }
+/* 学院同理：透出桌面时它的底是透明的，主窗口会从后面透上来 */
+:root[data-material] .app:has(> .presence:not(.leaving) > .academy.in) > :is(.titlebar, .side, .main, .panel, .statusbar) { visibility: hidden; transition: visibility 0s 220ms; }
 :root[data-material] .folder { background-color: transparent; background-image: none; }
 :root[data-material] .side-scroll.scrolled .folder { background: var(--pane, var(--surface)); background-attachment: fixed; }
 /* 玻璃主题：半透明的面板再叠一层会变深，吸顶的文件夹名改成只模糊后面滚过去的文件 */

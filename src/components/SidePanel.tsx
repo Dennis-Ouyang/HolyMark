@@ -7,7 +7,7 @@ import { Icon } from "./Icons";
 import { changeTitle, useVersionStats } from "./versionStats";
 import { kbd } from "../lib/platform";
 import { useGlass } from "../features/glass/kit";
-import { lensHost, TabLens } from "../features/glass/TabLens";
+import { LensHl, lensHost, TabLens } from "../features/glass/TabLens";
 import { hasChildren, hiddenByCollapse, outlineKeys } from "../lib/outlineFold";
 import { Check } from "./Toggle";
 
@@ -139,11 +139,14 @@ export function SidePanel(p: Props) {
 
   return (
     <div className="panel-in">
-      <div className="tabs" role="tablist" ref={tabs} {...lensHost(glass)}>
-        <TabLens value={p.tab} />
-        <button role="tab" aria-selected={p.tab === "outline"} className={"tab" + (p.tab === "outline" ? " active" : "")} onClick={() => p.setTab("outline")}>目录</button>
-        <button role="tab" aria-selected={p.tab === "notes"} className={"tab" + (p.tab === "notes" ? " active" : "")} onClick={() => p.setTab("notes")}>批注{p.notes.length > 0 && <span className="badge">{p.notes.length}</span>}</button>
-        <button role="tab" aria-selected={p.tab === "versions"} className={"tab" + (p.tab === "versions" ? " active" : "")} onClick={() => p.setTab("versions")}>版本{p.freshVersion && <span className="dotn" />}</button>
+      <div className="tabs" ref={tabs}>
+        {/* 液态玻璃下这一层是透镜的轨道，平时是 display: contents */}
+        <div className="tab-row" role="tablist" aria-label="当前文件" {...lensHost(glass)}>
+          <TabLens value={p.tab} />
+          <button role="tab" aria-selected={p.tab === "outline"} className={"tab" + (p.tab === "outline" ? " active" : "")} onClick={() => p.setTab("outline")}><LensHl on={p.tab === "outline"} />目录</button>
+          <button role="tab" aria-selected={p.tab === "notes"} className={"tab" + (p.tab === "notes" ? " active" : "")} onClick={() => p.setTab("notes")}><LensHl on={p.tab === "notes"} />批注{p.notes.length > 0 && <span className="badge">{p.notes.length}</span>}</button>
+          <button role="tab" aria-selected={p.tab === "versions"} className={"tab" + (p.tab === "versions" ? " active" : "")} onClick={() => p.setTab("versions")}><LensHl on={p.tab === "versions"} />版本{p.freshVersion && <span className="dotn" />}</button>
+        </div>
         <span className="ink" style={{ transform: `translateX(${ink.x}px)`, width: ink.w }} />
       </div>
 
