@@ -25,7 +25,7 @@ interface Props {
   onBlock?: (kind: "restore" | "remove", i: number) => void;
 }
 
-/** 整篇对照：左边是那个版本，右边是现在（或下一个版本），逐块对齐，红删绿增 */
+/** 整篇对照：左边是那个版本，右边是现在（或下一个版本），各栏独立排版，红删绿增 */
 export function Compare({ version, fileLabel, onPick, oldText, newText, against, sameAsNow, hasPrev, prevLabel, onAgainst, onClose, onRestore, onBlock }: Props) {
   const [mode, setMode] = useState<"side" | "merge">("side");
   const rows = useMemo(() => alignWithRanges(oldText, newText), [oldText, newText]);
@@ -45,6 +45,25 @@ export function Compare({ version, fileLabel, onPick, oldText, newText, against,
   const cls = (s: string | null) => (!s ? "" : /^```|^\$\$|^\|/.test(s) ? " mono" : /^#{1,6} /.test(s) ? " h" : "");
   const render = (ops: Op[], side: "-" | "+" | "both") =>
     ops.map(([k, s], i) => k === "=" ? <span key={i}>{s}</span> : k === "-" ? (side !== "+" ? <del key={i}>{s}</del> : null) : (side !== "-" ? <ins key={i}>{s}</ins> : null));
+
+  // 对齐行号只用于差异计算和恢复，排版时跳过另一栏独有的段落。
+  const article = (side: "-" | "+" | "both", label: string) => (
+    <article key={side} className="cmp-article" aria-label={label} tabIndex={0}>
+      <header className="cmp-col-h" title={label}>{label}</header>
+      {rows.map((r, i) => {
+        const text = side === "-" ? r.left : side === "+" ? r.right : r.right ?? r.left;
+        if (text === null) return null;
+        const change = !r.ops ? "" : r.left === null ? " new" : r.right === null ? " gone" : " ch";
+        return (
+          <div key={i} className={"cell" + change + cls(text)}>
+            {r.ops ? render(r.ops, side) : text}
+            {perBlock && r.ops && side === "-" && <button type="button" className="cmp-act" onClick={() => onBlock!("restore", i)} title={r.right === null ? "把这一段插回现在的文稿" : "用这一段换掉现在的写法"}><Icon name="history" size={13} />恢复这一段</button>}
+            {perBlock && side === "+" && r.left === null && <button type="button" className="cmp-act danger" onClick={() => onBlock!("remove", i)} title="从现在的文稿里删掉这一段"><Icon name="trash" size={13} />移除这一段</button>}
+          </div>
+        );
+      })}
+    </article>
+  );
 
   return (
     <div className="cmp">
@@ -70,17 +89,7 @@ export function Compare({ version, fileLabel, onPick, oldText, newText, against,
       </div>
       <div className="cmp-b">
         <div className={"cmp-grid" + (mode === "merge" ? " merged" : "")}>
-          {mode === "side" ? <><div className="cmp-col-h">{leftLabel}</div><div className="cmp-col-h">{rightLabel}</div></> : <div className="cmp-col-h">{leftLabel} → {rightLabel}</div>}
-          {rows.map((r, i) => {
-            if (mode === "merge") return <div key={i} className={"cell" + (r.ops ? " ch" : "") + cls(r.right ?? r.left)}>{r.ops ? render(r.ops, "both") : r.right}</div>;
-            if (!r.ops) return [<div key={i + "l"} className={"cell" + cls(r.left)}>{r.left}</div>, <div key={i + "r"} className={"cell" + cls(r.right)}>{r.right}</div>];
-            return [
-              <div key={i + "l"} className={"cell" + (r.left === null ? " empty" : r.right === null ? " gone" : " ch") + cls(r.left)}>{r.left !== null && render(r.ops, "-")}
-                {perBlock && r.left !== null && <button type="button" className="cmp-act" onClick={() => onBlock!("restore", i)} title={r.right === null ? "把这一段插回现在的文稿" : "用这一段换掉现在的写法"}><Icon name="history" size={13} />恢复这一段</button>}</div>,
-              <div key={i + "r"} className={"cell" + (r.right === null ? " empty" : r.left === null ? " new" : " ch") + cls(r.right)}>{r.right !== null && render(r.ops, "+")}
-                {perBlock && r.right !== null && r.left === null && <button type="button" className="cmp-act danger" onClick={() => onBlock!("remove", i)} title="从现在的文稿里删掉这一段"><Icon name="trash" size={13} />移除这一段</button>}</div>,
-            ];
-          })}
+          {mode === "side" ? <>{article("-", leftLabel)}{article("+", rightLabel)}</> : article("both", `${leftLabel} → ${rightLabel}`)}
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icons";
-import { useGlass } from "../features/glass/kit";
+import { useGlassEffects } from "../features/glass/kit";
 import { GlassSegmented } from "../features/glass/controls";
 
 interface Props<T extends string | boolean> {
@@ -22,7 +22,7 @@ interface Props<T extends string | boolean> {
 
 /** 液态玻璃主题下换成组件库的 GlassTabs（选中的一格是透镜），接口不变 */
 export function Segmented<T extends string | boolean>(p: Props<T>) {
-  return useGlass() ? <GlassSegmented {...p} /> : <NativeSegmented {...p} />;
+  return useGlassEffects() ? <GlassSegmented {...p} /> : <NativeSegmented {...p} />;
 }
 
 function NativeSegmented<T extends string | boolean>({ value, options, onChange, label, full, disabled, icons }: Props<T>) {

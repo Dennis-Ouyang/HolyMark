@@ -131,7 +131,7 @@ export function paintTheme(look: Look, theme: Settings["theme"], accent: Setting
   const css = themeCss(pack, mode) + (b ? `html:root{--backdrop:${backdropCss(pack, kind)};}\n` : "");
   writeThemeCss(css);
   applyAccent(accent, mode === "dark", on ? accentOf(pack, mode) : null);
-  setKit(kit ?? null, mode, r.style.getPropertyValue("--accent").trim() || "#5A62DE");
+  setKit(kit ?? null, mode, r.style.getPropertyValue("--accent").trim() || "#5A62DE", kind === "custom");
   setWindowGlass(native, mode);
 }
 

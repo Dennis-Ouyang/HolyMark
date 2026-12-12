@@ -6,13 +6,13 @@
 import { useSyncExternalStore } from "react";
 import type { Kit, Mode } from "../../lib/themes";
 
-interface KitState { kit: Kit | null; mode: Mode; accent: string }
-let state: KitState = { kit: null, mode: "light", accent: "#5A62DE" };
+interface KitState { kit: Kit | null; mode: Mode; accent: string; customBackdrop: boolean }
+let state: KitState = { kit: null, mode: "light", accent: "#5A62DE", customBackdrop: false };
 const listeners = new Set<() => void>();
 
-export function setKit(kit: Kit | null, mode: Mode, accent: string) {
-  if (kit === state.kit && mode === state.mode && accent === state.accent) return;
-  state = { kit, mode, accent };
+export function setKit(kit: Kit | null, mode: Mode, accent: string, customBackdrop: boolean) {
+  if (kit === state.kit && mode === state.mode && accent === state.accent && customBackdrop === state.customBackdrop) return;
+  state = { kit, mode, accent, customBackdrop };
   listeners.forEach((f) => f());
 }
 
@@ -26,3 +26,9 @@ export const useKit = () => useKitState().kit;
 
 /** 液态玻璃套件开着 */
 export const useGlass = () => useKitState().kit === "glass";
+
+/** 自选照片可能很大。避免每个控件为折射反复截取页面，保留 CSS 磨砂和选中高亮。 */
+export function useGlassEffects() {
+  const { kit, customBackdrop } = useKitState();
+  return kit === "glass" && !customBackdrop;
+}

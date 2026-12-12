@@ -7,7 +7,7 @@
 import { useEffect } from "react";
 import { GLASS_CSS } from "../../vendor/liquid-glass/glass-layer";
 import { AutoGlass } from "./AutoGlass";
-import { useGlass } from "./kit";
+import { useGlassEffects } from "./kit";
 
 let mirror: CSSStyleSheet | null = null;
 function mirrorStyles() {
@@ -26,7 +26,7 @@ function mirrorStyles() {
 }
 
 export function GlassKit() {
-  const on = useGlass();
+  const on = useGlassEffects();
   useEffect(() => (on ? mirrorStyles() : undefined), [on]);
   return on ? <AutoGlass /> : null;
 }

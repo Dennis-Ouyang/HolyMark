@@ -60,8 +60,8 @@
   background: rgb(255 255 255 / .35); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
 }
 :root[data-kit="glass"][data-mode="dark"] :is(.titlebar .ib, .titlebar .searchbtn, .side-foot .ib, .ub-me, .ac-top .ib) { background: rgb(255 255 255 / .1); }
-:root[data-kit="glass"] :is(.titlebar .ib, .side-foot .ib, .ac-top .ib):not([data-glass-text]) { width: 32px; padding: 0; }
-:root[data-kit="glass"] .ac-top .ib[data-glass-text] { padding: 0 14px 0 10px; }
+:root[data-kit="glass"] :is(.titlebar .ib, .side-foot .ib):not([data-glass-text]) { width: 32px; padding: 0; }
+:root[data-kit="glass"] .ac-top .ib { padding: 0 14px 0 10px; }
 :root[data-kit="glass"] :is(.titlebar .ib, .titlebar .searchbtn, .side-foot .ib, .ub-me, .ac-top .ib):is(:hover, :active):not(:disabled) { scale: none; color: var(--fg); }
 :root[data-kit="glass"] .titlebar .searchbtn { color: var(--lg-ink); }
 :root[data-kit="glass"] :is(.titlebar .ib, .side-foot .ib, .ub-me).on { color: var(--accent-fg); }
@@ -71,6 +71,35 @@
    拍不到壁纸就只能弯折一片灰（浅色发白、深色发黑）；面板自己有背景模糊，壁纸清楚一点反而让玻璃有东西可折射 */
 :root[data-kit="glass"][data-backdrop]:not([data-native]) .app { background: var(--desk); }
 :root[data-kit="glass"][data-backdrop]:not([data-native]) .app::before { display: none; }
+
+/* 自选照片只在背景层柔化一次，避免三块面板和设置弹窗重复采样。 */
+html:root[data-kit="glass"][data-backdrop="custom"] {
+  --lg-paper-rgb: 250 251 254;
+  --fg-2: #383e4c;
+  --fg-3: #50586a;
+}
+:root[data-kit="glass"][data-backdrop="custom"][data-mode="dark"] {
+  --lg-paper-rgb: 25 28 36;
+  --fg-2: #d8dcea;
+  --fg-3: #b8c0d2;
+}
+:root[data-kit="glass"][data-backdrop="custom"]:not([data-native]) .app {
+  background: rgb(var(--lg-paper-rgb));
+  --bar: rgb(var(--lg-paper-rgb) / .86);
+  --pane: rgb(var(--lg-paper-rgb) / .87);
+  --main-bg: rgb(var(--lg-paper-rgb) / .95);
+  --blur: none;
+}
+:root[data-kit="glass"][data-backdrop="custom"]:not([data-native]) .app::before {
+  display: block; inset: -18px; filter: blur(6px) saturate(.8);
+}
+:root[data-kit="glass"][data-backdrop="custom"] :is(.titlebar .ib, .titlebar .searchbtn, .side-foot .ib, .ub-me, .ac-top .ib) {
+  background: var(--lg-ctl); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-kit="glass"][data-backdrop="custom"] .ac-top { background: var(--bar); }
+:root[data-kit="glass"][data-backdrop="custom"] .prefs {
+  background: rgb(var(--lg-paper-rgb)); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
 
 /* 标题栏：控件 32px、间隔 8px（玻璃挨得更近会融成一团）；没有分隔线，壁纸直接透上来 */
 :root[data-kit="glass"] .titlebar { gap: 8px; padding-left: 12px; padding-right: 12px; border-bottom: 0; }

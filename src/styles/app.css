@@ -555,9 +555,9 @@ body.hm-dragging, body.hm-dragging * { cursor: grabbing !important; user-select:
 /* ---------- 对照视图 ---------- */
 .cmp { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; z-index: 12; animation: fade 160ms ease; }
 @keyframes fade { from { opacity: 0; } }
-.cmp-h { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.cmp-h { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .cmp-h > :not(.ttl) { flex: none; }
-.cmp-h .ttl { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cmp-h .ttl { display: flex; flex-direction: column; gap: 2px; flex: 1 1 160px; min-width: 0; }
 .cmp-h .tl { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .cmp-h .tl b { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cmp-h .tm { flex: none; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
@@ -567,16 +567,20 @@ body.hm-dragging, body.hm-dragging * { cursor: grabbing !important; user-select:
 .cmp-h .note { font-size: 12px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-h .p, .cmp-h .m { font-variant-numeric: tabular-nums; }
 .cmp-h .p { color: var(--ins); } .cmp-h .m { color: var(--del); }
-.cmp-b { flex: 1; overflow: auto; padding: 20px 24px 80px; }
-.cmp-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 28px; max-width: 1100px; margin: 0 auto; font-family: var(--ed-b); font-size: 15px; line-height: 1.85; }
-.cmp-grid.merged { grid-template-columns: minmax(0,1fr); max-width: 720px; }
-.cmp-col-h { position: sticky; top: -20px; background: var(--bg); font: 500 12px var(--f-ui); color: var(--fg-3); padding: 4px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 12px; z-index: 1; }
-.cell { padding: 6px 10px; border-radius: calc(6px * var(--rs, 1)); margin-bottom: 6px; white-space: pre-wrap; word-break: break-word; min-width: 0; }
-.cell.ch { background: var(--surface); box-shadow: inset 2px 0 0 var(--accent-line); }
-.cell.gone { background: var(--del-bg); } .cell.new { background: var(--ins-bg); }
-.cell.empty { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--hover) 6px 7px); }
-.cell.h { font-family: var(--ed-h); font-weight: 600; }
-.cell.mono { font: 13px/1.65 var(--mono); }
+.cmp-b { flex: 1; min-height: 0; }
+.cmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: 100%; max-width: 1200px; margin: auto; font: 15px/1.85 var(--ed-b); }
+.cmp-grid.merged { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.cmp-article { overflow: auto; padding: 0 clamp(16px, 2vw, 36px) 80px; user-select: text; }
+.cmp-article + .cmp-article { border-left: 1px solid var(--line-2); }
+.cmp-col-h { font: 500 12px var(--f-ui); color: var(--fg-2); padding: 18px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-article .cell { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmp-article .cell + .cell { margin-top: .8em; }
+.cmp-article .cell.h { font-family: var(--ed-h); font-size: 1.15em; line-height: 1.6; font-weight: 600; }
+.cmp-article .cell.mono { font: 13px/1.65 var(--mono); }
+.cmp-article :is(ins, del) { color: inherit; text-decoration: none; box-shadow: none; }
+.cmp-article ins { background: color-mix(in srgb, var(--ins) 16%, transparent); }
+.cmp-article del { background: color-mix(in srgb, var(--del) 14%, transparent); }
+.cmp-grid.merged del { text-decoration: line-through; text-decoration-color: var(--del); }
 ins { text-decoration: none; color: var(--fg); background: var(--ins-bg); box-shadow: inset 0 -1.5px 0 var(--ins); border-radius: 2px; }
 del { color: var(--del); background: var(--del-bg); text-decoration: line-through; border-radius: 2px; }
 

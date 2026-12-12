@@ -14,10 +14,10 @@
  * 套件关着时三者都不输出东西，界面是 HolyMark 自己的样子。
  */
 import { GlassLens } from "../../vendor/liquid-glass/glass-lens";
-import { useGlass } from "./kit";
+import { useGlass, useGlassEffects } from "./kit";
 
 export function TabLens({ value }: { value: string | null }) {
-  const glass = useGlass();
+  const glass = useGlassEffects();
   return glass ? <GlassLens value={value} /> : null;
 }
 

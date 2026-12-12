@@ -22,7 +22,7 @@ import { findTheme, installTheme, isBuiltin, removeTheme, restoreTheme, useTheme
 import { NATIVE_GLASS, setCustomBackdrop, shrinkImage, useCustomBackdrop } from "./backdrop";
 import { choosePatch, lockText, lookOf, modeOf, useSystemDark } from "./useTheme";
 import { Toggle } from "../../components/Toggle";
-import { useGlass } from "../glass/kit";
+import { useGlassEffects } from "../glass/kit";
 import { GlassRange } from "../glass/controls";
 
 type RowT = (p: { label: string; hint?: string; children: React.ReactNode }) => React.JSX.Element;
@@ -265,7 +265,7 @@ function ThemeSettings({ pack, anchor, s, sysDark, current, Row, onChange, onApp
 /** 滑块：拖动时实时生效；右边显示当前值。已走过的一段用主题色（--p 是百分比） */
 function RangeField({ o, value, onChange }: { o: ThemeOption; value: string; onChange: (v: string) => void }) {
   const min = o.min ?? 0, max = o.max ?? 100, v = parseFloat(value);
-  const glass = useGlass();
+  const glass = useGlassEffects();
   if (glass) return <div className="hm-range"><GlassRange value={v} min={min} max={max} step={o.step ?? 1} label={o.label} onChange={(n) => onChange(String(n))} /><span className="num">{v}{o.unit ?? ""}</span></div>;
   return <div className="hm-range">
     <input type="range" min={min} max={max} step={o.step ?? 1} value={v} aria-label={o.label} aria-valuetext={`${v}${o.unit ?? ""}`}

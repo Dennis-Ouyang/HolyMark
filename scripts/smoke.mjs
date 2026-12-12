@@ -755,6 +755,9 @@ step("N19 只恢复某一段：对比现在里恢复改过的一段、移除新�
   await page.waitForSelector(".panel .ver");
   await page.click(".panel .ver >> nth=0");
   await page.waitForSelector(".cmp");
+  const articles = page.locator(".cmp-grid > article");
+  if (await articles.count() !== 2 || await page.$(".cmp-grid .empty")) throw new Error("并排对比应为两篇连续文稿");
+  if (await articles.first().getByText("新写的一段", { exact: false }).count()) throw new Error("左栏混入右栏内容");
   // 改过的一段：左边悬停「恢复这一段」
   const left = page.locator(".cmp-grid .cell.ch:has(del)").filter({ hasText: "本章" }).first();
   await left.hover();
@@ -862,6 +865,31 @@ step("搜索", async (page) => {
   await page.waitForTimeout(600);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
+});
+
+step("液态玻璃自定义壁纸下打开设置、切换页面、关闭", async (page) => {
+  // 用独立上下文，避免改变其他用例的主题和文稿。
+  const test = await page.context().browser().newPage({ colorScheme: await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") });
+  try {
+    await test.addInitScript(() => {
+      localStorage.setItem("hm-academy", JSON.stringify({ read: [], seen: [], tipsOn: false, welcomed: true, toured: true }));
+      const c = document.createElement("canvas");
+      c.width = 2200; c.height = 1400;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, 1100, 1400);
+      localStorage.setItem("holymark-backdrop", c.toDataURL("image/jpeg"));
+      localStorage.setItem("holymark-settings", JSON.stringify({ themeId: "liquid", themeOpts: { liquid: { backdrop: "custom" } } }));
+    });
+    await test.goto(base);
+    await ready(test);
+    await test.click('html[data-kit="glass"][data-backdrop="custom"] .side-foot [aria-label="设置"]');
+    await test.waitForSelector(".prefs", { timeout: 3000 });
+    if (await test.$(".side-foot canvas, .prefs canvas")) throw new Error("自定义壁纸下仍在挂载玻璃画布");
+    await test.click('.prefs nav button:has-text("主题")');
+    await test.click('.prefs [aria-label="关闭"]');
+    await test.waitForSelector(".prefs", { state: "detached" });
+  } finally { await test.close(); }
 });
 
 async function run(theme) {
