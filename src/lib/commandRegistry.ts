@@ -71,7 +71,7 @@ export const COMMANDS: CommandDef[] = [
   { id: "block_h6", title: "标题 6", category: "paragraph", keys: "Mod+6" },
   { id: "heading_up", title: "提升标题级别", category: "paragraph", keys: "Mod+=" },
   { id: "heading_down", title: "降低标题级别", category: "paragraph", keys: "Mod+-" },
-  { id: "block_quote", title: "引用", category: "paragraph", keys: "Mod+Shift+.", sepBefore: true },
+  { id: "block_quote", title: "引用块", category: "paragraph", keys: "Mod+Shift+.", sepBefore: true },
   { id: "block_ul", title: "无序列表", category: "paragraph", keys: "Mod+Shift+8" },
   { id: "block_ol", title: "有序列表", category: "paragraph", keys: "Mod+Shift+7" },
   { id: "block_task", title: "任务列表", category: "paragraph", keys: "Mod+Shift+9", alias: "待办" },

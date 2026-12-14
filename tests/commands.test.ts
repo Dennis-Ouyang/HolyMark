@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { activeStyles, indentList, toggleStyle } from "../src/editor/commands";
+import { activeStyles, indentList, toggleQuote, toggleStyle } from "../src/editor/commands";
 import { cjkEmphasis } from "../src/editor/cjkEmphasis";
 
 type S = "bold" | "italic" | "strike";
@@ -239,4 +239,18 @@ describe("表格的数字列和对齐（F5）", () => {
     expect(serializeTable(m).split("\n")[1]).toBe("| :---: | :--- | --- | --- |");
     expect(columnAlign(m, 1)).toBe("left");
   });
+});
+
+it("引用块保留列表和空行，选区结束在下一行行首时不改下一行", () => {
+  const doc = "1. 第一项\n\n2. 第二项\n正文";
+  let state = EditorState.create({ doc, selection: { anchor: 0, head: doc.indexOf("正文") } });
+  const view = {
+    get state() { return state; },
+    dispatch(spec: any) { state = state.update(spec).state; },
+    focus() {},
+  } as any;
+  toggleQuote(view);
+  expect(state.doc.toString()).toBe("> 1. 第一项\n> \n> 2. 第二项\n正文");
+  toggleQuote(view);
+  expect(state.doc.toString()).toBe(doc);
 });

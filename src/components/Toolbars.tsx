@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NumberField } from "./NumberField";
 import type { EditorView } from "@codemirror/view";
-import { BlockKind, currentBlock, indentList, InlineKind, insertBlock, insertLink, insertNote, setBlock, tableMarkdown, toggleInline } from "../editor/commands";
+import { BlockKind, currentBlock, indentList, InlineKind, insertBlock, insertLink, insertNote, setBlock, tableMarkdown, toggleQuote, toggleInline } from "../editor/commands";
 import { Icon } from "./Icons";
 import { keyText, shortcutOf, tipOf } from "../lib/commandRegistry";
 import { FontSelect, Select, type Option as SelectOption } from "./Select";
@@ -15,7 +15,7 @@ import { LensHl, lensHost, TabLens } from "../features/glass/TabLens";
 export const BLOCKS: { value: BlockKind; label: string }[] = [
   { value: "p", label: "正文" }, { value: "h1", label: "标题 1" }, { value: "h2", label: "标题 2" }, { value: "h3", label: "标题 3" },
   { value: "h4", label: "标题 4" }, { value: "h5", label: "标题 5" }, { value: "h6", label: "标题 6" },
-  { value: "quote", label: "引用" }, { value: "ul", label: "无序列表" }, { value: "ol", label: "有序列表" }, { value: "task", label: "任务列表" },
+  { value: "quote", label: "引用块" }, { value: "ul", label: "无序列表" }, { value: "ol", label: "有序列表" }, { value: "task", label: "任务列表" },
 ];
 const keep = (e: React.MouseEvent) => e.preventDefault(); // 点按钮不让编辑器失去选区
 
@@ -51,7 +51,7 @@ export function FloatingToolbar({ view, tick, author, active }: { view: EditorVi
     const a = view.coordsAtPos(r.from), b = view.coordsAtPos(r.to);
     const host = view.dom.closest(".main, .ftb-host")?.getBoundingClientRect();
     if (!a || !b || !host) { setPos(null); return; }
-    const w = ref.current?.offsetWidth || 380;
+    const w = ref.current?.offsetWidth || 412;
     const mid = (Math.min(a.left, b.left) + Math.max(a.right, b.right)) / 2 - host.left;
     let top = Math.min(a.top, b.top) - host.top - 46;
     const below = top < 4;
@@ -65,6 +65,7 @@ export function FloatingToolbar({ view, tick, author, active }: { view: EditorVi
   if (!pos || !view) return null;
   return (
     <div className={"ftb" + (pos.below ? " below" : "")} ref={ref} style={{ left: pos.left, top: pos.top }} role="toolbar" aria-label="格式">
+      <TB title={tipOf("block_quote")} on={kind === "quote"} onClick={() => toggleQuote(view)}><Icon name="quote" /></TB>
       <Select value={kind} options={BLOCKS} onChange={(k) => setBlock(view, k)} ariaLabel="段落类型" keepFocus className="ghost" />
       <span className="sep" />
       {[...INLINE, MORE_INLINE[0]].map((x) => <TB key={x.k} title={x.title} on={active.has(x.k)} onClick={() => toggleInline(view, x.k, true)}>{x.icon}</TB>)}
@@ -178,7 +179,8 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
               <Select value={block} ariaLabel="段落样式" keepFocus width={120}
                 options={[...STYLE_CHIPS.map((c) => ({ value: c.value, label: c.label, hint: keyText(shortcutOf("block_" + c.value)) })),
                   { value: "h4", label: "标题 4", hint: keyText(shortcutOf("block_h4")) }, { value: "h5", label: "标题 5", hint: keyText(shortcutOf("block_h5")) }, { value: "h6", label: "标题 6", hint: keyText(shortcutOf("block_h6")) },
-                  ...(["ul", "ol", "task", "quote"].includes(block) ? [{ value: block, label: { ul: "无序列表", ol: "有序列表", task: "任务列表", quote: "引用" }[block as "ul"] }] : [])] as SelectOption<BlockKind>[]}
+                  { value: "quote", label: "引用块", hint: keyText(shortcutOf("block_quote")) },
+                  ...(["ul", "ol", "task"].includes(block) ? [{ value: block, label: { ul: "无序列表", ol: "有序列表", task: "任务列表" }[block as "ul"] }] : [])] as SelectOption<BlockKind>[]}
                 onChange={(k) => { if (v) setBlock(v, k); }} />
             </Group> : <Group label="段落样式" className="styles" row={lensHost(glass)}>
               <TabLens value={STYLE_CHIPS.some((c) => c.value === block) ? block : null} />
@@ -201,7 +203,7 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
             <Group label="列表与引用">
               <TB title={tipOf("block_ul")} on={block === "ul"} onClick={run((x) => setBlock(x, block === "ul" ? "p" : "ul"))}><Icon name="ul" /></TB>
               <TB title={tipOf("block_ol")} on={block === "ol"} onClick={run((x) => setBlock(x, block === "ol" ? "p" : "ol"))}><Icon name="ol" /></TB>
-              <TB title={tipOf("block_quote")} on={block === "quote"} onClick={run((x) => setBlock(x, block === "quote" ? "p" : "quote"))}><Icon name="quote" /></TB>
+              <TB title={tipOf("block_quote")} on={block === "quote"} onClick={run(toggleQuote)}><Icon name="quote" /><span>引用块</span></TB>
               <TB title={tipOf("block_task")} on={block === "task"} onClick={run((x) => setBlock(x, block === "task" ? "p" : "task"))}><Icon name="task" /></TB>
               <span className="vsep" />
               <TB title={tipOf("outdent", "减少缩进（回到上一级）")} disabled={!isList} onClick={run((x) => indentList(x, -1))}><Icon name="outdent" /></TB>

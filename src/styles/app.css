@@ -840,6 +840,19 @@ button.sb:hover, button.sb.on { background: var(--hover); color: var(--fg-2); }
 .edprev + .prow { border-top: 0; }
 .edprev { position: sticky; top: 60px; z-index: 2; margin: 0 0 14px; border: 1px solid var(--line); border-radius: calc(10px * var(--rs, 1)); background: var(--bg); box-shadow: 0 6px 16px -12px rgba(0,0,0,.3); }
 .epv-k { position: absolute; top: 6px; right: 8px; z-index: 1; font-size: 11px; line-height: 16px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+/* 让滚入固定预览下方的设置项逐渐淡出，保留预览本身的清晰边缘。 */
+.edprev::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 1px) -1px auto;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--raised), transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(to bottom, black 5%, transparent);
+  mask-image: linear-gradient(to bottom, black 5%, transparent);
+}
 .epv-scroll { overflow-x: auto; padding: 18px 16px 14px; max-height: 220px; overflow-y: auto; }
 .epv-col { position: relative; margin: 0 auto; color: var(--fg); }
 .epv-col::before, .epv-col::after { content: ""; position: absolute; top: -10px; bottom: -6px; border-left: 1px dashed var(--line-2); }

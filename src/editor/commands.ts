@@ -256,6 +256,25 @@ export function setBlock(view: EditorView, kind: BlockKind) {
   view.focus();
 }
 
+/** 引用包住原有的标题、列表等格式，保留选区以便再次点击取消。 */
+export function toggleQuote(view: EditorView) {
+  const { state } = view;
+  const { doc } = state;
+  const r = state.selection.main;
+  const first = doc.lineAt(r.from).number;
+  const last = doc.lineAt(r.empty ? r.to : r.to - 1).number;
+  const lines = Array.from({ length: last - first + 1 }, (_, i) => doc.line(first + i));
+  const remove = lines.every(l => !l.text.trim() || /^ {0,3}>/.test(l.text)) &&
+    lines.some(l => /^ {0,3}>/.test(l.text));
+  const changes = state.changes(lines.map(({ from, text }) => {
+    if (!remove) return { from, insert: "> " };
+    const m = text.match(/^( {0,3})> ?/);
+    return m ? { from: from + m[1].length, to: from + m[0].length } : { from };
+  }));
+  view.dispatch({ changes, selection: state.selection.map(changes, 1) });
+  view.focus();
+}
+
 export function currentBlock(view: EditorView): BlockKind {
   const t = view.state.doc.lineAt(view.state.selection.main.head).text;
   const m = t.match(/^(#{1,6}) /);

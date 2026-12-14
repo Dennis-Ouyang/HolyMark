@@ -102,7 +102,7 @@ export const DEFAULTS: Settings = {
   typewriter: false,
   paraFocus: false,
   hush: true,
-  changeMarks: true,
+  changeMarks: false,
   scrollMarks: false,
   outlineMeter: false,
   sectionCrumb: false,
