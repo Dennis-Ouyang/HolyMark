@@ -168,7 +168,7 @@ export function Ribbon({ view, author, settings, fonts, layout, collapsed, setCo
               onClick={() => { setTab(k); setCollapsed(false); }} onDoubleClick={() => setCollapsed(!collapsed)}><LensHl on={tab === k} />{l}{k === "layout" && hasLayout && <i className="rdot" title="这一篇有单独的显示设置" />}</button>
           ))}
         </div>
-        <button className="ib collapse" title={tipOf("toggle_ribbon", collapsed ? "展开功能区" : "折叠功能区")} aria-label="折叠功能区" onClick={() => setCollapsed(!collapsed)}><Icon name="up" /></button>
+        <button className="ib ribbon-toggle" title={tipOf("toggle_ribbon", collapsed ? "展开功能区" : "折叠功能区")} aria-label={collapsed ? "展开功能区" : "折叠功能区"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><Icon name="up" /></button>
       </div>
       <div className={"rbody-wrap" + (ov.edge.l ? " ml" : "") + (ov.edge.r ? " mr" : "")} aria-hidden={collapsed}>
         {ov.edge.l && <button type="button" className="rscroll l" aria-label="向左滚动功能区" onMouseDown={keep} onClick={() => ov.scroll(-1)}><Icon name="back" size={12} /></button>}

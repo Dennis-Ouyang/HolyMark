@@ -38,7 +38,7 @@ export interface Settings {
   typewriter: boolean;
   /** 段落聚焦：光标所在的段落正常显示，其余段落变淡 */
   paraFocus: boolean;
-  /** 写作时淡出界面：连续打字一会儿，功能区、标题栏、两侧栏和状态栏淡下去，动一下鼠标就回来 */
+  /** 写作时淡出界面：连续打字一会儿，功能区收起，标题栏、两侧栏和状态栏淡下去，动一下鼠标就回来 */
   hush: boolean;
   /** 改动痕迹：正文左侧细线标出上次存档以来改过的段落 */
   changeMarks: boolean;

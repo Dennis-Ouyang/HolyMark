@@ -48,10 +48,28 @@ describe("B9 空的格式符号对", () => {
 });
 
 describe("B8 Tab", () => {
-  it("普通段落里不插空格", () => {
-    const v = fake("段落文字", 0);
-    expect(tabKey(v as never, 1)).toBe(true);
-    expect(v.state.doc.toString()).toBe("段落文字");
+  it("正文每次增加或减少一级缩进，到行首为止", () => {
+    const v = fake("段落文字", 2);
+    for (const [dir, spaces] of [[1, 2], [1, 4], [-1, 2], [-1, 0], [-1, 0]] as const) {
+      expect(tabKey(v as never, dir)).toBe(true);
+      expect(v.state.doc.toString()).toBe(" ".repeat(spaces) + "段落文字");
+      expect(v.state.selection.main.head).toBe(2 + spaces);
+    }
+  });
+  it("空行缩进后光标跟到缩进末尾", () => {
+    const v = fake("", 0);
+    tabKey(v as never, 1);
+    expect(v.state.selection.main.head).toBe(2);
+    tabKey(v as never, -1);
+    expect(v.state.doc.toString()).toBe("");
+  });
+  it("选中多行时一起缩进和取消缩进", () => {
+    const v = fake("甲\n乙\n丙", 0);
+    v.dispatch({ selection: { anchor: 0, head: 3 } });
+    tabKey(v as never, 1);
+    expect(v.state.doc.toString()).toBe("  甲\n  乙\n丙");
+    tabKey(v as never, -1);
+    expect(v.state.doc.toString()).toBe("甲\n乙\n丙");
   });
   it("列表里调层级、代码块里缩进", () => {
     const v = fake("- 一\n- 二", 5);

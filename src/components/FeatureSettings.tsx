@@ -26,7 +26,7 @@ export function EnvSettings({ s, onChange }: { s: Settings; onChange: (p: Partia
     <SRow label="纸张底色" hint="只作用于正文区"><Segmented label="纸张底色" value={s.paper} options={[["default", "默认"], ["cream", "米白"], ["gray", "护眼灰"]]} onChange={(v) => onChange({ paper: v })} /></SRow>
     <SRow label="打字机滚动" hint="保持光标在屏幕中央"><Switch on={s.typewriter} label="开启" onChange={(v) => onChange({ typewriter: v })} /></SRow>
     <SRow label="段落聚焦" hint="淡化其余段落"><Switch on={s.paraFocus} label="开启" onChange={(v) => onChange({ paraFocus: v })} /></SRow>
-    <SRow label="写作时淡出界面" hint="连续打字时功能区、两侧栏和状态栏淡下去，动一下鼠标就回来"><Switch on={s.hush} label="开启" onChange={(v) => onChange({ hush: v })} /></SRow>
+    <SRow label="写作时淡出界面" hint="连续打字时自动收起功能区，标题栏、两侧栏和状态栏淡下去，动一下鼠标就回来"><Switch on={s.hush} label="开启" onChange={(v) => onChange({ hush: v })} /></SRow>
     <SRow label="改动痕迹" hint="正文左侧细线标出上次存档以来改过的段落"><Switch on={s.changeMarks} label="开启" onChange={(v) => onChange({ changeMarks: v })} /></SRow>
     <SRow label="滚动条标记" hint="滚动条旁标出标题、批注和改过的段落在全文里的位置"><Switch on={s.scrollMarks} label="开启" onChange={(v) => onChange({ scrollMarks: v })} /></SRow>
     <SRow label="目录篇幅刻度" hint="目录里每个标题右边一条细线，长短表示这一节在同级里的篇幅"><Switch on={s.outlineMeter} label="开启" onChange={(v) => onChange({ outlineMeter: v })} /></SRow>

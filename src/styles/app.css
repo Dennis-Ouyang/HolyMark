@@ -105,10 +105,10 @@ kbd { font: 500 11px var(--f-ui); padding: 1px 5px; border-radius: calc(4px * va
 /* 专注模式：功能区整个收起来，正文往上顶；标题栏、状态栏淡出，鼠标移上去再出现 */
 .app.focus .titlebar, .app.focus .statusbar { opacity: 0; }
 .app.focus .titlebar:hover, .app.focus .statusbar:hover { opacity: 1; }
-.app.focus .ribbon { display: none; }
+.app.focus .ribbon, .app.hush .ribbon { display: none; }
 /* 写作时淡出界面（features/useHush.ts）：连续打字时外框慢慢淡下去，动一下鼠标按原来的 300ms 回来。
-   功能区、标题栏、状态栏完全淡出（和专注模式一样）；两侧栏只是变淡，余光还看得到目录走到哪 */
-.app.hush .titlebar, .app.hush .ribbon, .app.hush .statusbar { opacity: 0; transition-duration: 700ms; transition-timing-function: var(--ease-out); }
+   功能区收起，标题栏、状态栏完全淡出（和专注模式一样）；两侧栏只是变淡，余光还看得到目录走到哪 */
+.app.hush .titlebar, .app.hush .statusbar { opacity: 0; transition-duration: 700ms; transition-timing-function: var(--ease-out); }
 .app.hush:not(.narrow) .side, .app.hush:not(.narrow) .panel { opacity: .35; transition-duration: 700ms; transition-timing-function: var(--ease-out); }
 .crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--fg-3); white-space: nowrap; overflow: hidden; padding-left: 4px; }
 /* 路径放不下时，右端 28px 渐隐，不硬切出半个字（.clip 由 App 里量出来再加） */
@@ -216,9 +216,9 @@ body.tree-dragging, body.tree-dragging * { cursor: grabbing !important; user-sel
 .rtab.on { color: var(--fg); }
 .rtab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 1px; background: var(--accent); }
 .rdot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
-.rtabs .collapse { margin-left: auto; height: 24px; min-width: 24px; }
-.rtabs .collapse svg { transition: transform 180ms var(--ease); }
-.ribbon.collapsed .rtabs .collapse svg { transform: rotate(180deg); }
+.rtabs .ribbon-toggle { margin-left: auto; height: 24px; min-width: 24px; }
+.rtabs .ribbon-toggle svg { transition: transform 180ms var(--ease); }
+.ribbon.collapsed .rtabs .ribbon-toggle svg { transform: rotate(180deg); }
 /* 用固定的行高做折叠动画：1fr / 0fr 遇到固定高度的内容时收不起来，会留一大块空白 */
 .rbody-wrap { display: grid; grid-template-rows: 72px; overflow: hidden; transition: grid-template-rows 220ms var(--ease), opacity 180ms; min-width: 0; }
 /* 窄窗口（比如右栏打开）放不下时横向滚动，不再把后面的组裁掉；两头渐隐提示还有内容 */
